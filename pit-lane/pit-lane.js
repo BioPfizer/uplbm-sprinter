@@ -82,7 +82,6 @@ function startRound(focusQuestion = false) {
   radio.open = false;
   find("why-help").open = false;
   find("lane-question").textContent = `Lorong manakah yang mempunyai ${wordsInMalay[round.target]} tayar ganti?`;
-  find("steer-hint").textContent = `Look for ${spareTyres(round.target)}.`;
 
   bays.forEach((bay, index) => {
     const count = round.spares[index];
@@ -140,7 +139,7 @@ function steer(index, assisted = false) {
   }
 
   track.dataset.state = "wrong";
-  const message = `Lane ${lane} has ${spareTyres(round.spares[index])}. Look for ${spareTyres(round.target)} and try again.`;
+  const message = `Lane ${lane} didn’t match. Check the question and try another bay.`;
   retryFeedback.textContent = message;
   retryFeedback.hidden = false;
   radio.open = true;
