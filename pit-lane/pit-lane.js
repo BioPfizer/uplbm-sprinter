@@ -4,6 +4,7 @@ const find = (id) => document.getElementById(id);
 const game = document.querySelector(".game");
 const track = document.querySelector(".track");
 const bays = Array.from(document.querySelectorAll(".bay"));
+const laneChoices = document.querySelector(".bay-grid");
 const steps = Array.from(document.querySelectorAll(".progress li"));
 const panels = {
   steer: find("steer-panel"),
@@ -19,18 +20,19 @@ const answerFeedback = find("answer-feedback");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 const rounds = [
-  { target: 2, spares: [1, 2, 3] },
-  { target: 3, spares: [3, 1, 2] },
-  { target: 1, spares: [2, 3, 1] }
+  { target: 2, spares: [2, 3, 1] },
+  { target: 1, spares: [3, 2, 1] },
+  { target: 3, spares: [1, 3, 2] }
 ];
 const wordsInMalay = ["", "satu", "dua", "tiga"];
 const laneCenters = ["17.5%", "50%", "82.5%"];
 let roundIndex = 0;
 let round = rounds[roundIndex];
-let phase = "steer";
+let phase = "mission";
 let moving = false;
 let selectedLane = null;
 let usedGuide = false;
+let sentReport = false;
 
 function spareTyres(count) {
   return count === 1 ? "1 spare tyre" : `${count} spare tyres`;
@@ -39,11 +41,13 @@ function spareTyres(count) {
 function showPhase(next, heading) {
   phase = next;
   game.dataset.phase = next;
+  find("mission-copy").hidden = next !== "mission";
+  find("clue-copy").hidden = next !== "steer";
   Object.entries(panels).forEach(([name, panel]) => {
     panel.hidden = name !== next;
   });
 
-  const currentStep = next === "steer" ? 0 : next === "why" || next === "review" ? 1 : 2;
+  const currentStep = { mission: -1, steer: 0, why: 1, review: 2, complete: 2 }[next];
   steps.forEach((step, index) => {
     step.classList.toggle("passed", index < currentStep || next === "complete");
     if (index === currentStep) step.setAttribute("aria-current", "step");
@@ -71,10 +75,11 @@ function setSteeringAvailability(available, removeFromTabOrder = false) {
   find("auto-steer").disabled = !available;
 }
 
-function startRound(focusQuestion = false) {
+function startRound() {
   round = rounds[roundIndex];
   selectedLane = null;
   usedGuide = false;
+  sentReport = false;
   moving = false;
   answer.value = "";
   retryFeedback.hidden = true;
@@ -92,18 +97,19 @@ function startRound(focusQuestion = false) {
     });
     bay.querySelector(".rack").replaceChildren(...tyres);
     bay.querySelector(".count").textContent = count === 1 ? "1 spare" : `${count} spares`;
-    bay.setAttribute("aria-label", `Lane ${index + 1}, ${spareTyres(count)}`);
+    bay.setAttribute("aria-label", `Choose lane ${index + 1}, ${spareTyres(count)}`);
     delete bay.dataset.outcome;
   });
-  bays[0].parentElement.removeAttribute("aria-hidden");
+  laneChoices.inert = false;
+  laneChoices.removeAttribute("aria-hidden");
   setSteeringAvailability(true);
   track.dataset.state = "reset";
   positionCar("50%", "79%");
   // Apply the starting position while the car's transition is disabled.
   track.querySelector(".rig").getBoundingClientRect();
   track.dataset.state = "start";
-  showPhase("steer", focusQuestion ? find("lane-question") : null);
-  report("Ready to steer", focusQuestion ? "New race. The spare tyres have moved." : "");
+  showPhase("steer", find("lane-question"));
+  report("Ready to steer", "");
 }
 
 function afterDrive(callback, milliseconds) {
@@ -127,23 +133,24 @@ function steer(index, assisted = false) {
     selectedLane = index;
     retryFeedback.hidden = true;
     track.dataset.state = "approach";
-    report(`Entering lane ${lane}`, `Lane ${lane} has ${spareTyres(round.target)}. Pulling into the pit stop.`);
+    report(`Entering lane ${lane}`);
     afterDrive(() => {
       track.dataset.state = "pit";
       setSteeringAvailability(false, true);
-      showPhase("why", find("why-question"));
-      bays[0].parentElement.setAttribute("aria-hidden", "true");
-      report(`Pit stop in lane ${lane}`);
+      find("report-title").textContent = assisted ? `Crew guided you into lane ${lane}` : `Lane ${lane} was the match`;
+      showPhase("why", find("report-title"));
+      laneChoices.inert = true;
+      laneChoices.setAttribute("aria-hidden", "true");
+      report(`Stopped in lane ${lane}`, "");
     }, 380);
     return;
   }
 
   track.dataset.state = "wrong";
-  const message = `Lane ${lane} didn’t match. Check the question and try another bay.`;
+  const message = `Lane ${lane} didn’t match. Read the clue and try another lane.`;
   retryFeedback.textContent = message;
   retryFeedback.hidden = false;
-  radio.open = true;
-  report(`Lane ${lane} missed · Try again`, message);
+  report("Ready to retry", message);
 
   afterDrive(() => {
     track.dataset.state = "retry";
@@ -155,14 +162,22 @@ function steer(index, assisted = false) {
 
 function showReview(response) {
   if (phase !== "why") return;
+  sentReport = Boolean(response);
+  find("review-title").textContent = sentReport ? "Report received" : "Here’s a crew example";
   find("answer-review").hidden = !response;
   find("submitted-answer").textContent = response;
   find("example-answer").textContent = `Saya memilih lorong itu kerana ada ${wordsInMalay[round.target]} tayar ganti di situ.`;
+  find("review-guidance").textContent = sentReport
+    ? "Compare your report with the crew’s example. Then send car 12 back out."
+    : "Read how the crew describes what was in the lane. Then send car 12 back out.";
   showPhase("review", find("review-title"));
   report("Ready to rejoin the race");
 }
 
 bays.forEach((bay, index) => bay.addEventListener("click", () => steer(index)));
+find("start-pit-stop").addEventListener("click", () => {
+  if (phase === "mission") startRound();
+});
 find("auto-steer").addEventListener("click", () => steer(round.spares.indexOf(round.target), true));
 
 find("answer-form").addEventListener("submit", (event) => {
@@ -177,7 +192,7 @@ find("answer-form").addEventListener("submit", (event) => {
   answer.focus();
 });
 answer.addEventListener("input", () => { answerFeedback.hidden = true; });
-find("show-example").addEventListener("click", () => showReview(answer.value.trim()));
+find("show-example").addEventListener("click", () => showReview(""));
 
 find("finish-race").addEventListener("click", () => {
   if (phase !== "review") return;
@@ -186,14 +201,17 @@ find("finish-race").addEventListener("click", () => {
   find("finish-race").setAttribute("aria-disabled", "true");
   track.dataset.state = "finishing";
   report("Back on track");
+  track.scrollIntoView({ block: "nearest", behavior: "instant" });
   positionCar(laneCenters[selectedLane], "16%");
 
   afterDrive(() => {
     track.dataset.state = "complete";
-    report("Chequered flag");
-    find("finish-summary").textContent = usedGuide
-      ? `You reached lane ${selectedLane + 1} with crew help and crossed the finish line.`
-      : `You found the lane with ${spareTyres(round.target)} and crossed the finish line.`;
+    report("Car 12 back on track", "");
+    const laneResult = usedGuide
+      ? `The crew guided you into lane ${selectedLane + 1}.`
+      : `You followed the Malay clue into lane ${selectedLane + 1}.`;
+    const reportResult = sentReport ? "You sent your own report." : "You read the crew’s example report.";
+    find("finish-summary").textContent = `${laneResult} ${reportResult}`;
     showPhase("complete", find("finish-title"));
     find("finish-race").removeAttribute("aria-disabled");
   }, 660);
@@ -201,7 +219,7 @@ find("finish-race").addEventListener("click", () => {
 find("replay-race").addEventListener("click", () => {
   if (phase !== "complete") return;
   roundIndex = (roundIndex + 1) % rounds.length;
-  startRound(true);
+  startRound();
 });
 
 function paintCar() {
@@ -298,4 +316,3 @@ function paintCar() {
 }
 
 paintCar();
-startRound();

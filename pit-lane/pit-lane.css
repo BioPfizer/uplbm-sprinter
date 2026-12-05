@@ -102,6 +102,7 @@ h1 {
 }
 h1 span { display: block; color: var(--lime); }
 h2 { margin: 0; font-size: clamp(1.3rem, 2.1vw, 1.82rem); line-height: 1.23; letter-spacing: -0.025em; overflow-wrap: anywhere; }
+h3 { margin: 0.9rem 0 0; font-size: 1.2rem; line-height: 1.3; }
 p { margin: 0.65rem 0 0; line-height: 1.5; color: var(--muted); }
 .eyebrow {
   margin: 0 0 0.5rem;
@@ -111,10 +112,15 @@ p { margin: 0.65rem 0 0; line-height: 1.5; color: var(--muted); }
   letter-spacing: 0.12em;
 }
 .briefing-copy { border-inline-start: 3px solid var(--lime); padding-inline-start: 0.85rem; }
-.game[data-phase="why"] .briefing-copy,
-.game[data-phase="review"] .briefing-copy,
-.game[data-phase="finishing"] .briefing-copy,
-.game[data-phase="complete"] .briefing-copy { display: none; }
+#mission-copy h2 { font-size: clamp(1.5rem, 2.7vw, 2.3rem); }
+#mission-copy .primary { margin-block-start: 1rem; }
+.game:is([data-phase="mission"], [data-phase="steer"]) .controls { display: none; }
+.game:not([data-phase="mission"]) h1 {
+  margin: 0 0 0.95rem 0.045em;
+  font-size: clamp(1.8rem, 4.4vw, 4rem);
+  line-height: 0.94;
+}
+.game:not([data-phase="mission"]) h1 span { display: inline; }
 
 .track {
   position: relative;
@@ -198,6 +204,7 @@ p { margin: 0.65rem 0 0; line-height: 1.5; color: var(--muted); }
 .bay:nth-child(3) { --lane-color: var(--blue); }
 .bay:focus-visible { z-index: 1; }
 .bay[aria-disabled="true"] { cursor: default; }
+.bay-grid[inert] .bay { pointer-events: none; }
 @media (hover: hover) {
   .bay:not([aria-disabled="true"]):hover { border-color: var(--lane-color); box-shadow: 0 7px 0 #0c141c, 0 0 1.5rem color-mix(in srgb, var(--lane-color) 26%, transparent); }
 }
@@ -264,9 +271,42 @@ p { margin: 0.65rem 0 0; line-height: 1.5; color: var(--muted); }
   padding-inline: 0.12rem;
   overflow-wrap: anywhere;
 }
+.choose-label {
+  display: none;
+  align-content: center;
+  margin-block-start: 0.5rem;
+  inline-size: calc(100% - 0.65rem);
+  min-block-size: 2rem;
+  padding: 0.23rem;
+  border-radius: 0.24rem;
+  background: var(--lane-color);
+  color: #14212b;
+  font-size: 0.82rem;
+  line-height: 1.18;
+  font-weight: 850;
+  overflow-wrap: anywhere;
+}
+.game[data-phase="steer"] .choose-label { display: grid; }
+#steer-panel {
+  position: relative;
+  z-index: 4;
+  margin: 0.78rem clamp(0.32rem, 1vw, 0.65rem) 0;
+}
+#retry-feedback {
+  margin: 0.35rem 0 0;
+  padding: 0.48rem 0.6rem;
+  border: 1px solid var(--orange);
+  border-radius: 0.25rem;
+  background: #251916;
+  color: #ffcfba;
+}
+#radio { width: fit-content; max-inline-size: 100%; }
+#radio[open] { border: 1px solid #718792; border-radius: 0.3rem; background: #14242d; padding-inline: 0.55rem; }
+#radio .help-copy { padding-block-end: 0.55rem; }
 .tarmac {
   position: absolute;
   z-index: 0;
+  pointer-events: none;
   inset: 0 clamp(0.375rem, 1vw, 0.8rem);
   border-inline: 1px solid #f1d9af;
   box-shadow: 0 0 14px #111819, inset 0 0 40px #10161c;
@@ -319,6 +359,7 @@ p { margin: 0.65rem 0 0; line-height: 1.5; color: var(--muted); }
 .finish-line {
   position: absolute;
   z-index: 1;
+  pointer-events: none;
   top: 34.5%;
   inset-inline: 0;
   height: 1.6rem;
@@ -333,6 +374,7 @@ p { margin: 0.65rem 0 0; line-height: 1.5; color: var(--muted); }
   display: none;
   position: absolute;
   z-index: 2;
+  pointer-events: none;
   inset: 57% 18% auto;
   block-size: 10%;
   border-block: 2px solid #d7fa7060;
@@ -373,7 +415,7 @@ p { margin: 0.65rem 0 0; line-height: 1.5; color: var(--muted); }
 }
 .controls p { overflow-wrap: anywhere; }
 .controls .feedback { color: #ffc2a7; margin-block-start: 0.5rem; }
-.controls summary {
+summary {
   display: list-item;
   cursor: pointer;
   min-block-size: 44px;
@@ -384,6 +426,31 @@ p { margin: 0.65rem 0 0; line-height: 1.5; color: var(--muted); }
 }
 .help-copy { padding: 0 0.25rem 0.35rem; }
 .help-copy p { margin-block: 0 0.55rem; }
+.crew-radio {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  margin-block-start: 0.75rem;
+  padding: 0.7rem;
+  background: var(--steel);
+  border-inline-start: 3px solid var(--blue);
+  border-radius: 0.2rem;
+}
+.crew-radio .review-label { margin: 0; }
+.crew-radio p + p { margin-block-start: 0.25rem; color: var(--white); }
+.headset {
+  position: relative;
+  flex: 0 0 auto;
+  inline-size: 1.75rem;
+  block-size: 1.35rem;
+  margin: 0.25rem 0.15rem;
+  border: 2px solid var(--blue);
+  border-block-end: 0;
+  border-radius: 1rem 1rem 0 0;
+}
+.headset::before, .headset::after { content: ""; position: absolute; background: var(--blue); }
+.headset::before { inset: 50% auto -0.14rem -0.15rem; inline-size: 0.3rem; border-radius: 2px; box-shadow: 1.55rem 0 var(--blue); }
+.headset::after { inset: auto -0.15rem -0.38rem auto; inline-size: 0.68rem; block-size: 0.13rem; }
 form { margin-block-start: 0.9rem; }
 label { display: block; margin-block-end: 0.4rem; font-weight: 700; }
 textarea {
@@ -400,7 +467,7 @@ textarea {
 .starter { font-size: 0.9rem; }
 .starter span { display: block; color: var(--white); }
 .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-block-start: 0.8rem; }
-.primary, .secondary {
+.primary, .secondary, .text-button {
   min-block-size: 44px;
   max-inline-size: 100%;
   padding: 0.6rem 0.75rem;
@@ -411,6 +478,13 @@ textarea {
 }
 .primary { background: var(--lime); color: #18221b; border: 1px solid var(--lime); box-shadow: 0 3px 0 #72963b; }
 .secondary { background: #22343f; color: var(--white); border: 1px solid #80939e; }
+.text-button {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
 .primary:hover { background: #ecff9f; }
 .secondary:hover { background: #304651; }
 .primary:active, .secondary:active { transform: translateY(2px); box-shadow: none; }
@@ -424,6 +498,9 @@ textarea {
   .cockpit { grid-template-columns: minmax(11.5rem, 2fr) minmax(0, 4.7fr); column-gap: 1.15rem; }
   .course { min-block-size: 27.5rem; }
 }
+@media (min-width: 43.01rem) and (max-width: 55rem) {
+  .game[data-phase="steer"] .cockpit { grid-template-columns: minmax(13rem, 2.45fr) minmax(0, 4fr); }
+}
 @media (max-width: 43rem) {
   .cockpit {
     grid-template: "briefing" auto "track" auto "controls" auto / minmax(0, 1fr);
@@ -431,8 +508,15 @@ textarea {
   }
   h1 { font-size: clamp(2.15rem, 9.6vw, 4rem); margin-block: 0.12rem 0.85rem; line-height: 0.91; }
   h1 span { display: inline; }
+  .game:not([data-phase="mission"]) h1 { font-size: clamp(1.75rem, 6.8vw, 2.7rem); margin-block-end: 0.7rem; }
+  .game:is([data-phase="why"], [data-phase="review"], [data-phase="finishing"], [data-phase="complete"]) .cockpit {
+    grid-template: "briefing" auto "controls" auto "track" auto / minmax(0, 1fr);
+  }
+  .game[data-phase="finishing"] .cockpit {
+    grid-template: "briefing" auto "track" auto "controls" auto / minmax(0, 1fr);
+  }
   .briefing-copy { padding-inline-start: 0.62rem; }
-  .briefing-copy p:last-child { margin-block-start: 0.35rem; }
+  .briefing-copy h2 + p { margin-block-start: 0.35rem; }
   .course { min-block-size: 22.75rem; }
   .rack { min-block-size: 2.65rem; }
   .tyre { inline-size: clamp(1.2rem, 4.8vw, 2.1rem); }

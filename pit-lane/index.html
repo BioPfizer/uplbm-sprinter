@@ -9,46 +9,66 @@
   <script src="pit-lane.js" defer></script>
 </head>
 <body>
-  <main class="game">
+  <main class="game" data-phase="mission">
     <header class="topbar">
       <div class="identity"><span class="checkers" aria-hidden="true"></span> BM Racing</div>
       <ol class="progress" aria-label="Race progress">
-        <li aria-current="step"><span></span>Steer</li>
-        <li><span></span>Explain</li>
-        <li><span></span>Finish</li>
+        <li><span></span>Find the lane</li>
+        <li><span></span>Send a report</li>
+        <li><span></span>Rejoin the race</li>
       </ol>
     </header>
 
     <div class="cockpit">
       <section class="briefing" aria-labelledby="title">
         <h1 id="title">Pit <span>Lane</span></h1>
-        <div class="briefing-copy">
-          <p class="eyebrow">Crew challenge</p>
+        <div class="briefing-copy" id="mission-copy">
+          <p class="eyebrow">Your mission</p>
+          <h2>Get car 12 back in the race</h2>
+          <p>Read your crew’s Malay clue to find the right pit lane. Then radio back one short Malay sentence.</p>
+          <button class="primary" id="start-pit-stop" type="button">Start pit stop <span aria-hidden="true">→</span></button>
+        </div>
+        <div class="briefing-copy" id="clue-copy" hidden>
+          <p class="eyebrow">1 · Find the lane</p>
           <h2 class="notranslate" id="lane-question" lang="ms" translate="no" tabindex="-1">Lorong manakah yang mempunyai dua tayar ganti?</h2>
-          <p>Count the spare tyres. Tap a pit bay to steer into that lane.</p>
+          <p>Compare the spare tyres, then choose a lane to steer into it.</p>
         </div>
       </section>
 
-      <section class="track" aria-label="Pit lane race track" data-state="start">
+      <section class="track" aria-label="Pit lane race track" data-state="mission">
         <div class="track-header" aria-hidden="true"><span class="track-stripes"></span><span>Pit entry</span><span class="track-stripes"></span></div>
         <div class="course">
-          <div class="bay-grid">
-            <button class="bay" type="button" data-lane="0">
+          <div class="bay-grid" aria-hidden="true" inert>
+            <button class="bay" type="button" data-lane="0" aria-disabled="true" tabindex="-1">
               <span class="door" aria-hidden="true"><span class="bay-light"></span><span class="lane-name">Lane <b>1</b></span></span>
-              <span class="rack" aria-hidden="true"><span class="tyre"></span></span>
-              <span class="count" aria-hidden="true">1 spare</span>
-            </button>
-            <button class="bay" type="button" data-lane="1">
-              <span class="door" aria-hidden="true"><span class="bay-light"></span><span class="lane-name">Lane <b>2</b></span></span>
               <span class="rack" aria-hidden="true"><span class="tyre"></span><span class="tyre"></span></span>
               <span class="count" aria-hidden="true">2 spares</span>
+              <span class="choose-label" aria-hidden="true">Choose lane 1</span>
             </button>
-            <button class="bay" type="button" data-lane="2">
-              <span class="door" aria-hidden="true"><span class="bay-light"></span><span class="lane-name">Lane <b>3</b></span></span>
+            <button class="bay" type="button" data-lane="1" aria-disabled="true" tabindex="-1">
+              <span class="door" aria-hidden="true"><span class="bay-light"></span><span class="lane-name">Lane <b>2</b></span></span>
               <span class="rack" aria-hidden="true"><span class="tyre"></span><span class="tyre"></span><span class="tyre"></span></span>
               <span class="count" aria-hidden="true">3 spares</span>
+              <span class="choose-label" aria-hidden="true">Choose lane 2</span>
+            </button>
+            <button class="bay" type="button" data-lane="2" aria-disabled="true" tabindex="-1">
+              <span class="door" aria-hidden="true"><span class="bay-light"></span><span class="lane-name">Lane <b>3</b></span></span>
+              <span class="rack" aria-hidden="true"><span class="tyre"></span></span>
+              <span class="count" aria-hidden="true">1 spare</span>
+              <span class="choose-label" aria-hidden="true">Choose lane 3</span>
             </button>
           </div>
+          <div id="steer-panel" hidden>
+            <p class="feedback" id="retry-feedback" hidden></p>
+            <details id="radio">
+              <summary>Radio help</summary>
+              <div class="help-copy">
+                <p>Read the clue again, then compare the spare tyres in each lane.</p>
+                <button id="auto-steer" class="secondary" type="button">Guide me into the lane</button>
+              </div>
+            </details>
+          </div>
+          <p id="race-status" class="visually-hidden" role="status"></p>
           <div class="tarmac" aria-hidden="true">
             <div class="road-lane"><i></i><b></b></div>
             <div class="road-lane"><i></i><b></b></div>
@@ -62,57 +82,54 @@
           <div class="result-board" aria-hidden="true"></div>
         </div>
         <div class="track-footer" aria-hidden="true">
-          <span class="track-light"></span><span id="track-message">Ready to steer</span>
+          <span class="track-light"></span><span id="track-message">Car 12 standing by</span>
         </div>
       </section>
 
       <section class="controls" aria-label="Race controls">
-        <p id="race-status" class="visually-hidden" role="status"></p>
-        <div id="steer-panel">
-          <p class="feedback" id="retry-feedback" hidden></p>
-          <details id="radio">
-            <summary>Radio help</summary>
-            <div class="help-copy">
-              <p>Read the question again, then compare the tyre racks.</p>
-              <button id="auto-steer" class="secondary" type="button">Guide me into the lane</button>
-            </div>
-          </details>
-        </div>
         <div id="why-panel" hidden>
-          <p class="eyebrow">Pit stop</p>
-          <h2 class="notranslate" id="why-question" lang="ms" translate="no" tabindex="-1">Mengapakah kamu memilih lorong itu?</h2>
+          <p class="eyebrow">2 · Send a report</p>
+          <h2 id="report-title" tabindex="-1">Lane 1 reached</h2>
+          <div class="crew-radio">
+            <span class="headset" aria-hidden="true"></span>
+            <div>
+              <p class="review-label">Mia · Crew chief</p>
+              <p>We’re in! Radio me back one short Malay sentence before you go.</p>
+            </div>
+          </div>
+          <h3 class="notranslate" id="why-question" lang="ms" translate="no">Mengapakah kamu memilih lorong itu?</h3>
           <details id="why-help">
             <summary>Need a hint?</summary>
-            <p>Think back to what you saw in the pit bay.</p>
+            <p>Think back to what you saw in that lane.</p>
           </details>
           <form id="answer-form" novalidate>
-            <label for="answer">Your answer in Malay</label>
+            <label for="answer">Your radio report</label>
             <textarea class="notranslate" id="answer" lang="ms" translate="no" rows="3" maxlength="360" spellcheck="false" aria-describedby="starter"></textarea>
             <p class="starter" id="starter">Optional starter <span class="notranslate" lang="ms" translate="no">Saya memilih lorong itu kerana…</span></p>
-            <p class="feedback" id="answer-feedback" hidden>Type a short answer to try it, or see the example.</p>
+            <p class="feedback" id="answer-feedback" hidden>Write a short sentence in Malay, or read an example.</p>
             <div class="actions">
-              <button class="primary" type="submit">Compare my answer</button>
-              <button class="secondary" id="show-example" type="button">See an example</button>
+              <button class="primary" type="submit">Send report</button>
+              <button class="text-button" id="show-example" type="button">Read an example</button>
             </div>
           </form>
         </div>
         <div id="review-panel" hidden>
-          <p class="eyebrow">Pit stop review</p>
-          <h2 id="review-title" tabindex="-1">Compare your reason</h2>
+          <p class="eyebrow">3 · Rejoin the race</p>
+          <h2 id="review-title" tabindex="-1">Report received</h2>
           <div id="answer-review" hidden>
-            <p class="review-label">Your answer</p>
+            <p class="review-label">Your report</p>
             <p class="notranslate" id="submitted-answer" lang="ms" translate="no" dir="auto"></p>
           </div>
-          <p class="review-label">Example answer</p>
+          <p class="review-label">Crew example</p>
           <p class="model-answer notranslate" id="example-answer" lang="ms" translate="no"></p>
-          <p>Look for a reason and the right number of spare tyres.</p>
-          <button class="primary" id="finish-race" type="button">Finish the race <span aria-hidden="true">→</span></button>
+          <p id="review-guidance">See how the crew’s example describes what was in the lane.</p>
+          <button class="primary" id="finish-race" type="button">Send car 12 back out <span aria-hidden="true">→</span></button>
         </div>
         <div id="finish-panel" hidden>
-          <p class="eyebrow">Chequered flag</p>
-          <h2 id="finish-title" tabindex="-1">Race complete!</h2>
+          <p class="eyebrow">Pit stop complete</p>
+          <h2 id="finish-title" tabindex="-1">Car 12 is back in the race!</h2>
           <p id="finish-summary"></p>
-          <button class="primary" id="replay-race" type="button">Race again <span aria-hidden="true">↻</span></button>
+          <button class="primary" id="replay-race" type="button">Try another pit stop <span aria-hidden="true">↻</span></button>
         </div>
       </section>
     </div>
