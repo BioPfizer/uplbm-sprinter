@@ -1,0 +1,13 @@
+.[Tt]rashes
+.DS_Store
+Thumbs.db
+desktop.ini
+*.[Pp][Dd][Ff]
+node_modules/
+.cache/
+.env
+.env.*
+coverage/
+test-results/
+playwright-report/
+*.log

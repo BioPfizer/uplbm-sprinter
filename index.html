@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="ms">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="color-scheme" content="light dark">
+    <title>BM Sprinter | Cerapan Bintang</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <div class="shell">
+      <header class="masthead">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">✦</span>
+          <div>
+            <p class="wordmark">BM Sprinter</p>
+            <p class="brand-caption">Latihan Bahasa Melayu</p>
+          </div>
+        </div>
+        <p class="duration">± 5 minit <span aria-hidden="true">·</span> Ikut rentak sendiri</p>
+      </header>
+
+      <main class="workspace">
+        <article class="notice" aria-labelledby="notice-title">
+          <div class="notice-hero">
+            <div class="sky" aria-hidden="true">
+              <span class="orbit orbit-outer"></span>
+              <span class="orbit orbit-middle"></span>
+              <span class="orbit orbit-inner"></span>
+              <span class="planet"></span>
+              <span class="planet-ring"></span>
+              <span class="moon"></span>
+              <span class="spark spark-main">✦</span>
+              <span class="spark spark-small">✧</span>
+              <span class="spark spark-tiny">✦</span>
+            </div>
+            <p class="notice-source"><span aria-hidden="true">✦</span> Notis Kelab Angkasa</p>
+            <h1 id="notice-title">Bengkel<br>Cerapan<br>Bintang</h1>
+            <p class="notice-tagline">Kenali buruj dan cuba gunakan teleskop!</p>
+          </div>
+
+          <div class="notice-details">
+            <dl class="facts">
+              <div><dt>Tarikh</dt><dd>Sabtu, 18 Julai</dd></div>
+              <div><dt>Masa</dt><dd>7.30 malam – 9.00 malam</dd></div>
+              <div><dt>Tempat</dt><dd>Padang sekolah</dd></div>
+            </dl>
+            <p>Daftar dengan Cikgu Hana selewat-lewatnya pada <strong>15 Julai</strong>. Sekiranya hujan, bengkel akan ditunda ke <strong>25 Julai</strong>.</p>
+            <p>Bawa <strong>lampu suluh</strong>. Laluan ke padang gelap selepas matahari terbenam.</p>
+          </div>
+        </article>
+
+        <div class="practice" aria-label="Latihan">
+          <ol class="steps" aria-label="Kemajuan latihan">
+            <li aria-current="step"><span aria-hidden="true">1</span> Cari</li>
+            <li><span aria-hidden="true">2</span> Terangkan</li>
+            <li><span aria-hidden="true">3</span> Bonus</li>
+            <li><span aria-hidden="true">4</span> Semak</li>
+          </ol>
+
+          <section class="panel" id="date-panel" aria-labelledby="date-title">
+            <p class="eyebrow">Soalan 1 daripada 2</p>
+            <h2 id="date-title" tabindex="-1">Bilakah bengkel itu dijadualkan berlangsung?</h2>
+            <p class="intro">Baca notis dan pilih tarikh bengkel.</p>
+            <form id="date-form" autocomplete="off">
+              <fieldset aria-labelledby="date-title">
+                <label class="choice">
+                  <input type="radio" name="date" value="15 Julai">
+                  <span>15 Julai</span>
+                </label>
+                <label class="choice">
+                  <input type="radio" name="date" value="18 Julai">
+                  <span>18 Julai</span>
+                </label>
+                <label class="choice">
+                  <input type="radio" name="date" value="25 Julai">
+                  <span>25 Julai</span>
+                </label>
+              </fieldset>
+              <details class="hint" id="date-hint">
+                <summary>Petunjuk dalam bahasa Inggeris</summary>
+                <p lang="en"><strong>Bilakah</strong> means “when?” Look for the date planned for the workshop.</p>
+              </details>
+              <div id="date-message" class="feedback" role="status" aria-atomic="true"></div>
+              <div class="actions">
+                <button class="primary" id="date-check" type="submit">Semak pilihan</button>
+                <button class="secondary" id="date-reveal" type="button" hidden>Lihat jawapan</button>
+                <button class="primary" id="date-next" type="button" hidden>Soalan seterusnya <span aria-hidden="true">→</span></button>
+              </div>
+            </form>
+          </section>
+
+          <section class="panel" id="reason-panel" aria-labelledby="reason-title" hidden>
+            <p class="eyebrow">Soalan 2 daripada 2</p>
+            <h2 id="reason-title" tabindex="-1">Mengapakah peserta perlu membawa lampu suluh?</h2>
+            <p class="intro" id="reason-instruction">Fikirkan keadaan laluan ke padang pada waktu malam. Tulis satu ayat dengan kata-kata sendiri.</p>
+            <form id="reason-form">
+              <details class="hint" id="reason-hint">
+                <summary>Petunjuk dalam bahasa Inggeris</summary>
+                <p lang="en"><strong>Mengapakah</strong> means “why?” A good reason says how a torch helps on the way to the field.</p>
+              </details>
+              <details class="hint" id="starter-hint">
+                <summary>Permulaan ayat</summary>
+                <p>Peserta perlu membawa lampu suluh supaya …</p>
+              </details>
+              <label class="input-label" for="reason-answer">Jawapan kamu</label>
+              <textarea id="reason-answer" rows="4" maxlength="600" aria-describedby="reason-instruction"></textarea>
+              <div id="reason-message" class="feedback" role="status" aria-atomic="true"></div>
+              <div class="actions">
+                <button class="primary" id="reason-check" type="submit">Lihat contoh jawapan</button>
+              </div>
+            </form>
+            <div class="example" id="reason-example" hidden>
+              <h3 id="example-title" tabindex="-1">Contoh jawapan</h3>
+              <p>Peserta perlu membawa lampu suluh supaya mereka dapat melihat laluan yang gelap ketika berjalan ke padang.</p>
+              <label class="reflection" for="reason-reflect">
+                <input id="reason-reflect" type="checkbox">
+                <span>Saya sudah bandingkan jawapan saya dengan contoh.</span>
+              </label>
+              <div class="actions">
+                <button class="primary" id="reason-next" type="button">Terus ke bonus <span aria-hidden="true">→</span></button>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel" id="bonus-panel" aria-labelledby="bonus-title" hidden>
+            <p class="eyebrow">Aktiviti bonus</p>
+            <h2 id="bonus-title" tabindex="-1">Padankan perkataan</h2>
+            <p class="intro">Pilih satu perkataan Melayu dan padankan dengan maksudnya dalam bahasa Inggeris.</p>
+            <div class="matching">
+              <div class="match-column" role="group" aria-labelledby="malay-title">
+                <h3 id="malay-title">Bahasa Melayu</h3>
+                <button class="tile" type="button" data-side="malay" data-pair="path" aria-pressed="false">laluan</button>
+                <button class="tile" type="button" data-side="malay" data-pair="constellation" aria-pressed="false">buruj</button>
+                <button class="tile" type="button" data-side="malay" data-pair="torch" aria-pressed="false">lampu suluh</button>
+              </div>
+              <div class="match-column" role="group" aria-labelledby="english-title">
+                <h3 id="english-title">Bahasa Inggeris</h3>
+                <button class="tile" type="button" data-side="english" data-pair="torch" aria-pressed="false" lang="en">torch</button>
+                <button class="tile" type="button" data-side="english" data-pair="path" aria-pressed="false" lang="en">path</button>
+                <button class="tile" type="button" data-side="english" data-pair="constellation" aria-pressed="false" lang="en">constellation</button>
+              </div>
+            </div>
+            <div id="bonus-message" class="feedback" role="status" aria-atomic="true">0 daripada 3 padanan.</div>
+            <div class="actions">
+              <button class="primary" id="bonus-next" type="button">Lihat ringkasan <span aria-hidden="true">→</span></button>
+              <button class="secondary" id="bonus-reset" type="button">Mula semula bonus</button>
+            </div>
+          </section>
+
+          <section class="panel" id="review-panel" aria-labelledby="review-title" hidden>
+            <p class="eyebrow">Ringkasan latihan</p>
+            <h2 id="review-title" tabindex="-1">Kamu sudah selesai!</h2>
+            <p class="intro">Simpan dua kata tanya ini dalam ingatan.</p>
+            <div class="reminders">
+              <p><strong>Bilakah</strong> <span lang="en">when</span></p>
+              <p><strong>Mengapakah</strong> <span lang="en">why</span></p>
+            </div>
+            <dl class="review">
+              <div><dt>Pilihan pertama kamu</dt><dd id="review-first"></dd></div>
+              <div><dt>Tarikh bengkel</dt><dd>18 Julai</dd></div>
+              <div><dt>Petunjuk yang kamu buka</dt><dd id="review-hints"></dd></div>
+              <div><dt>Jawapan kamu tentang lampu suluh</dt><dd id="review-answer"></dd></div>
+              <div><dt>Padanan bonus</dt><dd id="review-bonus"></dd></div>
+            </dl>
+            <div class="actions">
+              <button class="primary" id="replay" type="button">Ulang latihan <span aria-hidden="true">↻</span></button>
+            </div>
+          </section>
+          <noscript><p>Hidupkan JavaScript dalam pelayar untuk menjawab soalan.</p></noscript>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>
