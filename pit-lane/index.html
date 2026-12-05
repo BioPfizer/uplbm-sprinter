@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101b22">
+  <title>Pit Lane · BM Racing</title>
+  <link rel="stylesheet" href="pit-lane.css">
+  <script src="pit-lane.js" defer></script>
+</head>
+<body>
+  <main class="game">
+    <header class="topbar">
+      <div class="identity"><span class="checkers" aria-hidden="true"></span> BM Racing</div>
+      <ol class="progress" aria-label="Race progress">
+        <li aria-current="step"><span></span>Steer</li>
+        <li><span></span>Explain</li>
+        <li><span></span>Finish</li>
+      </ol>
+    </header>
+
+    <div class="cockpit">
+      <section class="briefing" aria-labelledby="title">
+        <h1 id="title">Pit <span>Lane</span></h1>
+        <div class="briefing-copy">
+          <p class="eyebrow">Crew challenge</p>
+          <h2 id="lane-question" lang="ms" tabindex="-1">Lorong manakah yang mempunyai dua tayar ganti?</h2>
+          <p>Count the spare tyres. Tap a pit bay to steer into that lane.</p>
+        </div>
+      </section>
+
+      <section class="track" aria-label="Pit lane race track" data-state="start">
+        <div class="track-header" aria-hidden="true"><span class="track-stripes"></span><span>Pit entry</span><span class="track-stripes"></span></div>
+        <div class="course">
+          <div class="bay-grid">
+            <button class="bay" type="button" data-lane="0">
+              <span class="door" aria-hidden="true"><span class="bay-light"></span><span class="lane-name">Lane <b>1</b></span></span>
+              <span class="rack" aria-hidden="true"><span class="tyre"></span></span>
+              <span class="count" aria-hidden="true">1 spare</span>
+            </button>
+            <button class="bay" type="button" data-lane="1">
+              <span class="door" aria-hidden="true"><span class="bay-light"></span><span class="lane-name">Lane <b>2</b></span></span>
+              <span class="rack" aria-hidden="true"><span class="tyre"></span><span class="tyre"></span></span>
+              <span class="count" aria-hidden="true">2 spares</span>
+            </button>
+            <button class="bay" type="button" data-lane="2">
+              <span class="door" aria-hidden="true"><span class="bay-light"></span><span class="lane-name">Lane <b>3</b></span></span>
+              <span class="rack" aria-hidden="true"><span class="tyre"></span><span class="tyre"></span><span class="tyre"></span></span>
+              <span class="count" aria-hidden="true">3 spares</span>
+            </button>
+          </div>
+          <div class="tarmac" aria-hidden="true">
+            <div class="road-lane"><i></i><b></b></div>
+            <div class="road-lane"><i></i><b></b></div>
+            <div class="road-lane"><i></i><b></b></div>
+          </div>
+          <div class="finish-line" aria-hidden="true"></div>
+          <div class="rig" aria-hidden="true">
+            <div class="motion-lines"></div>
+            <canvas id="race-car" width="240" height="424"></canvas>
+          </div>
+          <div class="result-board" aria-hidden="true"></div>
+        </div>
+        <div class="track-footer" aria-hidden="true">
+          <span class="track-light"></span><span id="track-message">Ready to steer</span>
+        </div>
+      </section>
+
+      <section class="controls" aria-label="Race controls">
+        <p id="race-status" class="visually-hidden" role="status"></p>
+        <div id="steer-panel">
+          <p class="feedback" id="retry-feedback" hidden></p>
+          <details id="radio">
+            <summary>Radio help</summary>
+            <div class="help-copy">
+              <p id="steer-hint"></p>
+              <button id="auto-steer" class="secondary" type="button">Guide me into the lane</button>
+            </div>
+          </details>
+        </div>
+        <div id="why-panel" hidden>
+          <p class="eyebrow">Pit stop</p>
+          <h2 id="why-question" lang="ms" tabindex="-1">Mengapakah kamu memilih lorong itu?</h2>
+          <details id="why-help">
+            <summary>Need a hint?</summary>
+            <p id="why-hint">Explain why you chose that lane. Mention the number of spare tyres.</p>
+          </details>
+          <form id="answer-form" novalidate>
+            <label for="answer">Your answer in Malay</label>
+            <textarea id="answer" lang="ms" rows="3" maxlength="360" spellcheck="false" aria-describedby="starter"></textarea>
+            <p class="starter" id="starter">Optional starter <span lang="ms">Saya memilih lorong itu kerana…</span></p>
+            <p class="feedback" id="answer-feedback" hidden>Type a short answer to try it, or see the example.</p>
+            <div class="actions">
+              <button class="primary" type="submit">Compare my answer</button>
+              <button class="secondary" id="show-example" type="button">See an example</button>
+            </div>
+          </form>
+        </div>
+        <div id="review-panel" hidden>
+          <p class="eyebrow">Pit stop review</p>
+          <h2 id="review-title" tabindex="-1">Compare your reason</h2>
+          <div id="answer-review" hidden>
+            <p class="review-label">Your answer</p>
+            <p id="submitted-answer" lang="ms" dir="auto"></p>
+          </div>
+          <p class="review-label">Example answer</p>
+          <p class="model-answer" id="example-answer" lang="ms"></p>
+          <p>Look for a reason and the right number of spare tyres.</p>
+          <button class="primary" id="finish-race" type="button">Finish the race <span aria-hidden="true">→</span></button>
+        </div>
+        <div id="finish-panel" hidden>
+          <p class="eyebrow">Chequered flag</p>
+          <h2 id="finish-title" tabindex="-1">Race complete!</h2>
+          <p id="finish-summary"></p>
+          <button class="primary" id="replay-race" type="button">Race again <span aria-hidden="true">↻</span></button>
+        </div>
+      </section>
+    </div>
+    <noscript><p>Turn on JavaScript to play Pit Lane.</p></noscript>
+  </main>
+</body>
+</html>
