@@ -1,0 +1,290 @@
+.qc-dialog {
+  --qc-ink: #15243a;
+  --qc-muted: #4d5869;
+  --qc-paper: #fffcf6;
+  --qc-orange: #f7a168;
+  --qc-lime: #d9fa76;
+  --qc-focus: #225c8a;
+  --qc-line: #d9cdbb;
+  inline-size: min(37rem, calc(100% - 1.5rem));
+  max-block-size: calc(100% - 1.5rem);
+  max-block-size: calc(100dvb - 1.5rem);
+  padding: 0;
+  overscroll-behavior: contain;
+  border: 2px solid var(--qc-ink);
+  border-radius: 1.5rem;
+  color: var(--qc-ink);
+  background: var(--qc-paper);
+  box-shadow: 0 6px 0 #15243a, 0 1.5rem 3rem #111f394d;
+}
+
+.qc-dialog::backdrop {
+  background: #18263bb8;
+}
+
+.qc-top {
+  position: sticky;
+  z-index: 1;
+  inset-block-start: 0;
+  display: flex;
+  justify-content: end;
+  block-size: 0;
+  padding-inline-end: 0.7rem;
+}
+
+.qc-dialog .qc-close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 44px;
+  block-size: 44px;
+  margin-block-start: 0.65rem;
+  padding: 0 0 0.16rem;
+  border: 1px solid var(--qc-ink);
+  border-radius: 50%;
+  background: var(--qc-paper);
+  color: var(--qc-ink);
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.qc-panel {
+  padding: clamp(1rem, 4.4vw, 1.65rem);
+}
+
+.qc-panel > h2 {
+  max-inline-size: 17ch;
+  margin-block: 0 0.55rem;
+  padding-inline-end: 2.2rem;
+  color: var(--qc-ink);
+  font-size: clamp(1.75rem, 6vw, 2.75rem);
+  font-weight: 850;
+  line-height: 1.04;
+  letter-spacing: -0.055em;
+}
+
+.qc-panel > p {
+  max-inline-size: 48ch;
+  color: var(--qc-muted);
+}
+
+.qc-illustration {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  place-items: center;
+  overflow: hidden;
+  min-inline-size: 0;
+  block-size: clamp(8rem, 39vw, 12.25rem);
+  margin-block-end: 1rem;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid #dfbc8b;
+  border-radius: 1rem;
+  background:
+    repeating-linear-gradient(151deg, transparent 0 2rem, #fff2cf 2rem 2.25rem, transparent 2.25rem 2.8rem) center / cover,
+    linear-gradient(120deg, #fbd6a3, #fabc88);
+}
+
+.qc-illustration img {
+  display: block;
+  inline-size: min(100%, 23rem);
+  block-size: 100%;
+  object-fit: contain;
+}
+
+.qc-panel .qc-progress {
+  margin-block: 0.1rem 0.55rem;
+  color: var(--qc-ink);
+  font-size: 0.875rem;
+  font-weight: 750;
+}
+
+.qc-progress::before {
+  display: inline-block;
+  inline-size: 0.6rem;
+  block-size: 0.6rem;
+  margin-inline-end: 0.45rem;
+  border-radius: 50%;
+  background: var(--qc-orange);
+  content: "";
+}
+
+.qc-passage {
+  margin-block: 0.9rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--qc-line);
+  border-inline-start: 4px solid var(--qc-orange);
+  border-radius: 0.65rem;
+  background: #fff1db;
+}
+
+.qc-passage p {
+  color: var(--qc-ink);
+  font-size: clamp(1.12rem, 3vw, 1.36rem);
+  font-weight: 720;
+  line-height: 1.4;
+}
+
+.qc-panel .qc-question,
+.qc-panel .qc-coach,
+.qc-field {
+  color: var(--qc-ink);
+  font-weight: 750;
+}
+
+.qc-panel .qc-coach {
+  margin-block-start: 0.9rem;
+}
+
+.qc-actions,
+.qc-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  margin-block-start: 0.95rem;
+}
+
+.qc-observations,
+.qc-navigation {
+  margin-block-start: 0.5rem;
+}
+
+.qc-choices {
+  display: grid;
+  gap: 0.45rem;
+  margin-block-start: 0.55rem;
+}
+
+.qc-dialog .qc-button {
+  min-block-size: 44px;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--qc-ink);
+  border-radius: 0.7rem;
+  color: var(--qc-ink);
+  font: inherit;
+  font-weight: 750;
+  line-height: 1.25;
+}
+
+.qc-dialog .qc-primary {
+  border-width: 2px;
+  background: var(--qc-lime);
+  box-shadow: 0 3px 0 var(--qc-ink);
+}
+
+.qc-dialog .qc-primary:active {
+  box-shadow: 0 1px 0 var(--qc-ink);
+  transform: translateY(2px);
+}
+
+.qc-dialog .qc-secondary {
+  background: #fff9eb;
+}
+
+.qc-dialog .qc-text {
+  padding-inline: 0.3rem;
+  border-color: transparent;
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 0.19em;
+}
+
+.qc-dialog .qc-choice {
+  text-align: start;
+}
+
+.qc-dialog .qc-choice:disabled {
+  cursor: default;
+  border-color: var(--qc-line);
+  background: var(--qc-paper);
+  opacity: 1;
+}
+
+.qc-dialog .qc-button[aria-pressed="true"] {
+  border-color: var(--qc-ink);
+  background: #fae1bc;
+}
+
+.qc-dialog .qc-feedback {
+  max-inline-size: none;
+  margin-block-start: 0.7rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 0.5rem;
+  background: #ebf5d3;
+  color: #223a29;
+  scroll-margin-block: 3.5rem 1rem;
+}
+
+.qc-field {
+  display: block;
+  margin-block-start: 0.7rem;
+  font-size: 0.875rem;
+}
+
+.qc-dialog textarea {
+  display: block;
+  inline-size: 100%;
+  min-block-size: 4.25rem;
+  margin-block-start: 0.25rem;
+  padding: 0.55rem 0.75rem;
+  resize: vertical;
+  border: 1px solid var(--qc-ink);
+  border-radius: 0.65rem;
+  background: white;
+  color: var(--qc-ink);
+  font: inherit;
+  font-size: 1rem;
+}
+
+.qc-review {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.85rem 0;
+}
+
+.qc-review > div {
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--qc-line);
+  border-radius: 0.65rem;
+  background: #fff9eb;
+}
+
+.qc-review dt {
+  font-weight: 750;
+}
+
+.qc-review dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+#qc-review-response {
+  display: block;
+  white-space: pre-wrap;
+}
+
+.qc-dialog :focus-visible {
+  outline: 3px solid var(--qc-focus);
+  outline-offset: 3px;
+}
+
+.qc-panel > h2:focus {
+  outline: 0;
+}
+
+@media (hover: hover) {
+  .qc-dialog .qc-close:hover,
+  .qc-dialog .qc-secondary:not(:disabled):hover {
+    background: #fae1bc;
+  }
+
+  .qc-dialog .qc-text:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+
+@media (max-width: 24rem) {
+  .qc-actions:not(.qc-observations) > .qc-button:not(.qc-text) {
+    flex: 1 0 100%;
+  }
+}

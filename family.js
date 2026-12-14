@@ -73,11 +73,15 @@ function renderPlan() {
     lookup("plan-message").textContent = "The practice sessions are unavailable. Reload the page to try again.";
     return;
   }
-  lookup("hero-action").innerHTML = nextId ? `
-    <button type="button" class="button button-primary" id="hero-next-session" data-open-session="${nextId}">
-      ${state.records[nextId] ? "Resume" : "Start"} week ${sessions.get(nextId).weekIndex + 1}, session ${sessions.get(nextId).index + 1}
-      <span aria-hidden="true">→</span>
-    </button>` : '<a class="button button-primary" href="#plan-title">Review the practice plan <span aria-hidden="true">→</span></a>';
+  const nextSession = sessions.get(nextId);
+  lookup("hero-action").innerHTML = nextSession ? `
+    <p class="hero-next-label eyebrow">Week ${nextSession.weekIndex + 1} · Session ${nextSession.index + 1}</p>
+    <p class="hero-next-title" id="hero-next-title">${escapeText(nextSession.session.title)}</p>
+    <button type="button" class="button button-primary" id="hero-next-session" data-open-session="${nextId}" aria-describedby="hero-next-title">
+      ${state.records[nextId] ? "Resume" : "Start"} session <span aria-hidden="true">→</span>
+    </button>` : `
+    <p class="hero-next-title">All sessions complete!</p>
+    <a class="button button-primary" href="#plan-title">Review the practice plan <span aria-hidden="true">→</span></a>`;
 
   weekPicker.innerHTML = weeks.map((item, index) => `
     <button type="button" data-week="${index}" ${index === state.week ? 'aria-current="true"' : ""}>
@@ -100,16 +104,16 @@ function renderPlan() {
     const entry = entryFor(id);
     const started = Boolean(state.records[id]);
     const action = entry.complete ? "Review" : started ? "Resume" : "Start";
-    const status = entry.complete ? "Complete" : started ? "In progress" : "30–45 min";
+    const status = entry.complete ? "Complete" : started ? "In progress" : "";
     return `
-      <li class="session-row">
+      <li class="session-row${index === next ? " session-row-next" : ""}">
         <span class="session-number" aria-hidden="true">${String(index + 1).padStart(2, "0")}</span>
         <div class="session-description">
           <h4>${escapeText(session.title)}</h4>
           <p>${escapeText(session.goal)}</p>
         </div>
         <div class="session-action">
-          <span class="session-status ${entry.complete ? "is-complete" : ""}">${status}</span>
+          ${status ? `<span class="session-status ${entry.complete ? "is-complete" : ""}">${status}</span>` : ""}
           <button type="button" class="button ${index === next ? "button-primary" : "button-outline"}"
             data-open-session="${id}" ${index === next ? 'id="resume-session"' : ""}
             aria-label="${action} session ${index + 1}: ${escapeText(session.title)}">${action} <span aria-hidden="true">→</span></button>

@@ -3,60 +3,56 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#14232e">
+  <meta name="theme-color" content="#f7f1e6">
   <title>BM Sprinter · Family Malay practice</title>
   <link rel="stylesheet" href="./family.css">
+  <link rel="stylesheet" href="./check-in.css">
   <script src="./family-content.js" defer></script>
   <script src="./family.js" defer></script>
+  <script src="./check-in.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>
   <header class="site-header">
     <div class="shell masthead">
-      <span class="wordmark"><span class="checker" aria-hidden="true"></span> BM Sprinter</span>
+      <span class="wordmark"><span class="brand-mark" aria-hidden="true"><span class="checker"></span></span> BM Sprinter</span>
       <button type="button" class="back-link" id="back-to-plan" hidden>← Practice plan</button>
-      <a class="header-link" id="games-link" href="#optional-games">Games</a>
+      <a class="header-link" id="games-link" href="#optional-games">Games <span aria-hidden="true">↗</span></a>
     </div>
   </header>
   <main id="main-content" tabindex="-1">
     <div id="home-screen">
-      <section class="hero" aria-labelledby="home-title">
-        <div class="shell hero-layout">
+      <div class="shell home-intro">
+        <section class="hero" aria-labelledby="home-title">
           <div class="hero-copy">
-            <div class="eyebrow hero-tag">Four-week family plan</div>
-            <h1 id="home-title" tabindex="-1">Family Malay<br>practice<span>.</span></h1>
-            <p>Read, talk and write in Malay with a family coach. Follow four sessions a week, at your own pace.</p>
-            <div class="hero-action" id="hero-action"></div>
+            <h1 id="home-title" tabindex="-1">Family Malay<br> practice<span>.</span></h1>
+            <p class="hero-cadence"><span>4 sessions/week</span> <span>30–45 min each</span></p>
           </div>
           <div class="paddock" aria-hidden="true">
-            <div class="speed-lines"></div>
-            <div class="paddock-track"></div>
-            <div class="paddock-flag"></div>
-            <div class="illustrated-car">
-              <div class="car-shadow"></div>
-              <div class="car-roof"></div>
-              <div class="car-body"></div>
-              <div class="car-window"></div>
-              <div class="car-flash"></div>
-              <div class="car-number">12</div>
-              <div class="car-wheel rear-wheel"></div>
-              <div class="car-wheel front-wheel"></div>
+            <img src="./practice-art/sprinter.webp" alt="" width="1400" height="933" fetchpriority="high">
+          </div>
+          <div class="hero-action" id="hero-action"></div>
+        </section>
+        <div class="home-tools">
+          <section class="quick-check-card" aria-label="Quick check">
+            <button type="button" id="quick-check" class="button quick-check-button">
+              <span class="quick-check-mark" aria-hidden="true">✓</span>
+              Quick check <span aria-hidden="true">→</span>
+            </button>
+            <div class="quick-check-copy">
+              <p class="quick-check-note">3 min · optional</p>
+              <p id="check-summary" aria-live="polite"></p>
             </div>
+          </section>
+          <div class="completion" id="completion" hidden>
+            <div class="completion-label"><span>Overall progress</span><strong id="completion-count"></strong></div>
+            <progress id="completion-bar" max="16" value="0" aria-label="Overall practice progress"></progress>
           </div>
         </div>
-      </section>
+      </div>
       <div class="shell plan-layout">
         <section aria-labelledby="plan-title">
-          <div class="plan-heading">
-            <div>
-              <h2 id="plan-title" tabindex="-1">Practice plan</h2>
-              <p>30 minutes per session, with an optional 15 minutes to try it somewhere new.</p>
-            </div>
-            <div class="completion" id="completion" hidden>
-              <div class="completion-label"><span>Overall progress</span><strong id="completion-count"></strong></div>
-              <progress id="completion-bar" max="16" value="0" aria-label="Overall practice progress"></progress>
-            </div>
-          </div>
+          <h2 id="plan-title" tabindex="-1">Practice plan</h2>
           <nav class="week-picker" id="week-picker" aria-label="Practice weeks"></nav>
           <section class="week" aria-labelledby="week-title" id="week-plan" hidden>
             <div class="week-info">
@@ -64,22 +60,21 @@
               <h3 id="week-title"></h3>
               <p id="week-goal"></p>
             </div>
-            <ol id="session-list" class="session-list"></ol>
+            <ol id="session-list" class="session-list" role="list"></ol>
           </section>
           <p id="plan-message" role="status"></p>
         </section>
         <aside class="sidebar">
-          <section class="coach-note" aria-labelledby="coach-title">
-            <p class="eyebrow">For family coaches</p>
-            <h2 id="coach-title">Sit beside them.</h2>
-            <p>Read the coach notes at each step. Let the learner have a go, then talk through the choices and examples together.</p>
-            <p id="storage-note">Progress and drafts stay in this browser on this device.</p>
-          </section>
           <section class="games" id="optional-games" aria-labelledby="games-title">
             <h2 id="games-title">Optional games</h2>
             <a href="./pit-lane/"><span><strong>Pit Lane</strong><small>Follow a Malay clue to get car 12 back in the race.</small></span><span aria-hidden="true">↗</span></a>
             <a href="./astronomy/"><span><strong>Astronomy</strong><small>Explore the original space practice game.</small></span><span aria-hidden="true">↗</span></a>
           </section>
+          <details class="coach-note">
+            <summary id="coach-title">For family coaches</summary>
+            <p>Read the coach notes at each step. Let the learner have a go, then talk through the choices and examples together.</p>
+            <p id="storage-note">Progress and drafts stay in this browser on this device.</p>
+          </details>
         </aside>
       </div>
     </div>
