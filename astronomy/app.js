@@ -22,6 +22,8 @@ const hints = new Map([
 ]);
 const openedHints = new Set();
 let firstChoice = "";
+let dateAttempts = 0;
+let revealed = false;
 let selectedTile = null;
 let matchedPairs = 0;
 
@@ -76,6 +78,7 @@ dateForm.addEventListener("submit", (event) => {
     return;
   }
 
+  dateAttempts++;
   if (!firstChoice) firstChoice = selected.value;
   if (selected.value === correctDate) {
     finishDate("Tepat! 18 Julai ialah tarikh bengkel pada baris Tarikh.", "good");
@@ -91,6 +94,7 @@ dateForm.addEventListener("submit", (event) => {
 });
 
 dateReveal.addEventListener("click", () => {
+  revealed = true;
   finishDate("Jawapannya 18 Julai. Baris Tarikh menunjukkan bila bengkel dijadualkan.", "coach");
 });
 dateNext.addEventListener("click", () => showPanel("reason"));
@@ -164,6 +168,12 @@ byId("bonus-next").addEventListener("click", () => {
   byId("review-hints").textContent = Array.from(openedHints).join(", ") || "Tiada";
   byId("review-answer").textContent = reasonAnswer.value.trim();
   byId("review-bonus").textContent = bonusProgress();
+  window.homework?.recordGame("astronomy", [
+    { question: byId("date-title").textContent, first: firstChoice, answer: revealed ? undefined : correctDate,
+      correct: correctDate, attempts: dateAttempts, support: revealed ? "revealed" : undefined },
+    { question: byId("reason-title").textContent, answer: reasonAnswer.value.trim(),
+      example: reasonExample.querySelector("p").textContent, support: Array.from(openedHints).join(", ") }
+  ]);
   showPanel("review");
 });
 
@@ -175,6 +185,8 @@ byId("replay").addEventListener("click", () => {
   dateReveal.hidden = true;
   dateNext.hidden = true;
   firstChoice = "";
+  dateAttempts = 0;
+  revealed = false;
   feedback("date-message", "");
 
   reasonForm.reset();

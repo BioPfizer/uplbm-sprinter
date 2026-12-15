@@ -17,6 +17,8 @@
   <script src="./week-report.js" defer></script>
   <script src="./family.js" defer></script>
   <script src="./check-in.js" defer></script>
+  <link rel="stylesheet" href="./homework.css">
+  <script src="./homework.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -76,6 +78,7 @@
           <p id="plan-message" role="status"></p>
         </section>
         <aside class="sidebar">
+          <section data-homework aria-label="Homework"></section>
           <details class="games" id="optional-games">
             <summary>Games</summary>
             <nav aria-label="Optional games">
@@ -88,7 +91,7 @@
             <p><strong id="week-objective-title"></strong></p>
             <p id="week-goal"></p>
             <p>Read the coach notes at each step. Let the learner have a go, then talk through the choices and examples together.</p>
-            <p id="storage-note">Progress and drafts stay in this browser on this device.</p>
+            <p id="storage-note">Saved in this browser. Submit homework sends completed answers to your coach.</p>
           </details>
         </aside>
       </div>

@@ -1,0 +1,223 @@
+// Public Firebase web configuration. Firestore rules enforce device access.
+(() => {
+  "use strict";
+  const project = "uplbm-sprinter-84cf2";
+  const apiKey = "AIzaSyCj7vzTW6-LWHClYGqfnIDe8IPMDDO8DYc";
+  const container = document.querySelector("[data-homework]");
+  if (!container) return;
+  const prefix = "bm-sprinter.homework.";
+  const root = "https://firestore.googleapis.com/v1/projects/" + project + "/databases/(default)/documents/";
+  const home = !!document.getElementById("home-screen");
+  const field = selector => container.querySelector(selector);
+  const read = key => JSON.parse(localStorage.getItem(prefix + key));
+  const save = (key, value) => localStorage.setItem(prefix + key, JSON.stringify(value));
+  const hash = async text => {
+    const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+    return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, "0")).join("");
+  };
+
+  // The authenticated browser can create submissions but never list or read them.
+  async function request(url, params) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 18000);
+    try {
+      const response = await fetch(url, { ...params, credentials: "omit", referrerPolicy: "no-referrer", signal: controller.signal });
+      if (!response.ok) throw Object.assign(new Error("Request failed"), { status: response.status });
+      return await response.json();
+    } finally { clearTimeout(timer); }
+  }
+
+  function encode(value) {
+    if (Array.isArray(value)) return { arrayValue: { values: value.map(encode) } };
+    if (value === null) return { nullValue: null };
+    if (typeof value === "boolean") return { booleanValue: value };
+    if (Number.isInteger(value)) return { integerValue: String(value) };
+    if (typeof value === "object") {
+      const entries = Object.entries(value).filter(([, v]) => v !== undefined);
+      return { mapValue: { fields: Object.fromEntries(entries.map(([k,v]) => [k, encode(v)])) } };
+    }
+    return { stringValue: String(value) };
+  }
+
+  function write(path, data, token) {
+    return request(root + path, { method: "PATCH",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+      body: JSON.stringify(encode(data).mapValue) });
+  }
+
+  async function sessionToken(code) {
+    let device = read("device");
+    if (!device) {
+      if (!code) throw Error("Pair first");
+      const account = await request("https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=" + apiKey, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ returnSecureToken: true })
+      });
+      device = { refresh: account.refreshToken, paired: false };
+      save("device", device);
+    }
+    const auth = await request("https://securetoken.googleapis.com/v1/token?key=" + apiKey, {
+      method: "POST", body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: device.refresh })
+    });
+    device.refresh = auth.refresh_token;
+    save("device", device);
+    if (!device.paired) {
+      await write("pairing/student", { uid: auth.user_id, proof: await hash(code) }, auth.id_token);
+      device.paired = true;
+      save("device", device);
+    }
+    return auth.id_token;
+  }
+
+  function checkSubmission(result, run) {
+    const answers = window.quickCheckTasks.map((task, i) => {
+      const item = result[i];
+      const choice = task.choices?.[item.choice];
+      return { question: task.prompt, passage: task.context, support: item.status,
+        first: choice, answer: task.choices ? choice : item.response, correct: task.choices?.[task.correctChoice] };
+    });
+    return { activity: "quick-check", run, answers };
+  }
+
+  function sessionWork() {
+    const all = [];
+    const data = JSON.parse(localStorage.getItem("bm-sprinter.family-practice.v1"));
+    for (const [id, record] of Object.entries(data?.records || {})) {
+      const [w, s] = id.split("-").map(Number);
+      const work = record.work || {};
+      const lesson = window.FAMILY_WEEKS[w-1]?.sessions?.[s-1];
+      if (!lesson) continue;
+      const current = w === 1 && window.WEEK_ONE[s-1];
+      const progress = work.weekOne;
+      if (current && progress?.complete) {
+        const answers = [];
+        current.stages.forEach((stage, j) => stage.items.forEach((item, k) => {
+          const a = progress.answers[j + "-" + k];
+          if (!a || !(a.attempted || Number.isInteger(a.firstChoice))) return;
+          const choices = item.choices;
+          answers.push({ stage: stage.title, number: k+1, skill: item.skill, question: item.prompt,
+            passage: stage.passage, first: choices ? choices[a.firstChoice] : a.firstDraft,
+            answer: choices ? choices[a.checkedChoice ?? a.firstChoice] : a.draft,
+            firstPaper: a.firstOffscreen, paper: a.offscreen, correct: choices?.[item.correct],
+            example: item.model, score: a.score, points: item.points, attempts: a.attempts,
+            support: progress.checkpoint?.[item.checkpoint] });
+        }));
+        if (answers.length) all.push({ activity: id, words: progress.reviewWords, answers });
+      }
+      if (current ? !work.legacyComplete : !record.complete) continue;
+      const answers = [];
+      for (const [key, a] of Object.entries(work)) {
+        const item = key === "extra" ? lesson.extension : lesson.stages[key];
+        if (!item?.prompt || !a || !(a.draft?.trim() || a.checked || Number.isInteger(a.checkedChoice))) continue;
+        answers.push({ stage: item.title || key, question: item.prompt,
+          first: item.choices?.[a.firstChoice], attempts: a.attempts,
+          answer: item.choices ? item.choices[a.checkedChoice ?? a.choice] : a.draft,
+          correct: item.choices?.[item.correct], example: item.model, support: record.independence || undefined });
+      }
+      if (answers.length) all.push({ activity: current ? id + "-legacy" : id, answers });
+    }
+    const quick = JSON.parse(localStorage.getItem("bm-sprinter.quick-check.v3"));
+    if (quick?.result && window.quickCheckTasks) all.push(checkSubmission(quick.result, quick.run));
+    return all;
+  }
+
+  container.innerHTML = `
+    <form class="hw-box">
+      <label hidden>Pair this browser once
+        <input autocomplete="off" spellcheck="false" autocapitalize="characters" type="password" placeholder="Family code" maxlength="30">
+      </label>
+      <button type="submit">Submit homework</button>
+      <p role="status" aria-live="polite"></p>
+    </form>`;
+  const button = field("button");
+  const input = field("input");
+  const label = field("label");
+  const status = field("p");
+  let busy = false;
+  function ready() {
+    if (busy) return;
+    label.hidden = true;
+    input.value = "";
+    button.textContent = "Submit homework";
+    status.textContent = home ? "Send completed work and games to your coach" : "Send saved games to your coach";
+  }
+  function enqueue(data) {
+    try {
+      save("queue." + data.run, data);
+      ready();
+    } catch {
+      status.textContent = "Storage full. This result could not be saved.";
+    }
+  }
+  window.homework = {
+    recordGame(activity, answers) { enqueue({ activity, answers, run: crypto.randomUUID() }); },
+    keepCheck(result, run) { enqueue(checkSubmission(result, run)); }
+  };
+
+  function pending() {
+    const rows = home ? sessionWork() : [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key?.startsWith(prefix + "queue.")) continue;
+      const data = JSON.parse(localStorage.getItem(key));
+      if (data && (home || data.activity !== "quick-check")) rows.push(data);
+    }
+    return rows;
+  }
+
+  field("form").addEventListener("submit", async event => {
+    event.preventDefault();
+    if (busy) return;
+    let sent = 0;
+    try {
+      const rows = pending();
+      if (!rows.length) {
+        status.textContent = "Finish an activity first.";
+        return;
+      }
+      const paired = read("device")?.paired;
+      const code = input.value.toUpperCase().replace(/[\s-]/g, "");
+      if (!paired && !/^[A-Z2-9]{16}$/.test(code)) {
+        label.hidden = false;
+        button.textContent = "Pair & submit";
+        status.textContent = "Enter the 16-character code from your coach.";
+        input.focus();
+        return;
+      }
+      busy = button.disabled = true;
+      status.textContent = "Submitting…";
+      const token = await sessionToken(code);
+      label.hidden = true;
+      input.value = "";
+      const done = new Set();
+      for (const item of rows) {
+        const data = { version: 1, activity: item.activity, run: item.run,
+          answers: item.answers, words: item.words || [] };
+        const id = await hash(JSON.stringify(data));
+        const receipt = "sent." + item.activity;
+        if (!done.has(id) && read(receipt) !== id) {
+          const stored = await write("submissions/" + id, data, token);
+          if (!stored.createTime || !stored.name?.endsWith("/" + id)) throw Error("Missing receipt");
+          save(receipt, id);
+          sent++;
+        }
+        done.add(id);
+        if (item.run) localStorage.removeItem(prefix + "queue." + item.run);
+      }
+      button.textContent = "Submit homework";
+      status.textContent = sent ? "Submitted ✓" : "Already submitted ✓";
+    } catch (error) {
+      if (error.status === 403) {
+        status.textContent = label.hidden ? "Device not authorised. Ask your coach." : "Check the code or use the paired browser.";
+      } else if (error.status === 400 || error.status === 401) {
+        status.textContent = "Could not submit. Check the paired browser with your coach.";
+      } else {
+        status.textContent = (sent ? "Some sent. " : "") + "Submission incomplete. Check storage and connection, then retry.";
+      }
+    } finally {
+      busy = button.disabled = false;
+    }
+  });
+  if (home) new MutationObserver(ready).observe(document.getElementById("home-screen"), {attributes:true, attributeFilter:["hidden"]});
+  ready();
+})();

@@ -1,0 +1,31 @@
+[data-homework] {
+  margin-block: 12px;
+  min-width: 0;
+  font: 500 16px/1.35 system-ui, sans-serif;
+  color: #f2f9ff;
+}
+[data-homework] .hw-box {
+  display: grid;
+  gap: 9px;
+  border-radius: 21px;
+  padding: 15px;
+  background: linear-gradient(120deg, #183958, #0a203c);
+  border: 1px solid #416381;
+  box-shadow: inset 0 1px 0 #ffffff20;
+}
+.hw-box label {font: inherit; color: #edfaff; text-align: left;}
+.hw-box label[hidden] { display: none; }
+.hw-box input, .hw-box button {
+  font: inherit;
+  box-sizing: border-box;
+  padding: 12px;
+  min-height: 46px;
+  width: 100%;
+  border-radius: 14px;
+  border: 1px solid #7cdfff;
+}
+.hw-box input {background: #071931; color: white; margin-top: 8px;}
+.hw-box button {color:#06203b; background: #89eafa; font-weight: 750; cursor:pointer;}
+.hw-box button:active {background: #5ed1ed;}
+.hw-box button:disabled {opacity: .7; cursor: wait;}
+[data-homework] .hw-box p {font: 500 14px/1.4 system-ui,sans-serif; margin:0; text-align:center; color:#d4e6f7;}

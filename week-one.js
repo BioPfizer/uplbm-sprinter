@@ -376,6 +376,9 @@
         const answer = currentAnswer();
         if (!Number.isInteger(answer.choice)) return;
         const correct = answer.choice === item.correct;
+        // Older records have a first score but no reliable retry count.
+        if (!Number.isInteger(answer.score)) answer.attempts = 0;
+        if (Number.isInteger(answer.attempts)) answer.attempts++;
         if (!Number.isInteger(answer.score)) {
           answer.firstChoice = answer.choice;
           answer.score = correct ? item.points : 0;

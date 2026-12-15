@@ -33,6 +33,7 @@ let moving = false;
 let selectedLane = null;
 let usedGuide = false;
 let sentReport = false;
+let laneAttempts = [];
 
 function spareTyres(count) {
   return count === 1 ? "1 spare tyre" : `${count} spare tyres`;
@@ -78,6 +79,7 @@ function setSteeringAvailability(available, removeFromTabOrder = false) {
 function startRound() {
   round = rounds[roundIndex];
   selectedLane = null;
+  laneAttempts = [];
   usedGuide = false;
   sentReport = false;
   moving = false;
@@ -125,6 +127,7 @@ function steer(index, assisted = false) {
   bays.forEach((bay) => delete bay.dataset.outcome);
   const correct = round.spares[index] === round.target;
   const lane = index + 1;
+  if (!assisted) laneAttempts.push(lane);
   bays[index].dataset.outcome = correct ? "correct" : "wrong";
   positionCar(laneCenters[index], "54%");
 
@@ -170,6 +173,12 @@ function showReview(response) {
   find("review-guidance").textContent = sentReport
     ? "Compare your report with the crew’s example. Then send car 12 back out."
     : "Read how the crew describes what was in the lane. Then send car 12 back out.";
+  window.homework?.recordGame("pit-lane", [
+    { question: find("lane-question").textContent, first: laneAttempts[0], answer: selectedLane + 1,
+      correct: selectedLane + 1, attempts: laneAttempts.length, support: usedGuide ? "guided" : "independent" },
+    { question: find("why-question").textContent, answer: response, example: find("example-answer").textContent,
+      support: response ? "written" : "example only" }
+  ]);
   showPhase("review", find("review-title"));
   report("Ready to rejoin the race");
 }

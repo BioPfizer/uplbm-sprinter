@@ -26,6 +26,7 @@
       coaching: "Write one sentence in Malay. You can describe how your car looks or what it can do."
     }
   ];
+  window.quickCheckTasks = tasks;
   const paints = ["Orange", "Cyan", "Purple", "Lime"];
   const observations = { independent: "On my own", helped: "With help", skip: "Skipped" };
   const choiceLabels = { correct: "Correct", incorrect: "Incorrect", skip: "Skipped" };
@@ -61,6 +62,7 @@
   const saved = readStorage(storageKey);
   const previous = saved ? null : readStorage("bm-sprinter.quick-check.v2");
   const legacy = saved || previous ? null : readStorage("bm-sprinter.quick-check.v1");
+  let run = saved?.run;
   let seen = (saved ?? previous ?? legacy)?.seen === true;
   let result = saved?.result ? normalizeAnswers(saved.result) : null;
   if (result?.some(({ status }) => !status)) result = null;
@@ -94,7 +96,7 @@
 
   function save() {
     try {
-      localStorage.setItem(storageKey, JSON.stringify({ seen, draft: draft && { answers: draft, step }, result }));
+      localStorage.setItem(storageKey, JSON.stringify({ seen, draft: draft && { answers: draft, step }, result, run }));
     } catch {
       // The current visit still works without local storage.
     }
@@ -322,6 +324,8 @@
         return;
       }
       result = draft;
+      run = crypto.randomUUID();
+      window.homework?.keepCheck(result, run);
       draft = null;
       markSeen();
       updateSummary();

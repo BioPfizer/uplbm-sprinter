@@ -127,7 +127,7 @@ function save() {
     storageAvailable = false;
   }
   const message = storageAvailable
-    ? "Progress and drafts stay in this browser on this device."
+    ? "Saved in this browser. Submit homework sends completed answers to your coach."
     : "Browser storage is unavailable. Keep this page open to retain your work.";
   lookup("storage-note").textContent = message;
   if (lookup("session-storage-note")) lookup("session-storage-note").textContent = message;
@@ -489,6 +489,12 @@ sessionScreen.addEventListener("click", (event) => {
     const key = button.dataset.check;
     const work = workFor(key);
     if (!Number.isInteger(work.choice)) return;
+    if (!work.checked && !Number.isInteger(work.firstChoice) && !work.previousCheck) {
+      work.firstChoice = work.choice;
+      work.attempts = 0;
+    }
+    if (Number.isInteger(work.attempts)) work.attempts++;
+    work.checkedChoice = work.choice;
     work.checked = true;
     const activity = sessions.get(state.active).session.stages[Number(key)];
     const feedback = lookup(`feedback-${key}`);
@@ -518,6 +524,7 @@ sessionScreen.addEventListener("change", (event) => {
   if (field.hasAttribute("data-choice")) {
     const key = field.dataset.choice;
     const work = workFor(key);
+    if (work.checked && !Number.isInteger(work.firstChoice)) work.previousCheck = true;
     work.choice = Number(field.value);
     work.checked = false;
     lookup(`feedback-${key}`).hidden = true;
