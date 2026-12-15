@@ -327,7 +327,14 @@ body:has(.qc-dialog[open]) > :is(.site-header, main) {
   line-height: 1.42;
 }
 
-.qc-panel .qc-question,
+.qc-passage p + p {
+  margin-block-start: 0.5rem;
+}
+
+.qc-passage #qc-clue {
+  color: var(--qc-accent);
+}
+
 .qc-panel .qc-coach,
 .qc-field {
   color: var(--qc-ink);
@@ -366,12 +373,6 @@ body:has(.qc-dialog[open]) > :is(.site-header, main) {
 .qc-observations,
 .qc-navigation {
   margin-block-start: 0.45rem;
-}
-
-.qc-choices {
-  display: grid;
-  gap: 0.45rem;
-  margin-block-start: 0.55rem;
 }
 
 .qc-dialog .qc-button {
@@ -419,30 +420,14 @@ body:has(.qc-dialog[open]) > :is(.site-header, main) {
   text-underline-offset: 0.19em;
 }
 
-.qc-dialog .qc-choice {
-  border-radius: 0.85rem;
-  text-align: start;
-}
-
-.qc-dialog .qc-choice:disabled {
-  cursor: default;
-  opacity: 1;
+.qc-dialog .qc-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 
 .qc-dialog .qc-button[aria-pressed="true"] {
   border-color: var(--qc-accent);
   background: #2b6d92a1;
-}
-
-.qc-dialog .qc-feedback {
-  max-inline-size: none;
-  margin-block-start: 0.65rem;
-  padding: 0.58rem 0.75rem;
-  border: 1px solid #90dcff4d;
-  border-radius: 0.78rem;
-  background: #154b68b3;
-  color: #e8f8ff;
-  scroll-margin-block: 3.5rem 1rem;
 }
 
 .qc-field {
@@ -490,12 +475,17 @@ body:has(.qc-dialog[open]) > :is(.site-header, main) {
   color: var(--qc-muted);
 }
 
-#qc-review-response {
+.qc-review-status {
+  font-size: 0.85rem;
+}
+
+[data-check-review-answer] {
   white-space: pre-wrap;
 }
 
-#qc-review-response:not([hidden]) {
+[data-check-review-answer]:not([hidden]) {
   display: block;
+  color: var(--qc-ink);
 }
 
 .qc-dialog :focus-visible {

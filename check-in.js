@@ -6,40 +6,66 @@
   if (!trigger || !home || typeof HTMLDialogElement === "undefined") return;
 
   const summary = document.getElementById("check-summary");
-  const storageKey = "bm-sprinter.quick-check.v1";
-  const passage = "Amir mengelap kereta merahnya. Kereta itu kotor selepas hujan.";
-  const question = "Mengapakah Amir mengelap keretanya?";
-  const writingPrompt = "Tulis satu ayat tentang kereta impian kamu.";
-  const choices = ["Dia mahu mengecat keretanya.", "Keretanya kotor.", "Dia mahu menjual keretanya."];
+  const storageKey = "bm-sprinter.quick-check.v2";
+  const legacyStorageKey = "bm-sprinter.quick-check.v1";
+  const tasks = [
+    {
+      title: "Put the words in order",
+      prompt: "Susun dan tulis ayat yang betul.",
+      clue: "kereta biru / Ravi / mencuci",
+      coaching: "Use all three parts to write one sentence."
+    },
+    {
+      title: "Answer the question",
+      context: "Amir mengelap kereta merahnya. Kereta itu kotor selepas hujan.",
+      prompt: "Mengapakah Amir mengelap keretanya?",
+      coaching: "Use the passage to write your answer in Malay."
+    },
+    {
+      title: "Make a sentence",
+      prompt: "Tulis satu ayat tentang kereta impian kamu.",
+      coaching: "Write one sentence in Malay. You can describe how your car looks or what it can do."
+    }
+  ];
   const paints = ["Orange", "Cyan", "Purple", "Lime"];
-  const correctChoice = 1;
   const observations = { independent: "On my own", helped: "With help", skip: "Skipped" };
   const malay = 'lang="ms" translate="no" class="notranslate"';
   const button = (action, label, style = "secondary") =>
     `<button type="button" class="qc-button qc-${style}" data-check-action="${action}">${label}</button>`;
 
   function normalizeAnswers(saved) {
-    return {
-      reading: Object.hasOwn(observations, saved?.reading) ? saved.reading : null,
-      choice: saved?.choice === "skip" || (Number.isInteger(saved?.choice) && choices[saved.choice]) ? saved.choice : null,
-      writing: Object.hasOwn(observations, saved?.writing) ? saved.writing : null,
-      response: typeof saved?.response === "string" ? saved.response : ""
-    };
+    return tasks.map((_, index) => {
+      const answer = saved?.[index];
+      const response = typeof answer?.response === "string" ? answer.response : "";
+      const status = Object.hasOwn(observations, answer?.status) && (answer.status === "skip" || response.trim())
+        ? answer.status : null;
+      return { response, status };
+    });
   }
 
-  let saved;
-  try {
-    saved = JSON.parse(localStorage.getItem(storageKey));
-  } catch {
-    // Keep the check available in memory when local storage is denied.
+  function readStorage(key) {
+    try {
+      return JSON.parse(localStorage.getItem(key));
+    } catch {
+      // Keep the check available in memory when local storage is denied.
+      return null;
+    }
   }
 
-  let seen = saved?.seen === true;
+  const saved = readStorage(storageKey);
+  const legacy = saved ? null : readStorage(legacyStorageKey);
+  const legacyWriting = legacy?.draft ?? legacy?.result;
+  let seen = (saved ?? legacy)?.seen === true;
   let result = saved?.result ? normalizeAnswers(saved.result) : null;
-  let draft = saved?.draft ? normalizeAnswers(saved.draft) : null;
-  let step = 1;
-  if (draft?.reading && saved.draft.step >= 2) step = 2;
-  if (step === 2 && draft.choice !== null && saved.draft.step === 3) step = 3;
+  if (result?.some(({ status }) => !status)) result = null;
+  let draft = saved?.draft ? normalizeAnswers(saved.draft.answers) : null;
+  if (legacy?.draft || legacy?.result) {
+    draft = normalizeAnswers();
+    if (typeof legacyWriting?.response === "string") draft[2].response = legacyWriting.response;
+  }
+  const firstUnfinished = draft?.findIndex(({ status }) => !status) ?? -1;
+  const lastAvailableStep = firstUnfinished < 0 ? tasks.length : firstUnfinished + 1;
+  let step = Math.min(Math.max(1, Number.isInteger(saved?.draft?.step) ? saved.draft.step : 1), lastAvailableStep);
   let returnFocus;
 
   const dialog = document.createElement("dialog");
@@ -59,7 +85,7 @@
 
   function save() {
     try {
-      localStorage.setItem(storageKey, JSON.stringify({ seen, draft: draft && { ...draft, step }, result }));
+      localStorage.setItem(storageKey, JSON.stringify({ seen, draft: draft && { answers: draft, step }, result }));
     } catch {
       // The current visit still works without local storage.
     }
@@ -71,14 +97,13 @@
   }
 
   function recommend(answers) {
-    if (answers.reading === "helped" || (Number.isInteger(answers.choice) && answers.choice !== correctChoice)) {
-      return ["1-1", "Practise reading a short passage and finding clues with your coach."];
+    if (answers[1].status === "helped" || answers.some(({ status }) => status === "skip")) {
+      return ["1-1", "Practise finding a clue in a short passage and using it to write an answer."];
     }
-    if (answers.reading === "independent" && answers.choice === correctChoice) {
-      if (answers.writing === "helped") return ["1-3", "Practise building your own sentences with your coach."];
-      if (answers.writing === "independent") return ["1-4", "Try using Malay in a kitchen activity with your coach."];
+    if (answers.some(({ status }) => status === "helped")) {
+      return ["1-3", "Practise building your own sentences with your coach."];
     }
-    return ["1-1", "Try the first guided practice session with your coach."];
+    return ["1-2", "Practise naming and describing two cars with your coach."];
   }
 
   function sessionLabel(id) {
@@ -92,16 +117,16 @@
     summary.textContent = result ? `Suggested practice · ${sessionLabel(recommend(result)[0])}` : "";
   }
 
-  function show(title, contents, prefix = "", focus = "h2") {
+  function show(title, contents, prefix = "") {
     panel.innerHTML = `${prefix}<h2 id="quick-check-title" tabindex="-1" autofocus>${title}</h2>${contents}`;
     dialog.scrollTop = 0;
-    if (dialog.open) panel.querySelector(focus).focus({ preventScroll: focus === "h2" });
+    if (dialog.open) panel.querySelector("h2").focus({ preventScroll: true });
   }
 
   function showWelcome() {
     const selectedPaint = window.getSprinterPaint?.() ?? 0;
     show("First time here?", `
-      <p>3 Malay tasks with your coach.</p>
+      <p>3 short Malay writing tasks.</p>
       <div class="qc-actions">
         ${button("start", 'Quick check <span class="qc-arrow" aria-hidden="true">→</span>', "primary")}
         ${button("practice", "Go to plan")}
@@ -117,15 +142,9 @@
       </div>`);
   }
 
-  function observationButtons(field) {
-    return `<div class="qc-actions qc-observations" role="group" aria-labelledby="qc-coach-prompt">
-      ${Object.entries(observations).map(([value, label]) => `
-        <button type="button" class="qc-button ${value === "skip" ? "qc-text" : "qc-secondary"}"
-          data-check-${field}="${value}" aria-pressed="${draft[field] === value}">${value === "skip" ? "Skip" : label}</button>`).join("")}
-    </div>`;
-  }
-
-  function showStep(focusFeedback = false) {
+  function showStep() {
+    const task = tasks[step - 1];
+    const answer = draft[step - 1];
     const previousStep = panel.querySelector(".qc-route")?.dataset.step ?? step;
     const progress = `<div class="qc-progress">
       <div class="qc-route" aria-hidden="true" data-step="${step}" data-from-step="${previousStep}">
@@ -139,43 +158,24 @@
       ${result ? button("result", "Previous result", "text") : ""}
     </div>` : "";
 
-    if (step === 1) {
-      show("Read aloud", `
-        <p>Read to your coach.</p>
-        <div class="qc-passage"><p ${malay}>${passage}</p></div>
-        <p class="qc-coach" id="qc-coach-prompt">How did you read it?</p>
-        ${observationButtons("reading")}${navigation}`, progress);
-      return;
-    }
-
-    if (step === 2) {
-      const answered = Number.isInteger(draft.choice);
-      const feedback = draft.choice === correctChoice
-        ? `You found the clue. <span ${malay}>Kereta itu kotor selepas hujan.</span>`
-        : `Read the clue together. <span ${malay}>Kereta itu kotor selepas hujan.</span>`;
-      show("Find the clue", `
-        <div class="qc-passage"><p ${malay}>${passage}</p></div>
-        <p id="qc-question" class="qc-question"><span ${malay}>${question}</span></p>
-        <div class="qc-choices" role="group" aria-labelledby="qc-question">
-          ${choices.map((choice, index) => `
-            <button type="button" class="qc-button qc-secondary qc-choice notranslate" data-check-choice="${index}"
-              lang="ms" translate="no" aria-pressed="${draft.choice === index}" ${answered ? "disabled" : ""}>${choice}</button>`).join("")}
-        </div>
-        ${answered ? `<p id="qc-feedback" class="qc-feedback" tabindex="-1">${feedback}</p>` : ""}
-        <div class="qc-actions">
-          ${answered ? button("continue", "Continue", "primary") : button("skip-choice", "Skip", "text")}
-        </div>${navigation}`, progress, focusFeedback ? "#qc-feedback, [data-check-action='continue']" : "h2");
-      return;
-    }
-
-    show("Make a sentence", `
-      <div class="qc-passage"><p ${malay}>${writingPrompt}</p></div>
-      <p id="qc-write-help">Type, say it aloud or use paper.</p>
-      <label class="qc-field" for="quick-check-response">Your sentence (optional)</label>
-      <textarea id="quick-check-response" ${malay} rows="2" aria-describedby="qc-write-help"></textarea>
-      <p class="qc-coach" id="qc-coach-prompt">How did it go?</p>
-      ${observationButtons("writing")}${navigation}`, progress);
-    panel.querySelector("textarea").value = draft.response;
+    show(task.title, `
+      <div class="qc-passage">
+        ${task.context ? `<p ${malay} id="qc-context">${task.context}</p>` : ""}
+        <p ${malay} id="qc-question">${task.prompt}</p>
+        ${task.clue ? `<p ${malay} id="qc-clue">${task.clue}</p>` : ""}
+      </div>
+      <p id="qc-write-help">${task.coaching}</p>
+      <label class="qc-field" for="quick-check-response">Your answer</label>
+      <textarea id="quick-check-response" ${malay} rows="2"
+        aria-describedby="${[task.context && "qc-context", "qc-question", task.clue && "qc-clue", "qc-write-help"].filter(Boolean).join(" ")}"></textarea>
+      <p class="qc-coach" id="qc-coach-prompt">How did you write it?</p>
+      <div class="qc-actions qc-observations" role="group" aria-labelledby="qc-coach-prompt">
+        ${Object.entries(observations).map(([value, label]) => `
+          <button type="button" class="qc-button ${value === "skip" ? "qc-text" : "qc-secondary"}"
+            data-check-status="${value}" ${value !== "skip" && !answer.response.trim() ? "disabled" : ""}
+            aria-pressed="${answer.status === value}">${value === "skip" ? "Skip" : label}</button>`).join("")}
+      </div>${navigation}`, progress);
+    panel.querySelector("textarea").value = answer.response;
   }
 
   function showResult() {
@@ -192,17 +192,22 @@
   }
 
   function showReview() {
-    const choice = result.choice === "skip" || result.choice === null
-      ? "Skipped" : `<span ${malay}>${choices[result.choice]}</span>`;
     show("Your quick check", `
       <dl class="qc-review">
-        <div><dt>Read aloud</dt><dd>${observations[result.reading] || "Skipped"}</dd></div>
-        <div><dt>Find the clue</dt><dd>${choice}</dd></div>
-        <div><dt>Make a sentence</dt><dd>${observations[result.writing] || "Skipped"}
-          <span ${malay} id="qc-review-response" ${result.response.trim() ? "" : "hidden"}></span></dd></div>
+        ${tasks.map(({ title, prompt, clue }, index) => `
+          <div>
+            <dt>${title}</dt>
+            <dd><span ${malay}>${prompt}${clue ? ` ${clue}` : ""}</span></dd>
+            <dd>
+              <span class="qc-review-status">${observations[result[index].status]}</span>
+              <span ${malay} data-check-review-answer="${index}" ${result[index].response.trim() ? "" : "hidden"}></span>
+            </dd>
+          </div>`).join("")}
       </dl>
       <div class="qc-actions">${button("result", "Back to recommendation", "primary")}</div>`);
-    panel.querySelector("#qc-review-response").textContent = result.response;
+    panel.querySelectorAll("[data-check-review-answer]").forEach((answer, index) => {
+      answer.textContent = result[index].response;
+    });
   }
 
   function start() {
@@ -236,7 +241,13 @@
 
   dialog.addEventListener("input", (event) => {
     if (event.target.id !== "quick-check-response") return;
-    draft.response = event.target.value;
+    const answer = draft[step - 1];
+    answer.response = event.target.value;
+    answer.status = null;
+    panel.querySelectorAll("[data-check-status]").forEach((control) => {
+      control.disabled = control.dataset.checkStatus !== "skip" && !answer.response.trim();
+      control.setAttribute("aria-pressed", "false");
+    });
     save();
   });
 
@@ -248,32 +259,25 @@
 
   dialog.addEventListener("click", (event) => {
     const control = event.target.closest("button");
-    if (!control) return;
-    const { checkAction, checkPaint, checkReading, checkChoice, checkWriting, session } = control.dataset;
+    if (!control || control.disabled) return;
+    const { checkAction, checkPaint, checkStatus, session } = control.dataset;
     if (checkPaint !== undefined) {
       window.setSprinterPaint?.(Number(checkPaint));
-    } else if (checkReading) {
-      draft.reading = checkReading;
-      step = 2;
-      markSeen();
-      showStep();
-    } else if (checkChoice !== undefined) {
-      draft.choice = Number(checkChoice);
-      markSeen();
-      showStep(true);
-    } else if (checkAction === "skip-choice") {
-      draft.choice = "skip";
-      step = 3;
-      markSeen();
-      showStep();
-    } else if (checkWriting) {
-      result = { ...draft, writing: checkWriting };
+    } else if (checkStatus && draft) {
+      draft[step - 1].status = checkStatus;
+      if (step < tasks.length) {
+        step += 1;
+        markSeen();
+        showStep();
+        return;
+      }
+      result = draft;
       draft = null;
       markSeen();
       updateSummary();
       showResult();
-    } else if (checkAction === "continue" || checkAction === "back") {
-      step += checkAction === "continue" ? 1 : -1;
+    } else if (checkAction === "back") {
+      step -= 1;
       save();
       showStep();
     } else if (checkAction === "start" || checkAction === "retake") start();
@@ -289,6 +293,7 @@
   });
 
   trigger.addEventListener("click", () => open());
+  if (legacy) save();
   updateSummary();
   if (!seen && !draft && !result && typeof state !== "undefined" && !Object.keys(state.records).length) open(true);
 })();

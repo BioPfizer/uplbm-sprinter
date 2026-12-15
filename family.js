@@ -5,6 +5,10 @@ const lookup = (id) => document.getElementById(id);
 const homeScreen = lookup("home-screen");
 const sessionScreen = lookup("session-screen");
 const weekPicker = lookup("week-picker");
+const weekOne = Array.isArray(window.WEEK_ONE) && window.renderWeekOne ? window.WEEK_ONE : [];
+const reportButton = lookup("week-report-open");
+const weekOneDates = ["Tue 15 Dec", "Thu 17 Dec", "Sat 19 Dec", "Sun 20 Dec"];
+let legacyMode = false;
 const storageKey = "bm-sprinter.family-practice.v1";
 const noteOptions = ["Independent", "After a hint", "Together"];
 const checkItems = ["Person", "Description", "Reason"];
@@ -60,8 +64,15 @@ const routeIcons = [
   ["M3 5h18v14H3zm0 11 5-5 4 4 3-3 6 6m-5-9h.1", "M9 5h11M9 12h11M9 19h11M4 5h.1M4 12h.1M4 19h.1", "M4 20l1-5L16 4a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3L9 19l-5 1Zm10-14 4 4", "M12 21v-7m0 3C5 17 3 12 3 7c5 0 9 2 9 8m0-1c0-6 4-9 9-9 0 5-4 9-9 9"]
 ];
 
+const weekOneIcons = [
+  "M12 6c-2-3-6-3-10-2v15c4-1 8-1 10 2 2-3 6-3 10-2V4c-4-1-8-1-10 2Zm0 0v15",
+  routeIcons[0][1],
+  routeIcons[3][2],
+  "M5 22V3m0 1c4-3 8 3 14 0v10c-6 3-10-3-14 0"
+];
+
 function routeIcon(week, index) {
-  const path = routeIcons[week]?.[index] || "M6 12h12m-5-5 5 5-5 5";
+  const path = (newPlanSession(week, index) ? weekOneIcons[index] : routeIcons[week]?.[index]) || "M6 12h12m-5-5 5 5-5 5";
   return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
 }
 
@@ -113,6 +124,28 @@ function save() {
   if (lookup("session-storage-note")) lookup("session-storage-note").textContent = message;
 }
 
+function newPlanSession(weekIndex, index) {
+  return weekIndex === 0 ? weekOne[index] : null;
+}
+
+function newPlanProgress(index) {
+  return state.records[`1-${index + 1}`]?.work?.weekOne;
+}
+
+function practiceMinutes(session) {
+  return session ? `${session.stages.reduce((total, stage) => total + stage.minutes, 0)} min` : "30–45 min";
+}
+
+function openWeekReport() {
+  window.showWeekOneReport?.({
+    sessions: weekOne,
+    readProgress: newPlanProgress,
+    dates: weekOneDates,
+    openSession,
+    returnFocus: reportButton
+  });
+}
+
 function renderPlan() {
   const allIds = Array.from(sessions.keys());
   const remaining = allIds.filter((id) => !entryFor(id).complete);
@@ -128,11 +161,13 @@ function renderPlan() {
     return;
   }
   const nextSession = sessions.get(nextId);
+  const nextNewSession = nextSession && newPlanSession(nextSession.weekIndex, nextSession.index);
+  const nextStarted = nextNewSession ? newPlanProgress(nextSession.index) : state.records[nextId];
   lookup("hero-action").innerHTML = nextSession ? `
-    <p class="hero-next-label eyebrow"><span class="status-light" aria-hidden="true"></span> Week ${nextSession.weekIndex + 1} · Session ${nextSession.index + 1} <span class="hero-time">30–45 min</span></p>
-    <h1 class="hero-next-title" id="hero-next-title">${escapeText(nextSession.session.title)}</h1>
+    <p class="hero-next-label eyebrow"><span class="status-light" aria-hidden="true"></span> Week ${nextSession.weekIndex + 1} · Session ${nextSession.index + 1} <span class="hero-time">${practiceMinutes(nextNewSession)}</span></p>
+    <h1 class="hero-next-title" id="hero-next-title">${escapeText(nextNewSession?.title ?? nextSession.session.title)}</h1>
     <button type="button" class="button button-primary" id="hero-next-session" data-open-session="${nextId}" aria-describedby="hero-next-title">
-      ${state.records[nextId] ? "Resume" : "Start"} session <span aria-hidden="true">→</span>
+      ${nextStarted ? "Resume" : "Start"} session <span aria-hidden="true">→</span>
     </button>` : `
     <h1 class="hero-next-title" id="hero-next-title">All sessions complete!</h1>
     <a class="button button-primary" href="#plan-title">Review plan <span aria-hidden="true">→</span></a>`;
@@ -142,9 +177,12 @@ function renderPlan() {
       Week ${index + 1}
     </button>`).join("");
   lookup("week-plan").hidden = false;
-  lookup("week-title").textContent = week.theme;
-  lookup("week-objective-title").textContent = week.title;
-  lookup("week-goal").textContent = week.goal;
+  const isNewWeek = state.week === 0 && weekOne.length;
+  lookup("week-title").textContent = isNewWeek ? "Malay skills · 15–20 Dec 2026" : week.theme;
+  lookup("week-objective-title").textContent = isNewWeek ? "Read, explain and write" : week.title;
+  lookup("week-goal").textContent = isNewWeek ? "Find clues in a passage, use Malay words and sentences, and review a short mixed paper." : week.goal;
+  reportButton.hidden = !weekOne.length || !window.showWeekOneReport;
+  reportButton.textContent = state.week === 1 ? "Week 1 report · Plan Week 2" : "Week 1 report";
 
   const prefix = state.week + 1;
   const firstStarted = week.sessions.findIndex((_, index) => {
@@ -156,17 +194,20 @@ function renderPlan() {
   lookup("session-list").innerHTML = week.sessions.map((session, index) => {
     const id = `${prefix}-${index + 1}`;
     const entry = entryFor(id);
-    const started = Boolean(state.records[id]);
-    const action = entry.complete ? "Review" : started ? "Resume" : "Start";
-    const status = entry.complete ? "Complete" : started ? "In progress" : "";
+    const newSession = newPlanSession(state.week, index);
+    const title = newSession?.title ?? session.title;
+    const date = newSession ? weekOneDates[index] : "";
+    const progress = newSession ? newPlanProgress(index) : state.records[id];
+    const action = progress?.complete ? "Review" : progress ? "Resume" : "Start";
+    const status = progress?.complete ? "Complete" : progress ? "In progress" : "";
     return `
       <li class="session-row${index === next ? " session-row-next" : ""}${entry.complete ? " session-row-complete" : ""}">
         <button type="button" class="session-stop" data-open-session="${id}" ${index === next ? 'id="resume-session" aria-current="step"' : ""}
-          aria-label="${action} session ${index + 1}: ${escapeText(session.title)}${status ? ` · ${status}` : ""}">
+          aria-label="${action} session ${index + 1}: ${escapeText(title)}${date ? ` · ${date}` : ""}${status ? ` · ${status}` : ""}">
           <span class="route-node" aria-hidden="true">${entry.complete ? "✓" : index + 1}</span>
           <span class="route-card" aria-hidden="true">
             <span class="route-icon">${routeIcon(state.week, index)}</span>
-            <span class="route-title">${escapeText(session.title)}</span>
+            <span class="route-title">${escapeText(title)}${date ? `<small class="route-date">${date}</small>` : ""}</span>
             <span class="route-arrow">→</span>
           </span>
         </button>
@@ -249,20 +290,44 @@ function renderCheckpoint(work) {
 }
 
 function renderCheckComparison() {
-  const baseline = state.records[baselineId]?.work?.[0]?.checkpoint || {};
+  const earlierBaseline = state.records[baselineId]?.work?.[0]?.checkpoint || {};
+  const baseline = newPlanProgress(0)?.checkpoint || {};
   const final = state.records[finalCheckId]?.work?.[0]?.checkpoint || {};
   return `<table class="check-comparison">
     <caption>Support at the two checks</caption>
     <thead><tr><th scope="col">Prompt</th><th scope="col">Week 1</th><th scope="col">Week 4</th></tr></thead>
     <tbody>${checkItems.map((label, index) => `<tr><th scope="row">${label}</th>
-      <td>${escapeText(baseline[index] || "No note")}</td><td>${escapeText(final[index] || "No note")}</td>
+      <td>${escapeText(baseline[index] || earlierBaseline[index] || "No note")}</td><td>${escapeText(final[index] || "No note")}</td>
     </tr>`).join("")}</tbody>
   </table>`;
 }
 
 function renderSession() {
   const { session, weekIndex, index } = sessions.get(state.active);
+  if (newPlanSession(weekIndex, index) && !legacyMode) {
+    const record = state.records[state.active];
+    const { work } = record;
+    work.legacyComplete ??= record.complete && !work.weekOne?.complete;
+    const hasLegacy = Boolean(work.extra || session.stages.some((_, stage) => work[stage])
+      || record.stage || record.independence || work.legacyComplete);
+    const progress = work.weekOne ||= {};
+    window.renderWeekOne(index, progress, {
+      save,
+      finish() {
+        progress.complete = true;
+        record.complete = true;
+        goHome();
+      },
+      summary() {
+        goHome();
+        openWeekReport();
+      },
+      legacy: hasLegacy ? () => switchLegacy(true) : undefined
+    });
+    return;
+  }
   const entry = entryFor(state.active);
+  const complete = legacyMode ? entry.work.legacyComplete : entry.complete;
   const stage = session.stages[entry.stage];
   const last = entry.stage === session.stages.length - 1;
   const extension = last && session.extension;
@@ -274,7 +339,8 @@ function renderSession() {
     <header class="session-header">
       <p class="eyebrow">Week ${weekIndex + 1} · Session ${index + 1} <span>30–45 min</span></p>
       <h1 id="session-title" tabindex="-1">${escapeText(session.title)}</h1>
-      ${entry.complete ? '<p class="finished-note" id="finished-note" tabindex="-1">Session complete. You can review your work or try the extra practice.</p>' : ""}
+      ${legacyMode ? '<button type="button" class="button button-outline legacy-return" data-new-week-one>Back to current session</button>' : ""}
+      ${complete ? '<p class="finished-note" id="finished-note" tabindex="-1">Session complete. You can review your work or try the extra practice.</p>' : ""}
     </header>
     <nav class="stage-picker" id="stage-picker" aria-label="Session stages">
       ${session.stages.map((item, number) => `
@@ -299,7 +365,7 @@ function renderSession() {
           </fieldset>` : ""}
           <div class="stage-navigation">
             ${entry.stage > 0 ? '<button type="button" class="button button-outline" id="previous-stage">← Back a step</button>' : ""}
-            ${last ? (entry.complete
+            ${last ? (complete
               ? '<button type="button" class="button button-primary" data-go-home>Back to practice plan</button>'
               : '<button type="button" class="button button-primary" id="finish-session">Finish session <span aria-hidden="true">✓</span></button>')
               : '<button type="button" class="button button-primary" id="next-stage">Next step <span aria-hidden="true">→</span></button>'}
@@ -332,20 +398,34 @@ function showCurrent() {
 
 function openSession(id) {
   if (!sessions.has(id)) return;
+  legacyMode = false;
   state.active = id;
   state.recent = id;
   state.week = sessions.get(id).weekIndex;
   state.records[id] = entryFor(id);
   showCurrent();
   save();
-  lookup("session-title").focus();
+  lookup("session-title")?.focus();
 }
 
 function goHome() {
+  legacyMode = false;
   state.active = null;
   showCurrent();
   save();
   lookup("plan-title").focus();
+}
+
+function switchLegacy(showEarlier) {
+  legacyMode = showEarlier;
+  renderSession();
+  lookup("session-title")?.focus();
+}
+
+function legacyPlayerActive() {
+  if (!state.active) return false;
+  const { weekIndex, index } = sessions.get(state.active);
+  return !newPlanSession(weekIndex, index) || legacyMode;
 }
 
 function switchStage(index) {
@@ -380,6 +460,7 @@ lookup("hero-action").addEventListener("click", (event) => {
   if (button) openSession(button.dataset.openSession);
 });
 lookup("back-to-plan").addEventListener("click", goHome);
+reportButton.addEventListener("click", openWeekReport);
 lookup("games-link").addEventListener("click", () => {
   const games = lookup("optional-games");
   games.open = true;
@@ -388,9 +469,10 @@ lookup("games-link").addEventListener("click", () => {
 
 sessionScreen.addEventListener("click", (event) => {
   const button = event.target.closest("button");
-  if (!button || !state.active) return;
+  if (!button || !legacyPlayerActive()) return;
   const record = state.records[state.active];
-  if (button.hasAttribute("data-go-home")) goHome();
+  if (button.hasAttribute("data-new-week-one")) switchLegacy(false);
+  else if (button.hasAttribute("data-go-home")) goHome();
   else if (button.hasAttribute("data-stage")) switchStage(Number(button.dataset.stage));
   else if (button.id === "previous-stage") switchStage(record.stage - 1);
   else if (button.id === "next-stage") switchStage(record.stage + 1);
@@ -408,6 +490,7 @@ sessionScreen.addEventListener("click", (event) => {
     save();
   } else if (button.id === "finish-session") {
     record.complete = true;
+    if (legacyMode) record.work.legacyComplete = true;
     renderSession();
     save();
     lookup("finished-note").focus();
@@ -416,13 +499,13 @@ sessionScreen.addEventListener("click", (event) => {
 
 sessionScreen.addEventListener("input", (event) => {
   const field = event.target;
-  if (!state.active || !field.hasAttribute("data-draft")) return;
+  if (!legacyPlayerActive() || !field.hasAttribute("data-draft")) return;
   workFor(field.dataset.draft).draft = field.value;
   save();
 });
 sessionScreen.addEventListener("change", (event) => {
   const field = event.target;
-  if (!state.active) return;
+  if (!legacyPlayerActive()) return;
   if (field.hasAttribute("data-choice")) {
     const key = field.dataset.choice;
     const work = workFor(key);
@@ -441,7 +524,7 @@ sessionScreen.addEventListener("change", (event) => {
 });
 sessionScreen.addEventListener("toggle", (event) => {
   const details = event.target;
-  if (!details.isConnected || !state.active) return;
+  if (!details.isConnected || !legacyPlayerActive()) return;
   if (details.hasAttribute("data-model")) workFor(details.dataset.model).revealed = details.open;
   else if (details.id === "transfer-practice") workFor("extra").open = details.open;
   else return;
