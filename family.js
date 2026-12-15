@@ -11,6 +11,60 @@ const checkItems = ["Person", "Description", "Reason"];
 const baselineId = "1-1";
 const finalCheckId = "4-4";
 const sessions = new Map();
+const paintStorageKey = "bm-sprinter.paint.v1";
+const paintHues = [0, 170, 240, 65];
+const paintPicker = lookup("sprinter-paint");
+let currentPaint = 0;
+
+window.setSprinterPaint = (index) => {
+  if (!Number.isInteger(index) || !Object.hasOwn(paintHues, index)) return;
+  const changed = index !== currentPaint;
+  currentPaint = index;
+  document.documentElement.style.setProperty("--car-paint", `hue-rotate(${paintHues[index]}deg)`);
+  paintPicker.querySelectorAll("[data-paint]").forEach((button) => {
+    button.setAttribute("aria-pressed", String(Number(button.dataset.paint) === index));
+  });
+  if (!changed) return;
+  try {
+    localStorage.setItem(paintStorageKey, String(index));
+  } catch {
+    // The selected paint still applies for the current visit.
+  }
+  window.dispatchEvent(new CustomEvent("sprinterpaintchange", { detail: { index } }));
+};
+window.getSprinterPaint = () => currentPaint;
+
+try {
+  window.setSprinterPaint(Number(localStorage.getItem(paintStorageKey)));
+} catch {
+  // Use the default paint when browser storage is unavailable.
+}
+
+paintPicker.addEventListener("click", (event) => {
+  const swatch = event.target.closest("button[data-paint]");
+  if (swatch) window.setSprinterPaint(Number(swatch.dataset.paint));
+});
+
+const car = lookup("sprinter-car");
+car.addEventListener("click", () => {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  car.classList.remove("is-revving");
+  requestAnimationFrame(() => requestAnimationFrame(() => car.classList.add("is-revving")));
+});
+car.addEventListener("animationend", () => car.classList.remove("is-revving"));
+
+const routeIcons = [
+  ["M4 21V10l8-6 8 6v11M7 21v-7h10v7M4 21h16m-13-4h10", "M2 12s3-6 10-6 10 6 10 6-3 6-10 6-10-6-10-6Zm13 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z", "M8 12a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm-6 8v-1a6 6 0 0 1 12 0v1m2-14h6m-6 4h4m-4 4h2", "M4 10h16m-14 0v6a4 4 0 0 0 4 4h4a4 4 0 0 0 4-4v-6M4 13H2m18 0h2M9 7c0-1 1-1 1-3m4 3c0-1 1-1 1-3"],
+  ["M7 5h10a4 4 0 0 1 4 4v4a4 4 0 0 1-4 4h-5l-6 4v-4a4 4 0 0 1-3-4V9a4 4 0 0 1 4-4Zm0 6h.1m4.9 0h.1m4.9 0h.1", "M3 7h11m-3-3 3 3-3 3m10 7H10m3-3-3 3 3 3M3 17h3m12-10h3", "M3 7 12 3l9 4v10l-9 4-9-4V7Zm0 0 9 4 9-4m-9 4v10M7.5 5 17 9v4", "M9.5 14.5l5-5m-6 7-2 2a3.5 3.5 0 1 1-5-5l5-5a3.5 3.5 0 0 1 5 0m1 7a3.5 3.5 0 0 0 5 0l5-5a3.5 3.5 0 0 0-5-5l-2 2"],
+  ["M4 6h16v14H4zm0 4h16M8 3v5m8-5v5m-8 6h2m4 0h2m-8 3h2", "M9 20a7 7 0 1 1 0-14 7 7 0 0 1 0 14Zm0-7 13-9m-1 1v4m-4-1v3", "M17 9a5 5 0 1 0-9 3c1 1.2 2 2.3 2 4h4c0-1.7 1-2.8 2-4a5 5 0 0 0 1-3Zm-7 10h4m-3 2h2m7-11h2M2 10h2", "M14 6a4 4 0 0 0-5 5l-6 6a2 2 0 0 0 3 3l6-6a4 4 0 0 0 5-5l-2 2-2-2 2-2-1-1Z"],
+  ["M3 5h18v14H3zm0 11 5-5 4 4 3-3 6 6m-5-9h.1", "M9 5h11M9 12h11M9 19h11M4 5h.1M4 12h.1M4 19h.1", "M4 20l1-5L16 4a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3L9 19l-5 1Zm10-14 4 4", "M12 21v-7m0 3C5 17 3 12 3 7c5 0 9 2 9 8m0-1c0-6 4-9 9-9 0 5-4 9-9 9"]
+];
+
+function routeIcon(week, index) {
+  const path = routeIcons[week]?.[index] || "M6 12h12m-5-5 5 5-5 5";
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
+}
+
 const escapeText = (value) => String(value ?? "").replace(/[&<>"']/g, (character) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
 })[character]);
@@ -65,7 +119,7 @@ function renderPlan() {
   const nextId = remaining.includes(state.recent) ? state.recent : remaining.find((id) => state.records[id]) || remaining[0];
   const completed = allIds.length - remaining.length;
   lookup("completion").hidden = sessions.size === 0;
-  lookup("completion-count").textContent = `${completed} of ${sessions.size} sessions`;
+  lookup("completion-count").textContent = `${completed} / ${sessions.size}`;
   lookup("completion-bar").max = sessions.size || 1;
   lookup("completion-bar").value = completed;
   const week = weeks[state.week];
@@ -75,21 +129,21 @@ function renderPlan() {
   }
   const nextSession = sessions.get(nextId);
   lookup("hero-action").innerHTML = nextSession ? `
-    <p class="hero-next-label eyebrow">Week ${nextSession.weekIndex + 1} · Session ${nextSession.index + 1}</p>
-    <p class="hero-next-title" id="hero-next-title">${escapeText(nextSession.session.title)}</p>
+    <p class="hero-next-label eyebrow"><span class="status-light" aria-hidden="true"></span> Week ${nextSession.weekIndex + 1} · Session ${nextSession.index + 1} <span class="hero-time">30–45 min</span></p>
+    <h1 class="hero-next-title" id="hero-next-title">${escapeText(nextSession.session.title)}</h1>
     <button type="button" class="button button-primary" id="hero-next-session" data-open-session="${nextId}" aria-describedby="hero-next-title">
       ${state.records[nextId] ? "Resume" : "Start"} session <span aria-hidden="true">→</span>
     </button>` : `
-    <p class="hero-next-title">All sessions complete!</p>
-    <a class="button button-primary" href="#plan-title">Review the practice plan <span aria-hidden="true">→</span></a>`;
+    <h1 class="hero-next-title" id="hero-next-title">All sessions complete!</h1>
+    <a class="button button-primary" href="#plan-title">Review plan <span aria-hidden="true">→</span></a>`;
 
   weekPicker.innerHTML = weeks.map((item, index) => `
     <button type="button" data-week="${index}" ${index === state.week ? 'aria-current="true"' : ""}>
       Week ${index + 1}
     </button>`).join("");
   lookup("week-plan").hidden = false;
-  lookup("week-theme").textContent = week.theme;
-  lookup("week-title").textContent = week.title;
+  lookup("week-title").textContent = week.theme;
+  lookup("week-objective-title").textContent = week.title;
   lookup("week-goal").textContent = week.goal;
 
   const prefix = state.week + 1;
@@ -106,52 +160,58 @@ function renderPlan() {
     const action = entry.complete ? "Review" : started ? "Resume" : "Start";
     const status = entry.complete ? "Complete" : started ? "In progress" : "";
     return `
-      <li class="session-row${index === next ? " session-row-next" : ""}">
-        <span class="session-number" aria-hidden="true">${String(index + 1).padStart(2, "0")}</span>
-        <div class="session-description">
-          <h4>${escapeText(session.title)}</h4>
-          <p>${escapeText(session.goal)}</p>
-        </div>
-        <div class="session-action">
-          ${status ? `<span class="session-status ${entry.complete ? "is-complete" : ""}">${status}</span>` : ""}
-          <button type="button" class="button ${index === next ? "button-primary" : "button-outline"}"
-            data-open-session="${id}" ${index === next ? 'id="resume-session"' : ""}
-            aria-label="${action} session ${index + 1}: ${escapeText(session.title)}">${action} <span aria-hidden="true">→</span></button>
-        </div>
+      <li class="session-row${index === next ? " session-row-next" : ""}${entry.complete ? " session-row-complete" : ""}">
+        <button type="button" class="session-stop" data-open-session="${id}" ${index === next ? 'id="resume-session" aria-current="step"' : ""}
+          aria-label="${action} session ${index + 1}: ${escapeText(session.title)}${status ? ` · ${status}` : ""}">
+          <span class="route-node" aria-hidden="true">${entry.complete ? "✓" : index + 1}</span>
+          <span class="route-card" aria-hidden="true">
+            <span class="route-icon">${routeIcon(state.week, index)}</span>
+            <span class="route-title">${escapeText(session.title)}</span>
+            <span class="route-arrow">→</span>
+          </span>
+        </button>
       </li>`;
   }).join("");
   lookup("plan-message").textContent = "";
 }
 
-function renderCoach(text) {
-  return `<aside class="stage-coach"><p class="eyebrow">Coach note</p><p>${escapeText(text)}</p></aside>`;
+function renderCoach(text, goal) {
+  return `<details class="stage-coach">
+    <summary>Coach note</summary>
+    ${goal ? `<p>${escapeText(goal)}</p>` : ""}
+    <p>${escapeText(text)}</p>
+  </details>`;
 }
 
-function renderVisual(visual, weekIndex, sessionIndex) {
+function renderVisual(visual, weekIndex, sessionIndex, firstCardOnly) {
   const hasPicture = weekIndex === 3 && sessionIndex < 3;
+  const picture = hasPicture ? `<img src="./practice-art/book-drive.webp" width="1600" height="800"
+    class="notranslate" translate="no" lang="ms" alt="Murid-murid menerima buku sumbangan, menyusun buku di atas meja dan memasukkan buku ke dalam kotak.">` : "";
+  const renderCards = (items, firstNumber = 1) => `
+    <ol class="cue-list notranslate" translate="no" lang="ms" start="${firstNumber}">${items.map((item, index) => `
+      <li><span class="cue-number" aria-hidden="true">${firstNumber + index}</span><div><strong>${escapeText(item.label)}</strong>
+      <p>${escapeText(item.text)}</p></div></li>`).join("")}</ol>`;
   return `
     <aside class="practice-visual" id="practice-visual" aria-labelledby="visual-title" tabindex="-1">
       <p class="eyebrow">Session cue</p>
-      <div class="notranslate" translate="no" lang="ms">
-        <h2 id="visual-title">${escapeText(visual.title)}</h2>
-        ${hasPicture ? `<img src="./practice-art/book-drive.webp" width="1600" height="800"
-          alt="Murid-murid menerima buku sumbangan, menyusun buku di atas meja dan memasukkan buku ke dalam kotak.">` : ""}
-        <ol>${visual.items.map((item, index) => `
-          <li><span class="cue-number" aria-hidden="true">${index + 1}</span><div><strong>${escapeText(item.label)}</strong>
-          <p>${escapeText(item.text)}</p></div></li>`).join("")}</ol>
-      </div>
+      <h2 id="visual-title" class="notranslate" translate="no" lang="ms">${escapeText(visual.title)}</h2>
+      ${window.learningVisual?.(weekIndex, sessionIndex, picture) || picture}
+      ${firstCardOnly ? `
+        ${renderCards(visual.items.slice(0, 1))}
+        ${visual.items.length > 1 ? `<details class="more-clues"><summary>More clues</summary>${renderCards(visual.items.slice(1), 2)}</details>` : ""}
+      ` : renderCards(visual.items)}
       ${hasPicture ? '<a class="picture-link" href="./practice-art/book-drive.webp" target="_blank" rel="noopener">Open larger picture <span aria-hidden="true">↗</span></a>' : ""}
-      <a class="visual-jump" href="#stage-title">Back to the activity</a>
+      <a class="visual-jump" href="#stage-title">Back to activity</a>
     </aside>`;
 }
 
-function renderActivity(activity, work, key) {
+function renderActivity(activity, work, key, goal) {
   const isChoice = Array.isArray(activity.choices);
   const hasModel = Boolean(activity.model);
   const checked = isChoice && work.checked && Number.isInteger(work.choice);
   const correct = checked && work.choice === activity.correct;
   return `
-    ${renderCoach(activity.coach)}
+    ${renderCoach(activity.coach, goal)}
     <p class="bm-prompt notranslate" lang="ms" translate="no" id="prompt-${key}">${escapeText(activity.prompt)}</p>
     ${isChoice ? `
       <fieldset class="choices" aria-describedby="prompt-${key}">
@@ -169,7 +229,7 @@ function renderActivity(activity, work, key) {
         maxlength="6000" rows="5" aria-describedby="prompt-${key}"></textarea>`}
     ${hasModel ? `
       <details class="model" data-model="${key}" ${work.revealed ? "open" : ""}>
-        <summary><span class="model-closed">Show example answer</span><span class="model-open">Hide example answer</span></summary>
+        <summary><span class="model-closed">Example</span><span class="model-open">Hide example</span></summary>
         <p class="notranslate" lang="ms" translate="no">${escapeText(activity.model)}</p>
       </details>` : ""}`;
 }
@@ -209,11 +269,11 @@ function renderSession() {
   const work = entry.work[entry.stage] || {};
   const extraWork = entry.work.extra || {};
   const checkpoint = entry.stage === 0 && [baselineId, finalCheckId].includes(state.active);
+  const visual = renderVisual(session.visual, weekIndex, index, checkpoint);
   sessionScreen.innerHTML = `
     <header class="session-header">
       <p class="eyebrow">Week ${weekIndex + 1} · Session ${index + 1} <span>30–45 min</span></p>
       <h1 id="session-title" tabindex="-1">${escapeText(session.title)}</h1>
-      <p>${escapeText(session.goal)}</p>
       ${entry.complete ? '<p class="finished-note" id="finished-note" tabindex="-1">Session complete. You can review your work or try the extra practice.</p>' : ""}
     </header>
     <nav class="stage-picker" id="stage-picker" aria-label="Session stages">
@@ -223,13 +283,13 @@ function renderSession() {
           <span><strong>${escapeText(item.title)}</strong><small>${item.minutes} min</small></span>
         </button>`).join("")}
     </nav>
-    <div class="session-layout">
-      <div>
+    <div class="session-layout${checkpoint ? " session-layout-checkpoint" : ""}">
+      ${checkpoint ? visual : ""}
+      <div class="session-work">
         <section class="stage" aria-labelledby="stage-title">
-          <p class="eyebrow">Step ${entry.stage + 1} of ${session.stages.length} · ${stage.minutes} min</p>
           <h2 id="stage-title" tabindex="-1">${escapeText(stage.title)}</h2>
-          <a class="visual-jump" href="#practice-visual">See the session cue</a>
-          ${renderActivity(stage, work, String(entry.stage))}
+          <a class="visual-jump" href="#practice-visual">View clues</a>
+          ${renderActivity(stage, work, String(entry.stage), session.goal)}
           ${checkpoint ? renderCheckpoint(work) : ""}
           ${last && state.active === finalCheckId ? renderCheckComparison() : ""}
           ${last ? `<fieldset id="independence-note" class="independence">
@@ -253,7 +313,7 @@ function renderSession() {
           ? "Drafts and progress are saved on this device."
           : "Browser storage is unavailable. Your work will stay here while this page is open."}</p>
       </div>
-      ${renderVisual(session.visual, weekIndex, index)}
+      ${checkpoint ? "" : visual}
     </div>`;
   sessionScreen.querySelectorAll("[data-draft]").forEach((field) => {
     field.value = entry.work[field.dataset.draft]?.draft ?? "";
@@ -320,6 +380,11 @@ lookup("hero-action").addEventListener("click", (event) => {
   if (button) openSession(button.dataset.openSession);
 });
 lookup("back-to-plan").addEventListener("click", goHome);
+lookup("games-link").addEventListener("click", () => {
+  const games = lookup("optional-games");
+  games.open = true;
+  games.querySelector("summary").focus({ preventScroll: true });
+});
 
 sessionScreen.addEventListener("click", (event) => {
   const button = event.target.closest("button");

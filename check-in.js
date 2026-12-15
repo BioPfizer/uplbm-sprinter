@@ -11,6 +11,7 @@
   const question = "Mengapakah Amir mengelap keretanya?";
   const writingPrompt = "Tulis satu ayat tentang kereta impian kamu.";
   const choices = ["Dia mahu mengecat keretanya.", "Keretanya kotor.", "Dia mahu menjual keretanya."];
+  const paints = ["Orange", "Cyan", "Purple", "Lime"];
   const correctChoice = 1;
   const observations = { independent: "On my own", helped: "With help", skip: "Skipped" };
   const malay = 'lang="ms" translate="no" class="notranslate"';
@@ -98,14 +99,21 @@
   }
 
   function showWelcome() {
+    const selectedPaint = window.getSprinterPaint?.() ?? 0;
     show("First time here?", `
-      <p>Three quick Malay tasks with your coach. About 3 minutes.</p>
+      <p>3 Malay tasks with your coach.</p>
       <div class="qc-actions">
-        ${button("start", "Yes, quick check", "primary")}
-        ${button("practice", "Go to practice")}
+        ${button("start", 'Quick check <span class="qc-arrow" aria-hidden="true">→</span>', "primary")}
+        ${button("practice", "Go to plan")}
       </div>`, `
-      <div class="qc-illustration" aria-hidden="true">
-        <img src="./practice-art/sprinter.webp" alt="" width="600" height="400" fetchpriority="high">
+      <div class="qc-illustration">
+        <div class="qc-time"><span aria-hidden="true"></span>3 min</div>
+        <img src="./practice-art/sprinter.webp" alt="" width="1400" height="933" fetchpriority="high">
+        <div class="qc-paints" role="group" aria-label="Sprinter paint">
+          ${paints.map((paint, index) => `
+            <button type="button" class="qc-paint qc-paint-${index}" data-check-paint="${index}"
+              aria-label="${paint}" aria-pressed="${index === selectedPaint}"></button>`).join("")}
+        </div>
       </div>`);
   }
 
@@ -118,7 +126,14 @@
   }
 
   function showStep(focusFeedback = false) {
-    const progress = `<p class="qc-progress">Task ${step} of 3</p>`;
+    const previousStep = panel.querySelector(".qc-route")?.dataset.step ?? step;
+    const progress = `<div class="qc-progress">
+      <div class="qc-route" aria-hidden="true" data-step="${step}" data-from-step="${previousStep}">
+        <span class="qc-checkpoint"></span><span class="qc-checkpoint"></span><span class="qc-checkpoint"></span>
+        <img src="./practice-art/sprinter.webp" alt="" width="1400" height="933">
+      </div>
+      <p>Task ${step} of 3</p>
+    </div>`;
     const navigation = step > 1 || result ? `<div class="qc-navigation">
       ${step > 1 ? button("back", "Back", "text") : ""}
       ${result ? button("result", "Previous result", "text") : ""}
@@ -126,7 +141,7 @@
 
     if (step === 1) {
       show("Read aloud", `
-        <p>Read this to your coach.</p>
+        <p>Read to your coach.</p>
         <div class="qc-passage"><p ${malay}>${passage}</p></div>
         <p class="qc-coach" id="qc-coach-prompt">How did you read it?</p>
         ${observationButtons("reading")}${navigation}`, progress);
@@ -155,10 +170,10 @@
 
     show("Make a sentence", `
       <div class="qc-passage"><p ${malay}>${writingPrompt}</p></div>
-      <p id="qc-write-help">You can type, say your sentence aloud, or write it on paper.</p>
+      <p id="qc-write-help">Type, say it aloud or use paper.</p>
       <label class="qc-field" for="quick-check-response">Your sentence (optional)</label>
       <textarea id="quick-check-response" ${malay} rows="2" aria-describedby="qc-write-help"></textarea>
-      <p class="qc-coach" id="qc-coach-prompt">How did you make your sentence?</p>
+      <p class="qc-coach" id="qc-coach-prompt">How did it go?</p>
       ${observationButtons("writing")}${navigation}`, progress);
     panel.querySelector("textarea").value = draft.response;
   }
@@ -225,11 +240,19 @@
     save();
   });
 
+  window.addEventListener("sprinterpaintchange", (event) => {
+    panel.querySelectorAll("[data-check-paint]").forEach((control) => {
+      control.setAttribute("aria-pressed", Number(control.dataset.checkPaint) === event.detail.index);
+    });
+  });
+
   dialog.addEventListener("click", (event) => {
     const control = event.target.closest("button");
     if (!control) return;
-    const { checkAction, checkReading, checkChoice, checkWriting, session } = control.dataset;
-    if (checkReading) {
+    const { checkAction, checkPaint, checkReading, checkChoice, checkWriting, session } = control.dataset;
+    if (checkPaint !== undefined) {
+      window.setSprinterPaint?.(Number(checkPaint));
+    } else if (checkReading) {
       draft.reading = checkReading;
       step = 2;
       markSeen();
