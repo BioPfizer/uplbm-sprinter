@@ -2,33 +2,57 @@
 
 window.WEEK_ONE = [
   {
-    title: "Read the garage story",
-    goal: "Find who, which detail and why in a short text, then describe a dream car.",
+    title: "BM basics · Pick the answer",
+    goal: "Spot names, actions and describing words. Tap an answer for each question.",
     stages: [
       {
         title: "Test",
         minutes: 10,
-        coach: "Let your child try each question alone, then point to a relevant line once if needed. Record how much help each answer needed. If you read the text aloud, do it once and use the same approach in Week 4.",
+        coach: "Let him choose first. Note any help with the person, description and reason questions.",
         passage: "Aina menolak kereta merah. Rodanya kotor. Aina mengambil kain untuk mengelap roda.",
         items: [
           {
+            skill: "grammar",
+            prompt: "Yang manakah kata nama am?",
+            choices: ["merah", "kereta", "menolak"],
+            correct: 1,
+            points: 1
+          },
+          {
+            skill: "grammar",
+            prompt: "Yang manakah kata kerja?",
+            choices: ["menolak", "roda", "kotor"],
+            correct: 0,
+            points: 1
+          },
+          {
+            skill: "grammar",
+            prompt: "Yang manakah kata adjektif warna?",
+            choices: ["kain", "mengelap", "merah"],
+            correct: 2,
+            points: 1
+          },
+          {
             skill: "reading",
             prompt: "Siapakah yang menolak kereta?",
-            model: "Aina menolak kereta.",
+            choices: ["Ravi", "Aina", "Hana"],
+            correct: 1,
             points: 1,
             checkpoint: 0
           },
           {
             skill: "comprehension",
             prompt: "Apakah keadaan roda?",
-            model: "Rodanya kotor.",
+            choices: ["Kotor", "Bersih", "Pancit"],
+            correct: 0,
             points: 1,
             checkpoint: 1
           },
           {
             skill: "comprehension",
             prompt: "Mengapakah Aina mengambil kain?",
-            model: "Aina mengambil kain untuk mengelap roda.",
+            choices: ["Untuk menutup kereta.", "Untuk mengangkat roda.", "Untuk mengelap roda."],
+            correct: 2,
             points: 1,
             checkpoint: 2
           }
@@ -37,76 +61,122 @@ window.WEEK_ONE = [
       {
         title: "Teach",
         minutes: 5,
-        coach: "Read the example together. Ask your child to point to the person and the purpose, then explain two words from the list using gestures or objects.",
-        passage: "Ravi menggilap cermin supaya cermin itu berkilat. Perkataan ‘siapa’ meminta nama orang. Perkataan ‘mengapa’ meminta sebab atau tujuan. Frasa ‘supaya cermin itu berkilat’ menunjukkan tujuan Ravi.",
-        words: ["garaj", "roda", "cermin", "kain", "lumpur", "berkilat", "mengelap", "menggilap", "menolak", "membaiki"],
+        coach: "Point to a name, an action and a description. Tap any tricky words to save them for Week 2.",
+        passage: "Ravi mencuci kereta biru. Dia menggunakan span. ‘Ravi’ ialah kata nama khas. ‘Kereta’ ialah kata nama am. ‘Dia’ menggantikan nama Ravi. ‘Mencuci’ ialah kata kerja. ‘Biru’ ialah kata adjektif warna.",
+        words: ["Ravi", "kereta", "span", "dia", "mencuci", "menolak", "mengelap", "biru", "kotor", "bersih"],
         items: []
       },
       {
         title: "Practice",
         minutes: 10,
-        coach: "Read the passage together. Ask your child to point to the clue for the reading answer. Give them time to jot down ideas for their car before writing.",
-        passage: "Mei melihat kesan lumpur pada cermin kereta. Dia mengelap cermin dengan kain supaya dia dapat melihat dengan jelas.",
+        coach: "Find a clue together. If a choice is wrong, try again.",
+        passage: "Mei mengelap cermin yang kotor dengan kain. Kini cermin itu bersih.",
         items: [
           {
-            skill: "vocabulary",
-            prompt: "Apakah maksud ‘mengelap’ dalam petikan?",
-            choices: ["Menutup cermin dengan kain.", "Mencuci kain dengan air.", "Membersihkan permukaan dengan kain."],
+            skill: "grammar",
+            prompt: "Yang manakah kata nama khas?",
+            choices: ["cermin", "kain", "Mei"],
             correct: 2,
             points: 1
           },
           {
-            skill: "comprehension",
-            prompt: "Apakah tujuan Mei mengelap cermin?",
-            model: "Mei mengelap cermin supaya dia dapat melihat dengan jelas.",
+            skill: "grammar",
+            prompt: "Mei mengambil kain. ___ mengelap cermin.",
+            choices: ["Dia", "Mereka", "Kami"],
+            correct: 0,
             points: 1
           },
           {
-            skill: "writing",
-            prompt: "Tulis tiga ayat tentang kereta idaman kamu. Nyatakan warnanya, satu ciri istimewanya dan sebab kamu mahukan kereta itu.",
-            model: "Kereta idaman saya berwarna biru. Kereta itu mempunyai bumbung yang boleh dibuka. Saya mahukan kereta itu kerana saya suka melihat langit.",
-            rubric: "Award one point each for the colour, a feature and a reason expressed in a sentence.",
-            points: 3
+            skill: "vocabulary",
+            prompt: "Apakah maksud ‘mengelap’ dalam petikan?",
+            choices: ["Menutup cermin dengan kain.", "Membersihkan permukaan dengan kain.", "Mencuci kain dengan air."],
+            correct: 1,
+            points: 1
+          },
+          {
+            skill: "vocabulary",
+            prompt: "Apakah lawan kata bagi ‘kotor’?",
+            choices: ["basah", "tebal", "bersih"],
+            correct: 2,
+            points: 1
+          },
+          {
+            skill: "grammar",
+            prompt: "Pilih ayat yang betul.",
+            choices: ["Mei mengelap cermin.", "Mengelap Mei cermin.", "Mei cermin mengelap."],
+            correct: 0,
+            points: 1
           }
         ]
       },
       {
         title: "Verify",
         minutes: 10,
-        coach: "Let your child read and answer independently. After both answers are in, ask them to show which words in the passage support the first answer.",
-        passage: "Hana ternampak skru di lantai garaj. Dia menyimpan skru itu di dalam bekas supaya skru itu tidak hilang.",
+        coach: "Let him try the new passage alone. Review the clues together after the last answer.",
+        passage: "Hana menyimpan skru kecil di dalam bekas supaya skru itu tidak hilang.",
         items: [
           {
-            skill: "comprehension",
-            prompt: "Mengapakah Hana menyimpan skru di dalam bekas?",
-            model: "Hana menyimpan skru di dalam bekas supaya skru itu tidak hilang.",
+            skill: "grammar",
+            prompt: "Perkataan manakah yang menunjukkan perbuatan Hana?",
+            choices: ["kecil", "menyimpan", "bekas"],
+            correct: 1,
             points: 1
           },
           {
-            skill: "writing",
-            prompt: "Kereta idaman kamu mempunyai ruang simpanan rahsia. Tulis dua ayat tentang barang yang kamu simpan di situ dan sebabnya.",
-            model: "Saya menyimpan payung di dalam ruang rahsia itu. Saya membawa payung supaya saya boleh menggunakannya apabila hujan.",
-            rubric: "Award one point for naming an item and one for a plausible reason.",
-            points: 2
+            skill: "grammar",
+            prompt: "Yang manakah kata nama am dalam petikan?",
+            choices: ["skru", "Hana", "kecil"],
+            correct: 0,
+            points: 1
+          },
+          {
+            skill: "grammar",
+            prompt: "Perkataan manakah yang menerangkan saiz skru?",
+            choices: ["bekas", "hilang", "kecil"],
+            correct: 2,
+            points: 1
+          },
+          {
+            skill: "comprehension",
+            prompt: "Mengapakah Hana menyimpan skru di dalam bekas?",
+            choices: ["Supaya skru itu bersih.", "Supaya skru itu tidak hilang.", "Supaya skru itu berkilat."],
+            correct: 1,
+            points: 1
           }
         ]
       },
       {
         title: "Retest",
         minutes: 5,
-        coach: "Ask for a fresh answer without cues. Compare the reason with the clue in the text after your child finishes.",
-        passage: "Kumar meletakkan alas getah di lantai keretanya kerana kasutnya berlumpur.",
+        coach: "Try these without hints. Review the first attempts before moving on to writing in Session 2.",
+        passage: "Kumar membawa berus. Dia menyental tayar kerana tayar itu berlumpur.",
         items: [
           {
-            skill: "comprehension",
-            prompt: "Mengapakah Kumar menggunakan alas getah?",
-            model: "Kumar menggunakan alas getah kerana kasutnya berlumpur.",
+            skill: "reading",
+            prompt: "Siapakah yang dimaksudkan dengan ‘Dia’?",
+            choices: ["Kumar", "Hana", "Mei"],
+            correct: 0,
             points: 1
           },
           {
-            skill: "writing",
-            prompt: "Tulis satu ayat tentang sesuatu yang kamu mahu tambah pada kereta supaya perjalanan lebih selesa.",
-            model: "Saya mahu memasang tempat letak botol supaya saya mudah mencapai air minuman.",
+            skill: "grammar",
+            prompt: "Pilih kata kerja yang sesuai. Kumar ___ tayar dengan berus.",
+            choices: ["berus", "bersih", "menyental"],
+            correct: 2,
+            points: 1
+          },
+          {
+            skill: "vocabulary",
+            prompt: "Tayar itu berlumpur. Bagaimanakah keadaan tayar itu?",
+            choices: ["Licin dan kering", "Kotor", "Bersih"],
+            correct: 1,
+            points: 1
+          },
+          {
+            skill: "comprehension",
+            prompt: "Mengapakah Kumar menyental tayar?",
+            choices: ["Tayar itu berlumpur.", "Tayar itu pancit.", "Tayar itu baharu."],
+            correct: 0,
             points: 1
           }
         ]

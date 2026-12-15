@@ -100,6 +100,15 @@ const state = {
   records: stored?.records && typeof stored.records === "object" ? stored.records : {}
 };
 
+// Keep the original written baseline separate from the new multiple-choice marks.
+const baselineWork = state.records[baselineId]?.work;
+if (baselineWork?.weekOne?.answers && Object.values(baselineWork.weekOne.answers)
+  .some(answer => answer && ("draft" in answer || "offscreen" in answer || answer.attempted))) {
+  baselineWork.writtenBaseline = baselineWork.weekOne;
+  delete baselineWork.weekOne;
+  state.records[baselineId].complete = Boolean(baselineWork.legacyComplete);
+}
+
 function entryFor(id) {
   const saved = state.records[id] || {};
   return {

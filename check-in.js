@@ -6,14 +6,13 @@
   if (!trigger || !home || typeof HTMLDialogElement === "undefined") return;
 
   const summary = document.getElementById("check-summary");
-  const storageKey = "bm-sprinter.quick-check.v2";
-  const legacyStorageKey = "bm-sprinter.quick-check.v1";
+  const storageKey = "bm-sprinter.quick-check.v3";
   const tasks = [
     {
-      title: "Put the words in order",
-      prompt: "Susun dan tulis ayat yang betul.",
-      clue: "kereta biru / Ravi / mencuci",
-      coaching: "Use all three parts to write one sentence."
+      title: "Find the verb",
+      prompt: "Yang manakah kata kerja?",
+      choices: ["kereta", "mencuci", "biru"],
+      correctChoice: 1
     },
     {
       title: "Answer the question",
@@ -29,13 +28,20 @@
   ];
   const paints = ["Orange", "Cyan", "Purple", "Lime"];
   const observations = { independent: "On my own", helped: "With help", skip: "Skipped" };
+  const choiceLabels = { correct: "Correct", incorrect: "Incorrect", skip: "Skipped" };
   const malay = 'lang="ms" translate="no" class="notranslate"';
   const button = (action, label, style = "secondary") =>
     `<button type="button" class="qc-button qc-${style}" data-check-action="${action}">${label}</button>`;
 
   function normalizeAnswers(saved) {
-    return tasks.map((_, index) => {
+    return tasks.map((task, index) => {
       const answer = saved?.[index];
+      if (task.choices) {
+        const choice = Number.isInteger(answer?.choice) && task.choices[answer.choice] ? answer.choice : null;
+        const status = choice === null ? (answer?.status === "skip" ? "skip" : null)
+          : choice === task.correctChoice ? "correct" : "incorrect";
+        return { choice, status };
+      }
       const response = typeof answer?.response === "string" ? answer.response : "";
       const status = Object.hasOwn(observations, answer?.status) && (answer.status === "skip" || response.trim())
         ? answer.status : null;
@@ -53,15 +59,18 @@
   }
 
   const saved = readStorage(storageKey);
-  const legacy = saved ? null : readStorage(legacyStorageKey);
-  const legacyWriting = legacy?.draft ?? legacy?.result;
-  let seen = (saved ?? legacy)?.seen === true;
+  const previous = saved ? null : readStorage("bm-sprinter.quick-check.v2");
+  const legacy = saved || previous ? null : readStorage("bm-sprinter.quick-check.v1");
+  let seen = (saved ?? previous ?? legacy)?.seen === true;
   let result = saved?.result ? normalizeAnswers(saved.result) : null;
   if (result?.some(({ status }) => !status)) result = null;
   let draft = saved?.draft ? normalizeAnswers(saved.draft.answers) : null;
-  if (legacy?.draft || legacy?.result) {
+  if (previous?.draft || previous?.result) {
+    draft = normalizeAnswers(previous.draft?.answers ?? previous.result);
+  } else if (legacy?.draft || legacy?.result) {
     draft = normalizeAnswers();
-    if (typeof legacyWriting?.response === "string") draft[2].response = legacyWriting.response;
+    const response = (legacy.draft ?? legacy.result).response;
+    if (typeof response === "string") draft[2].response = response;
   }
   const firstUnfinished = draft?.findIndex(({ status }) => !status) ?? -1;
   const lastAvailableStep = firstUnfinished < 0 ? tasks.length : firstUnfinished + 1;
@@ -97,13 +106,13 @@
   }
 
   function recommend(answers) {
-    if (answers[1].status === "helped" || answers.some(({ status }) => status === "skip")) {
-      return ["1-1", "Practise finding a clue in a short passage and using it to write an answer."];
+    if (answers[0].status !== "correct") {
+      return ["1-1", "Start with quick questions on verbs and other Malay basics."];
     }
-    if (answers.some(({ status }) => status === "helped")) {
-      return ["1-3", "Practise building your own sentences with your coach."];
+    if (answers[1].status !== "independent") {
+      return ["1-1", "Start with Malay basics and practise finding clues in a short passage."];
     }
-    return ["1-2", "Practise naming and describing two cars with your coach."];
+    return ["1-1", "Start with quick questions on words and a short Malay passage."];
   }
 
   function sessionLabel(id) {
@@ -126,7 +135,7 @@
   function showWelcome() {
     const selectedPaint = window.getSprinterPaint?.() ?? 0;
     show("First time here?", `
-      <p>3 short Malay writing tasks.</p>
+      <p>Pick an answer, then try two short writing tasks in Malay.</p>
       <div class="qc-actions">
         ${button("start", 'Quick check <span class="qc-arrow" aria-hidden="true">→</span>', "primary")}
         ${button("practice", "Go to plan")}
@@ -158,16 +167,35 @@
       ${result ? button("result", "Previous result", "text") : ""}
     </div>` : "";
 
+    if (task.choices) {
+      const marked = answer.choice !== null;
+      show(task.title, `
+        <div class="qc-passage"><p ${malay} id="qc-question">${task.prompt}</p></div>
+        <div class="qc-choices" role="group" aria-labelledby="qc-question">
+          ${task.choices.map((choice, index) => `
+            <button type="button" class="qc-button qc-secondary qc-choice notranslate"
+              lang="ms" translate="no" data-check-choice="${index}" aria-pressed="${answer.choice === index}"
+              ${marked ? "disabled" : ""}>${choice}</button>`).join("")}
+        </div>
+        ${marked ? `<p class="qc-feedback" id="qc-feedback" tabindex="-1">
+          ${choiceLabels[answer.status]}. Correct answer <span ${malay}>${task.choices[task.correctChoice]}</span>.
+          <span ${malay}>Ravi mencuci kereta.</span>
+        </p>` : ""}
+        <div class="qc-actions">
+          ${marked ? button("continue", "Continue", "primary") : button("skip-choice", "Skip", "text")}
+        </div>${navigation}`, progress);
+      return;
+    }
+
     show(task.title, `
       <div class="qc-passage">
         ${task.context ? `<p ${malay} id="qc-context">${task.context}</p>` : ""}
         <p ${malay} id="qc-question">${task.prompt}</p>
-        ${task.clue ? `<p ${malay} id="qc-clue">${task.clue}</p>` : ""}
       </div>
       <p id="qc-write-help">${task.coaching}</p>
       <label class="qc-field" for="quick-check-response">Your answer</label>
       <textarea id="quick-check-response" ${malay} rows="2"
-        aria-describedby="${[task.context && "qc-context", "qc-question", task.clue && "qc-clue", "qc-write-help"].filter(Boolean).join(" ")}"></textarea>
+        aria-describedby="${task.context ? "qc-context " : ""}qc-question qc-write-help"></textarea>
       <p class="qc-coach" id="qc-coach-prompt">How did you write it?</p>
       <div class="qc-actions qc-observations" role="group" aria-labelledby="qc-coach-prompt">
         ${Object.entries(observations).map(([value, label]) => `
@@ -194,19 +222,30 @@
   function showReview() {
     show("Your quick check", `
       <dl class="qc-review">
-        ${tasks.map(({ title, prompt, clue }, index) => `
+        ${tasks.map(({ title, prompt, choices, correctChoice }, index) => {
+          const answer = result[index];
+          return `
           <div>
             <dt>${title}</dt>
-            <dd><span ${malay}>${prompt}${clue ? ` ${clue}` : ""}</span></dd>
+            <dd><span ${malay}>${prompt}</span></dd>
+            ${choices ? `
             <dd>
-              <span class="qc-review-status">${observations[result[index].status]}</span>
-              <span ${malay} data-check-review-answer="${index}" ${result[index].response.trim() ? "" : "hidden"}></span>
+              <span class="qc-review-status">${choiceLabels[answer.status]}</span>
+              ${answer.choice === null ? "" : `<span ${malay} data-check-review-answer="0"></span>`}
             </dd>
-          </div>`).join("")}
+            <dd>Correct answer <span ${malay}>${choices[correctChoice]}</span></dd>` : `
+            <dd>
+              <span class="qc-review-status">${observations[answer.status]}</span>
+              <span ${malay} data-check-review-answer="${index}" ${answer.response.trim() ? "" : "hidden"}></span>
+            </dd>`}
+          </div>`;
+        }).join("")}
       </dl>
       <div class="qc-actions">${button("result", "Back to recommendation", "primary")}</div>`);
-    panel.querySelectorAll("[data-check-review-answer]").forEach((answer, index) => {
-      answer.textContent = result[index].response;
+    panel.querySelectorAll("[data-check-review-answer]").forEach((element) => {
+      const index = Number(element.dataset.checkReviewAnswer);
+      const answer = result[index];
+      element.textContent = tasks[index].choices?.[answer.choice] ?? answer.response;
     });
   }
 
@@ -260,9 +299,20 @@
   dialog.addEventListener("click", (event) => {
     const control = event.target.closest("button");
     if (!control || control.disabled) return;
-    const { checkAction, checkPaint, checkStatus, session } = control.dataset;
+    const { checkAction, checkPaint, checkChoice, checkStatus, session } = control.dataset;
     if (checkPaint !== undefined) {
       window.setSprinterPaint?.(Number(checkPaint));
+    } else if (checkChoice !== undefined && step === 1 && draft) {
+      const choice = Number(checkChoice);
+      draft[0] = { choice, status: choice === tasks[0].correctChoice ? "correct" : "incorrect" };
+      markSeen();
+      showStep();
+      panel.querySelector("#qc-feedback").focus();
+    } else if ((checkAction === "continue" || checkAction === "skip-choice") && step === 1 && draft) {
+      if (checkAction === "skip-choice") draft[0].status = "skip";
+      step += 1;
+      markSeen();
+      showStep();
     } else if (checkStatus && draft) {
       draft[step - 1].status = checkStatus;
       if (step < tasks.length) {
@@ -293,7 +343,7 @@
   });
 
   trigger.addEventListener("click", () => open());
-  if (legacy) save();
+  if (previous || legacy) save();
   updateSummary();
   if (!seen && !draft && !result && typeof state !== "undefined" && !Object.keys(state.records).length) open(true);
 })();

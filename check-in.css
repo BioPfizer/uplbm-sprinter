@@ -331,10 +331,6 @@ body:has(.qc-dialog[open]) > :is(.site-header, main) {
   margin-block-start: 0.5rem;
 }
 
-.qc-passage #qc-clue {
-  color: var(--qc-accent);
-}
-
 .qc-panel .qc-coach,
 .qc-field {
   color: var(--qc-ink);
@@ -428,6 +424,24 @@ body:has(.qc-dialog[open]) > :is(.site-header, main) {
 .qc-dialog .qc-button[aria-pressed="true"] {
   border-color: var(--qc-accent);
   background: #2b6d92a1;
+}
+
+.qc-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.qc-dialog .qc-choice {
+  padding-inline: 0.3rem;
+}
+
+.qc-dialog .qc-choice[aria-pressed="true"] {
+  opacity: 1;
+}
+
+.qc-panel .qc-feedback {
+  color: var(--qc-ink);
 }
 
 .qc-field {
