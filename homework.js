@@ -94,21 +94,25 @@
       const lesson = window.FAMILY_WEEKS[w-1]?.sessions?.[s-1];
       if (!lesson) continue;
       const current = w === 1 && window.WEEK_ONE[s-1];
-      const progress = work.weekOne;
-      if (current && progress?.complete) {
+      const plans = current ? [
+        [window.PREVIOUS_WEEK_ONE[s-1], work.weekOne],
+        [current, work.verbCup, "verb-cup"]
+      ] : [];
+      for (const [session, progress, plan] of plans) {
+        if (!session || !progress?.complete) continue;
         const answers = [];
-        current.stages.forEach((stage, j) => stage.items.forEach((item, k) => {
+        session.stages.forEach((stage, j) => stage.items.forEach((item, k) => {
           const a = progress.answers[j + "-" + k];
-          if (!a || !(a.attempted || Number.isInteger(a.firstChoice))) return;
+          if (!a || !(a.attempted || a.firstBuild || Number.isInteger(a.firstChoice))) return;
           const choices = item.choices;
-          answers.push({ stage: stage.title, number: k+1, skill: item.skill, question: item.prompt,
-            passage: stage.passage, first: choices ? choices[a.firstChoice] : a.firstDraft,
-            answer: choices ? choices[a.checkedChoice ?? a.firstChoice] : a.draft,
-            firstPaper: a.firstOffscreen, paper: a.offscreen, correct: choices?.[item.correct],
+          answers.push({ plan, stage: stage.title, number: k+1, skill: item.skill, question: item.prompt,
+            passage: stage.passage, first: choices ? choices[a.firstChoice] : a.firstBuild ?? a.firstDraft,
+            answer: choices ? choices[a.checkedChoice ?? a.firstChoice] : a.checkedBuild ?? a.draft,
+            firstPaper: a.firstOffscreen, paper: a.offscreen, correct: choices?.[item.correct] ?? item.tiles?.join(" "),
             example: item.model, score: a.score, points: item.points, attempts: a.attempts,
             support: progress.checkpoint?.[item.checkpoint] });
         }));
-        if (answers.length) all.push({ activity: id, words: progress.reviewWords, answers });
+        if (answers.length) all.push({ activity: id, plan, words: progress.reviewWords, answers });
       }
       if (current ? !work.legacyComplete : !record.complete) continue;
       const answers = [];
@@ -226,7 +230,7 @@
         const data = { version: 1, activity: item.activity, run: item.run,
           answers: item.answers, words: item.words || [] };
         const id = await hash(JSON.stringify(data));
-        const receipt = "sent." + item.activity;
+        const receipt = "sent." + item.activity + (item.plan ? "." + item.plan : "");
         if (!done.has(id) && read(receipt) !== id) {
           status.textContent = "Submitting " + (sent + 1) + "…";
           const stored = await write("submissions/" + id, data, token);

@@ -1,6 +1,7 @@
 "use strict";
 
 (() => {
+  const cup = window.verbCup;
   const assessmentStages = ["Test", "Verify", "Retest"];
   const supportLevels = ["Independent", "After a hint", "Together"];
   const observationLevels = ["Independent", "Assisted", "Together"];
@@ -19,18 +20,14 @@
     return Boolean(answer.draft?.trim() || answer.offscreen);
   }
 
-  function formatPoints(points) {
-    return `${points} ${points === 1 ? "mark" : "marks"}`;
-  }
-
   function renderReference(stage, reviewWords) {
-    const illustration = stage.graphic === "race" ? window.learningVisual?.(0, 1) ?? "" : "";
+    const illustration = stage.deck ? cup.garage() : "";
     if (!illustration && !stage.passage && !stage.words?.length) return "";
     return `<aside class="w1-reference" aria-label="Reading and clues">
       ${stage.passage ? `<p class="w1-passage notranslate" ${malay}>${escapeText(stage.passage)}</p>` : ""}
       ${illustration}
       ${stage.words?.length ? `<div class="w1-word-bank">
-        <p id="w1-word-label">Tap words to revisit</p>
+        <p id="w1-word-label">★ Tap words to practise again</p>
         <ul class="w1-words" aria-labelledby="w1-word-label">${stage.words.map((word, number) => `<li>
           <button type="button" class="notranslate" ${malay} data-w1-word="${number}" aria-pressed="${reviewWords.includes(word)}">${escapeText(word)}</button>
         </li>`).join("")}</ul>
@@ -38,41 +35,37 @@
     </aside>`;
   }
 
-  function renderChoices(item, answer, reviewReady) {
+  function renderChoices(item, answer) {
     const checked = Number.isInteger(answer.score);
     const choiceChecked = answer.choice === answer.checkedChoice;
-    const message = checked && reviewReady && choiceChecked
-      ? answer.checkedChoice === item.correct
-        ? "Correct."
-        : "Try another choice, then check again."
-      : checked && !reviewReady
-        ? "Answer saved. Feedback opens after the last answer."
-        : "";
-    const disabled = !Number.isInteger(answer.choice) || (checked && (!reviewReady || choiceChecked));
+    const won = answer.checkedChoice === item.correct;
+    const message = !checked || !choiceChecked ? "" : won
+      ? "✓ " + (item.example || "Checkpoint cleared!")
+      : answer.attempts >= 2 ? "Try “" + escapeText(item.choices[item.correct]) + "”." : "Try another lane.";
+    const disabled = !Number.isInteger(answer.choice) || choiceChecked;
 
     return `<fieldset class="choices" aria-labelledby="w1-prompt">
       ${item.choices.map((option, index) => `<label class="choice">
         <input type="radio" name="w1-choice" data-w1-choice value="${index}"
-          ${answer.choice === index ? "checked" : ""} ${checked && !reviewReady ? "disabled" : ""}>
+          ${answer.choice === index ? "checked" : ""} ${won ? "disabled" : ""}>
+        <b aria-hidden="true">${"ABC"[index]}</b>
         <span class="notranslate" ${malay}>${escapeText(option)}</span>
       </label>`).join("")}
     </fieldset>
-    <button type="button" class="button button-outline" data-w1-check ${disabled ? "disabled" : ""}>${checked && reviewReady ? "Check again" : "Check"}</button>
-    <p class="w1-feedback" data-w1-feedback>${message}</p>
-    ${checked && reviewReady ? `<p class="w1-mark-note">First attempt ${answer.score} / ${item.points}
-      ${answer.choice !== answer.firstChoice ? `<span class="notranslate" ${malay}>${escapeText(item.choices[answer.firstChoice])}</span>` : ""}</p>` : ""}`;
+    <button type="button" class="button button-outline" data-w1-check ${won ? "hidden" : ""} ${disabled ? "disabled" : ""}>${checked ? "Check again" : "Check"}</button>
+    <p class="w1-feedback" data-w1-feedback ${item.example || answer.attempts >= 2 ? malay : ""}>${message}</p>
+    ${won && answer.attempts === 1 ? '<p class="w1-mark-note">★ First try</p>' : ""}`;
   }
 
   function renderManual(item, answer, reviewReady, coachOpen) {
     const differs = answer.attempted && (Boolean(answer.offscreen) !== answer.firstOffscreen || (answer.draft ?? "") !== answer.firstDraft);
     return `<div class="w1-manual">
       <label class="w1-visually-hidden" for="w1-draft">Your answer</label>
-      <textarea class="notranslate" ${malay} id="w1-draft" data-w1-draft aria-describedby="w1-prompt"
-        ${answer.attempted && !reviewReady ? "readonly" : ""}></textarea>
-      <label class="w1-offscreen"><input type="checkbox" data-w1-offscreen ${answer.offscreen ? "checked" : ""}
-        ${answer.attempted && !reviewReady ? "disabled" : ""}> Written on paper</label>
-      ${answer.attempted ? `<p class="w1-mark-note">${reviewReady ? "Answer saved. Edits save automatically." : "Answer saved. The coach guide opens after the last answer."}</p>` : `<button type="button" class="button button-outline" data-w1-submit ${hasManualResponse(answer) ? "" : "disabled"}>Save answer</button>`}
-      ${reviewReady && answer.attempted ? `<details class="w1-coach" data-w1-coach ${coachOpen ? "open" : ""}>
+      <textarea class="notranslate" ${malay} id="w1-draft" maxlength="${item.essay ? 3000 : 800}" data-w1-draft ${item.essay ? "data-essay" : ""} aria-describedby="w1-prompt"></textarea>
+      <div class="cup-meter" data-meter>${cup.meter(item, answer)}</div>
+      <label class="w1-offscreen"><input type="checkbox" data-w1-offscreen ${answer.offscreen ? "checked" : ""}> Written on paper</label>
+      ${answer.attempted ? `<p class="w1-mark-note" data-edit-note>${!hasManualResponse(answer) ? "Add your answer to continue." : reviewReady ? "Answer saved. Edits save automatically." : "Answer saved. The coach guide opens after the last answer."}</p>` : `<button type="button" class="button button-outline" data-w1-submit ${hasManualResponse(answer) ? "" : "disabled"}>Save answer</button>`}
+      ${reviewReady && answer.attempted && !item.note ? `<details class="w1-coach" data-w1-coach ${coachOpen ? "open" : ""}>
         <summary>Coach</summary>
         ${item.model ? `<h4>Sample answer</h4><p class="notranslate" ${malay}>${escapeText(item.model)}</p>` : ""}
         ${item.rubric ? `<h4>Marking guide</h4><p>${escapeText(item.rubric)}</p>` : ""}
@@ -118,7 +111,9 @@
         </div>
       </header>
       <nav class="stage-picker w1-steps" aria-label="Session steps" data-w1-steps></nav>
+      ${cup.track(index)}
       <div data-w1-stage-body></div>
+      ${cup.previous(index, hooks.previous)}
       <p class="session-storage-note" id="session-storage-note">Progress and drafts are saved in this browser.</p>
       <p class="w1-visually-hidden" role="status" data-w1-status></p>
     </div>`;
@@ -131,18 +126,18 @@
     const keyAt = (position) => `${progress.stage}-${position}`;
     const currentAnswer = () => progress.answers[keyAt(itemIndex())] ??= {};
     const readAnswer = (position) => progress.answers[keyAt(position)] ?? {};
-    const originalAttempt = (item, position) => item.choices
-      ? Number.isInteger(readAnswer(position).score)
-      : readAnswer(position).attempted === true;
-    const attempted = (item, position) => originalAttempt(item, position)
-      && (item.choices || hasManualResponse(readAnswer(position)));
+    const attempted = (item, position) => cup.cleared(item, readAnswer(position));
     const attemptsComplete = () => step().items.every(attempted);
-    const reviewReady = () => !assessmentStages.includes(step().title) || step().items.every(originalAttempt);
-    const needsMark = (item, position) => !item.choices && attempted(item, position) && !Number.isInteger(readAnswer(position).score);
+    const reviewReady = () => !assessmentStages.includes(step().title) || attemptsComplete();
+    const needsMark = (item, position) => !item.note && attempted(item, position) && !Number.isInteger(readAnswer(position).score);
     const firstOpen = () => session.stages.findIndex((_, number) => !progress.done[number]);
     const announce = (message) => { field("[data-w1-status]").textContent = message; };
 
     function renderSteps() {
+      const { count, total, label } = window.raceCount(session, progress);
+      field(".cup-road").style.setProperty("--distance", count / total);
+      field(".cup-hud output").textContent = (count === total ? "🏆 " : "") + label;
+      field(".cup-xp").textContent = count * 10 + " XP";
       const open = firstOpen();
       field("[data-w1-steps]").innerHTML = session.stages.map((stage, number) => `
         <button type="button" data-w1-stage="${number}" ${number === progress.stage ? 'aria-current="step"' : ""}
@@ -151,19 +146,6 @@
           <span><strong>${escapeText(stage.title)}</strong><small>${escapeText(stage.minutes)} min</small></span>
           ${progress.done[number] ? '<span class="w1-visually-hidden"> complete</span>' : ""}
         </button>`).join("");
-    }
-
-    function renderPaper() {
-      if (index !== 3 || progress.stage !== 0) return "";
-      const points = step().items.reduce((sum, item) => sum + item.points, 0);
-      const total = step().items.reduce((sum, _, position) => sum + (readAnswer(position).score ?? 0), 0);
-      const marked = step().items.filter((_, position) => Number.isInteger(readAnswer(position).score)).length;
-      return `<div class="w1-paper">
-        <strong>${points}-mark mini-paper</strong>
-        ${marked === step().items.length
-          ? `<output data-w1-paper-total>${total} / ${points}</output>`
-          : `<span>${marked} of ${step().items.length} marked</span>`}
-      </div>`;
     }
 
     function renderActivity() {
@@ -179,7 +161,7 @@
       const firstUnanswered = step().items.findIndex((question, number) => !attempted(question, number));
       const ready = reviewReady();
       const unmarked = ready ? step().items.filter(needsMark).length : 0;
-      activity.innerHTML = `${renderPaper()}
+      activity.innerHTML = `
         <div class="w1-item-toolbar">
           <nav class="w1-items" aria-label="Questions">
             ${step().items.map((question, number) => {
@@ -188,20 +170,25 @@
                 aria-label="Question ${number + 1}${pending ? ", needs a coach mark" : attempted(question, number) ? ", answered" : ""}"
                 ${position === number ? 'aria-current="step"' : ""} ${attempted(question, number) ? 'data-w1-done' : ""}
                 ${pending ? 'data-w1-review' : ""}
-                ${firstUnanswered !== -1 && number > firstUnanswered && !originalAttempt(question, number) ? "disabled" : ""}>${number + 1}</button>`;
+                ${firstUnanswered !== -1 && number > firstUnanswered && !attempted(question, number) ? "disabled" : ""}>${number + 1}</button>`;
             }).join("")}
           </nav>
           <button type="button" class="button button-outline w1-mark-answers" data-w1-mark-answers ${unmarked ? "" : "hidden"}>Mark answers <span data-w1-mark-count>${unmarked}</span></button>
         </div>
         <div class="w1-question-heading">
           <p class="w1-question-number">Question ${position + 1} of ${step().items.length}</p>
-          ${item.points > 0 ? `<p>${formatPoints(item.points)}</p>` : ""}
+          <p class="cup-reward">${attempted(item, position) ? "✓ " : ""}+10 XP</p>
         </div>
         <h3 class="bm-prompt notranslate" ${malay} id="w1-prompt" tabindex="-1">${escapeText(item.prompt)}</h3>
-        ${item.choices ? renderChoices(item, answer, ready) : renderManual(item, answer, ready, coachOpen)}
+        ${item.root ? `<strong class="cup-root" ${malay}>${item.root} → ?</strong>` : ""}
+        ${item.tiles ? '<div data-tiles></div>' : item.choices ? renderChoices(item, answer) : renderManual(item, answer, ready, coachOpen)}
         ${Number.isInteger(item.checkpoint) ? `<label class="w1-field w1-checkpoint">Support <small>Optional</small>
           <select data-w1-checkpoint>${selectOptions(supportLevels, progress.checkpoint[item.checkpoint], "Choose if observed")}</select>
         </label>` : ""}`;
+      if (item.tiles) window.sentenceGrid(field("[data-tiles]"), item.tiles, currentAnswer(), checked => {
+        if (checked) saveAttempt(attempted(item, position) ? "Sentence complete!" : "Try again.");
+        else hooks.save();
+      });
       const draft = field("[data-w1-draft]");
       if (draft) draft.value = answer.draft ?? "";
     }
@@ -240,12 +227,12 @@
 
     function renderStage() {
       const stage = step();
-      const reference = renderReference(stage, progress.reviewWords);
+      const reference = stage.plan ? cup.notes(progress) : renderReference(stage, progress.reviewWords);
       const teaching = stage.items.length === 0;
       field("[data-w1-stage-body]").innerHTML = `<section class="stage w1-stage${teaching ? " w1-stage-teach" : ""}" aria-labelledby="stage-title">
         <div class="w1-stage-header">
           <h2 id="stage-title" tabindex="-1">${escapeText(stage.title)}</h2>
-          ${stage.coach ? `<details class="stage-coach w1-stage-coach" ${stage.title === "Teach" ? "open" : ""}>
+          ${stage.coach ? `<details class="stage-coach w1-stage-coach">
             <summary>Coach</summary><p>${escapeText(stage.coach)}</p>
           </details>` : ""}
         </div>
@@ -283,6 +270,12 @@
     }
 
     function saveAttempt(message) {
+      if (attempted(currentItem(), itemIndex())) {
+        const badge = field(".cup-xp");
+        badge.classList.remove("boost");
+        void badge.offsetWidth;
+        badge.classList.add("boost");
+      }
       if (attemptsComplete()) progress.done[progress.stage] = true;
       renderSteps();
       renderActivity();
@@ -314,6 +307,9 @@
       const value = property === "draft" ? fieldChanged.value : fieldChanged.checked;
       if (answer[property] === value) return;
       answer[property] = value;
+      field("[data-meter]").innerHTML = cup.meter(currentItem(), answer);
+      const editNote = field("[data-edit-note]");
+      if (editNote) editNote.textContent = hasManualResponse(answer) ? "Edits saved." : "Add your answer to continue.";
       const submit = field("[data-w1-submit]");
       const score = field("[data-w1-score]");
       if (submit) submit.disabled = !hasManualResponse(answer);
@@ -323,16 +319,13 @@
         if (score) score.value = "";
         const markNote = field("[data-w1-mark-note]");
         if (markNote) markNote.textContent = "Response edited. Mark the updated response against the guide.";
-        const paper = field(".w1-paper");
-        if (paper) paper.outerHTML = renderPaper();
         announce("Response edited. Coach mark cleared.");
       }
-      if (answer.attempted && !progress.complete) {
+      if (answer.attempted) {
         const done = attemptsComplete();
-        if (progress.done[progress.stage] !== done) {
-          progress.done[progress.stage] = done;
-          renderSteps();
-        }
+        progress.done[progress.stage] = done;
+        if (!done) progress.complete = false;
+        renderSteps();
         renderNavigation();
       }
       updateMarkIndicators();
@@ -384,7 +377,7 @@
           answer.score = correct ? item.points : 0;
         }
         answer.checkedChoice = answer.choice;
-        saveAttempt(reviewReady() ? (correct ? "Correct." : "Try another choice, then check again.") : "Answer saved.");
+        saveAttempt(correct ? "Checkpoint cleared!" : "Try another lane.");
       } else if (button.hasAttribute("data-w1-submit")) {
         const answer = currentAnswer();
         if (!hasManualResponse(answer)) return;
@@ -417,7 +410,7 @@
       if (input.hasAttribute("data-w1-choice")) {
         const answer = currentAnswer();
         answer.choice = Number(input.value);
-        if (answer.choice === answer.checkedChoice && reviewReady()) {
+        if (answer.choice === answer.checkedChoice) {
           field("[data-w1-check]").disabled = true;
           field("[data-w1-feedback]").textContent = answer.choice === currentItem().correct ? "Correct." : "Try another choice, then check again.";
         } else {
@@ -428,10 +421,7 @@
         const answer = currentAnswer();
         if (input.value === "") delete answer.score;
         else answer.score = Number(input.value);
-        const paper = field(".w1-paper");
-        if (paper) paper.outerHTML = renderPaper();
-        const total = field("[data-w1-paper-total]");
-        announce(total ? `Mini-paper ${total.textContent}.` : "Coach mark updated.");
+        announce("Coach mark updated.");
         updateMarkIndicators();
       } else if (input.hasAttribute("data-w1-checkpoint")) {
         const key = currentItem().checkpoint;

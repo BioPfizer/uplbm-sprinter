@@ -7,7 +7,7 @@ const sessionScreen = lookup("session-screen");
 const weekPicker = lookup("week-picker");
 const weekOne = Array.isArray(window.WEEK_ONE) && window.renderWeekOne ? window.WEEK_ONE : [];
 const reportButton = lookup("week-report-open");
-const weekOneDates = ["Tue 15 Dec", "Thu 17 Dec", "Sat 19 Dec", "Sun 20 Dec"];
+const raceLabels = ["Kata kerja", "Bina ayat", "Kata hubung", "Karangan"];
 let legacyMode = false;
 const storageKey = "bm-sprinter.family-practice.v1";
 const noteOptions = ["Independent", "After a hint", "Together"];
@@ -109,6 +109,14 @@ if (baselineWork?.weekOne?.answers && Object.values(baselineWork.weekOne.answers
   state.records[baselineId].complete = Boolean(baselineWork.legacyComplete);
 }
 
+// Each curriculum owns its own answers and completion flag.
+weekOne.forEach((_, index) => {
+  const record = state.records[`1-${index + 1}`];
+  if (!record?.work) return;
+  record.work.legacyComplete ??= record.complete && !record.work.weekOne?.complete && !record.work.verbCup;
+  record.complete = !!record.work.verbCup?.complete;
+});
+
 function entryFor(id) {
   const saved = state.records[id] || {};
   return {
@@ -138,7 +146,7 @@ function newPlanSession(weekIndex, index) {
 }
 
 function newPlanProgress(index) {
-  return state.records[`1-${index + 1}`]?.work?.weekOne;
+  return state.records[`1-${index + 1}`]?.work?.verbCup;
 }
 
 function practiceMinutes(session) {
@@ -149,16 +157,27 @@ function openWeekReport() {
   window.showWeekOneReport?.({
     sessions: weekOne,
     readProgress: newPlanProgress,
-    dates: weekOneDates,
-    openSession,
+    labels: raceLabels,
+    openSession(id, markStage) {
+      openSession(id);
+      if (Number.isInteger(markStage)) {
+        sessionScreen.querySelector(`[data-w1-stage="${markStage}"]:enabled`)?.click();
+        sessionScreen.querySelector("[data-w1-mark-answers]:not([hidden])")?.click();
+      }
+    },
     returnFocus: reportButton
   });
 }
 
 function renderPlan() {
+  try {
+    const pit = JSON.parse(localStorage.getItem("bm-sprinter.pit-lane.verb-cup.v1"));
+    if (pit) lookup("pit-link-progress").textContent = pit.stops.length + "/4 stops ↗";
+  } catch { /* The game link also works without local storage. */ }
   const allIds = Array.from(sessions.keys());
   const remaining = allIds.filter((id) => !entryFor(id).complete);
-  const nextId = remaining.includes(state.recent) ? state.recent : remaining.find((id) => state.records[id]) || remaining[0];
+  const started = id => id.startsWith("1-") ? state.records[id]?.work?.verbCup : state.records[id];
+  const nextId = remaining.includes(state.recent) && started(state.recent) ? state.recent : remaining.find(started) || remaining[0];
   const completed = allIds.length - remaining.length;
   lookup("completion").hidden = sessions.size === 0;
   lookup("completion-count").textContent = `${completed} / ${sessions.size}`;
@@ -187,16 +206,16 @@ function renderPlan() {
     </button>`).join("");
   lookup("week-plan").hidden = false;
   const isNewWeek = state.week === 0 && weekOne.length;
-  lookup("week-title").textContent = isNewWeek ? "Malay skills · 15–20 Dec 2026" : week.theme;
-  lookup("week-objective-title").textContent = isNewWeek ? "Read, explain and write" : week.title;
-  lookup("week-goal").textContent = isNewWeek ? "Find clues in a passage, use Malay words and sentences, and review a short mixed paper." : week.goal;
+  lookup("week-title").textContent = isNewWeek ? "Verb Cup · 4 races" : week.theme;
+  lookup("week-objective-title").textContent = isNewWeek ? "12 verbs to a story" : week.title;
+  lookup("week-goal").textContent = isNewWeek ? "Pick the action. Build sentences. Write a karangan." : week.goal;
   reportButton.hidden = !weekOne.length || !window.showWeekOneReport;
   reportButton.textContent = state.week === 1 ? "Week 1 report · Plan Week 2" : "Week 1 report";
 
   const prefix = state.week + 1;
   const firstStarted = week.sessions.findIndex((_, index) => {
     const entry = state.records[`${prefix}-${index + 1}`];
-    return entry && !entry.complete;
+    return started(`${prefix}-${index + 1}`) && !entry.complete;
   });
   const next = firstStarted >= 0 ? firstStarted : week.sessions.findIndex((_, index) => !entryFor(`${prefix}-${index + 1}`).complete);
 
@@ -205,24 +224,24 @@ function renderPlan() {
     const entry = entryFor(id);
     const newSession = newPlanSession(state.week, index);
     const title = newSession?.title ?? session.title;
-    const date = newSession ? weekOneDates[index] : "";
     const progress = newSession ? newPlanProgress(index) : state.records[id];
+    const subtitle = newSession ? raceLabels[index] + " · " + window.raceCount(newSession, progress).label : "";
     const action = progress?.complete ? "Review" : progress ? "Resume" : "Start";
     const status = progress?.complete ? "Complete" : progress ? "In progress" : "";
     return `
       <li class="session-row${index === next ? " session-row-next" : ""}${entry.complete ? " session-row-complete" : ""}">
         <button type="button" class="session-stop" data-open-session="${id}" ${index === next ? 'id="resume-session" aria-current="step"' : ""}
-          aria-label="${action} session ${index + 1}: ${escapeText(title)}${date ? ` · ${date}` : ""}${status ? ` · ${status}` : ""}">
+          aria-label="${action} session ${index + 1}: ${escapeText(title)}${subtitle ? ` · ${subtitle}` : ""}${status ? ` · ${status}` : ""}">
           <span class="route-node" aria-hidden="true">${entry.complete ? "✓" : index + 1}</span>
           <span class="route-card" aria-hidden="true">
             <span class="route-icon">${routeIcon(state.week, index)}</span>
-            <span class="route-title">${escapeText(title)}${date ? `<small class="route-date">${date}</small>` : ""}</span>
+            <span class="route-title">${escapeText(title)}${subtitle ? `<small class="route-date">${subtitle}</small>` : ""}</span>
             <span class="route-arrow">→</span>
           </span>
         </button>
       </li>`;
   }).join("");
-  lookup("plan-message").textContent = "";
+  lookup("plan-message").textContent = isNewWeek && next === -1 ? "🏆 Verb Cup complete! Tap Submit homework." : "";
 }
 
 function renderCoach(text, goal) {
@@ -300,7 +319,7 @@ function renderCheckpoint(work) {
 
 function renderCheckComparison() {
   const earlierBaseline = state.records[baselineId]?.work?.[0]?.checkpoint || {};
-  const baseline = newPlanProgress(0)?.checkpoint || {};
+  const baseline = { ...baselineWork?.weekOne?.checkpoint, ...newPlanProgress(0)?.checkpoint };
   const final = state.records[finalCheckId]?.work?.[0]?.checkpoint || {};
   return `<table class="check-comparison">
     <caption>Support at the two checks</caption>
@@ -319,9 +338,13 @@ function renderSession() {
     work.legacyComplete ??= record.complete && !work.weekOne?.complete;
     const hasLegacy = Boolean(work.extra || session.stages.some((_, stage) => work[stage])
       || record.stage || record.independence || work.legacyComplete);
-    const progress = work.weekOne ||= {};
+    const progress = work.verbCup ||= {};
     window.renderWeekOne(index, progress, {
-      save,
+      previous: work.weekOne,
+      save() {
+        record.complete = !!progress.complete;
+        save();
+      },
       finish() {
         progress.complete = true;
         record.complete = true;

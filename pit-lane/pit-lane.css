@@ -494,6 +494,15 @@ textarea {
 #submitted-answer, .model-answer { margin-block-start: 0.18rem; color: var(--white); }
 #submitted-answer { white-space: pre-wrap; }
 
+.identity { color: var(--white); text-decoration: none; min-height: 44px; }
+#pit-score { color: var(--lime); }
+#to-report { margin-top: 1rem; }
+.rack .tool { font-size: clamp(1.6rem,4vw,2.75rem); }
+@media (min-width: 43.01rem) {
+  .game:is([data-phase="build"],[data-phase="why"],[data-phase="review"],[data-phase="complete"]) .cockpit {
+    grid-template-columns: minmax(15rem, 3fr) minmax(0, 4fr);
+  }
+}
 @media (max-width: 55rem) {
   .cockpit { grid-template-columns: minmax(11.5rem, 2fr) minmax(0, 4.7fr); column-gap: 1.15rem; }
   .course { min-block-size: 27.5rem; }
@@ -509,7 +518,7 @@ textarea {
   h1 { font-size: clamp(2.15rem, 9.6vw, 4rem); margin-block: 0.12rem 0.85rem; line-height: 0.91; }
   h1 span { display: inline; }
   .game:not([data-phase="mission"]) h1 { font-size: clamp(1.75rem, 6.8vw, 2.7rem); margin-block-end: 0.7rem; }
-  .game:is([data-phase="why"], [data-phase="review"], [data-phase="finishing"], [data-phase="complete"]) .cockpit {
+  .game:is([data-phase="build"], [data-phase="why"], [data-phase="review"], [data-phase="finishing"], [data-phase="complete"]) .cockpit {
     grid-template: "briefing" auto "controls" auto "track" auto / minmax(0, 1fr);
   }
   .game[data-phase="finishing"] .cockpit {

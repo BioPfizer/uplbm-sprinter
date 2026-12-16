@@ -8,6 +8,7 @@ const laneChoices = document.querySelector(".bay-grid");
 const steps = Array.from(document.querySelectorAll(".progress li"));
 const panels = {
   steer: find("steer-panel"),
+  build: find("build-panel"),
   why: find("why-panel"),
   review: find("review-panel"),
   complete: find("finish-panel")
@@ -20,11 +21,36 @@ const answerFeedback = find("answer-feedback");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 const rounds = [
-  { target: 2, spares: [2, 3, 1] },
-  { target: 1, spares: [3, 2, 1] },
-  { target: 3, spares: [1, 3, 2] }
+  {
+    clue: "Lorong manakah yang mempunyai dua tayar ganti?",
+    lanes: ["2 tayar", "3 tayar", "1 tayar"], tyres: [2,3,1], target: 0,
+    tiles: ["Saya memilih", "lorong itu", "kerana", "ada dua tayar ganti", "di situ."],
+    prompt: "Mengapakah kamu memilih lorong itu?", hint: "Saya memilih lorong itu kerana …",
+    model: "Saya memilih lorong itu kerana lorong itu mempunyai dua tayar ganti."
+  },
+  {
+    clue: "Cermin kereta basah. Pilih kain untuk mengelap cermin.",
+    lanes: ["berus", "baldi", "kain"], icons: ["🪥","🪣",""], target: 2,
+    tiles: ["Siti", "mengambil", "sehelai kain", "dari dalam kereta."],
+    prompt: "Apakah yang kamu lakukan dengan kain itu?", hint: "Saya mengelap …",
+    model: "Saya mengelap cermin yang basah dengan kain."
+  },
+  {
+    clue: "Kereta berlumpur. Pilih span untuk mencuci kereta.",
+    lanes: ["skru", "span", "tayar"], icons: ["🔩","🧽","🛞"], target: 1,
+    tiles: ["Amir", "menggunakan", "span", "untuk mencuci kereta."],
+    prompt: "Mengapakah kamu mencuci kereta itu?", hint: "Saya mencuci kereta itu kerana …",
+    model: "Saya mencuci kereta itu kerana kereta itu berlumpur."
+  },
+  {
+    clue: "Di manakah kamu boleh menyimpan skru kecil supaya skru itu tidak hilang?",
+    lanes: ["di atas jalan", "di dalam bekas", "di bawah kereta"], icons: ["🛣️","📦","🏎️"], target: 1,
+    tiles: ["Kami", "membantu", "mekanik", "mengumpulkan skru."],
+    prompt: "Mengapakah kamu menyimpan skru di dalam bekas? Gunakan “supaya”.",
+    hint: "Saya menyimpan skru di dalam bekas supaya …",
+    model: "Saya menyimpan skru di dalam bekas supaya skru itu tidak hilang."
+  }
 ];
-const wordsInMalay = ["", "satu", "dua", "tiga"];
 const laneCenters = ["17.5%", "50%", "82.5%"];
 let roundIndex = 0;
 let round = rounds[roundIndex];
@@ -35,8 +61,27 @@ let usedGuide = false;
 let sentReport = false;
 let laneAttempts = [];
 
-function spareTyres(count) {
-  return count === 1 ? "1 spare tyre" : `${count} spare tyres`;
+let puzzle = {};
+let stops = [];
+const pitKey = "bm-sprinter.pit-lane.verb-cup.v1";
+function savePit() {
+  find("pit-score").textContent = stops.length + " / " + rounds.length + " stops";
+  try {
+    localStorage.setItem(pitKey, JSON.stringify({ roundIndex, phase, puzzle, stops,
+      laneAttempts, selectedLane, usedGuide, draft: answer.value, sentReport }));
+  } catch {
+    find("pit-score").textContent = "Storage full · Keep this tab open";
+  }
+}
+
+function buildSentence() {
+  const render = () => {
+    find("to-report").hidden = puzzle.checkedBuild !== round.tiles.join(" ");
+    savePit();
+  };
+  showPhase("build", find("build-title"));
+  window.sentenceGrid(find("pit-tiles"), round.tiles, puzzle, render);
+  render();
 }
 
 function showPhase(next, heading) {
@@ -48,7 +93,7 @@ function showPhase(next, heading) {
     panel.hidden = name !== next;
   });
 
-  const currentStep = { mission: -1, steer: 0, why: 1, review: 2, complete: 2 }[next];
+  const currentStep = { mission: -1, steer: 0, build: 1, why: 2, review: 2, complete: 2 }[next];
   steps.forEach((step, index) => {
     step.classList.toggle("passed", index < currentStep || next === "complete");
     if (index === currentStep) step.setAttribute("aria-current", "step");
@@ -76,30 +121,45 @@ function setSteeringAvailability(available, removeFromTabOrder = false) {
   find("auto-steer").disabled = !available;
 }
 
-function startRound() {
+function startRound(saved) {
   round = rounds[roundIndex];
+  puzzle = saved?.puzzle || {};
   selectedLane = null;
-  laneAttempts = [];
+  laneAttempts = saved?.laneAttempts || [];
   usedGuide = false;
   sentReport = false;
   moving = false;
-  answer.value = "";
+  answer.value = saved?.draft || "";
   retryFeedback.hidden = true;
   answerFeedback.hidden = true;
   radio.open = false;
   find("why-help").open = false;
-  find("lane-question").textContent = `Lorong manakah yang mempunyai ${wordsInMalay[round.target]} tayar ganti?`;
+  find("lane-question").textContent = round.clue;
+  find("why-question").textContent = round.prompt;
+  find("pit-hint").textContent = round.hint;
 
   bays.forEach((bay, index) => {
-    const count = round.spares[index];
-    const tyres = Array.from({ length: count }, () => {
-      const tyre = document.createElement("span");
-      tyre.className = "tyre";
-      return tyre;
-    });
-    bay.querySelector(".rack").replaceChildren(...tyres);
-    bay.querySelector(".count").textContent = count === 1 ? "1 spare" : `${count} spares`;
-    bay.setAttribute("aria-label", `Choose lane ${index + 1}, ${spareTyres(count)}`);
+    const rack = bay.querySelector(".rack");
+    rack.replaceChildren();
+    for (let n = 0; n < (round.tyres?.[index] || 1); n++) {
+      const icon = document.createElement("span");
+      icon.className = round.tyres ? "tyre" : "tool";
+      icon.textContent = round.icons?.[index] || "";
+      if (round.lanes[index] === "kain") {
+        icon.innerHTML = `<svg width="51" height="42" viewBox="0 0 64 50">
+          <path fill="#678dc1" d="M7 18L49 8l11 28-42 11-13-8Z"/>
+          <path fill="#acd6ff" d="M6 12L45 2l14 26-41 12L5 35Z"/>
+          <path fill="#5485aa" d="M6 12l13 21-1 7L5 35z"/>
+          <path stroke="#fff" stroke-width="2" fill="none" d="M11 12l12 20 33-9M18 39l41-11"/>
+        </svg>`;
+      }
+      rack.append(icon);
+    }
+    const label = bay.querySelector(".count");
+    label.lang = "ms";
+    label.translate = false;
+    label.textContent = round.lanes[index];
+    bay.setAttribute("aria-label", `Choose lane ${index + 1}, ${round.lanes[index]}`);
     delete bay.dataset.outcome;
   });
   laneChoices.inert = false;
@@ -112,6 +172,26 @@ function startRound() {
   track.dataset.state = "start";
   showPhase("steer", find("lane-question"));
   report("Ready to steer", "");
+  if (saved && saved.phase !== "steer" && saved.selectedLane === round.target) {
+    selectedLane = saved.selectedLane;
+    usedGuide = saved.usedGuide;
+    setSteeringAvailability(false, true);
+    laneChoices.inert = true;
+    laneChoices.setAttribute("aria-hidden", "true");
+    bays[selectedLane].dataset.outcome = "correct";
+    track.dataset.state = "pit";
+    positionCar(laneCenters[selectedLane], "54%");
+    report("Stopped in lane " + (selectedLane + 1));
+    find("report-title").textContent = "Lane " + (selectedLane + 1) + " reached";
+    if (saved.phase === "build") buildSentence();
+    else if (saved.phase === "why") showPhase("why", find("report-title"));
+    else if (saved.phase === "review") showReview(saved.sentReport ? answer.value.trim() : "", true);
+    else if (saved.phase === "complete") {
+      sentReport = saved.sentReport;
+      finishStop();
+    }
+  }
+  savePit();
 }
 
 function afterDrive(callback, milliseconds) {
@@ -125,7 +205,7 @@ function steer(index, assisted = false) {
   moving = true;
   setSteeringAvailability(false);
   bays.forEach((bay) => delete bay.dataset.outcome);
-  const correct = round.spares[index] === round.target;
+  const correct = index === round.target;
   const lane = index + 1;
   if (!assisted) laneAttempts.push(lane);
   bays[index].dataset.outcome = correct ? "correct" : "wrong";
@@ -141,7 +221,7 @@ function steer(index, assisted = false) {
       track.dataset.state = "pit";
       setSteeringAvailability(false, true);
       find("report-title").textContent = assisted ? `Crew guided you into lane ${lane}` : `Lane ${lane} was the match`;
-      showPhase("why", find("report-title"));
+      buildSentence();
       laneChoices.inert = true;
       laneChoices.setAttribute("aria-hidden", "true");
       report(`Stopped in lane ${lane}`, "");
@@ -149,6 +229,7 @@ function steer(index, assisted = false) {
     return;
   }
 
+  savePit();
   track.dataset.state = "wrong";
   const message = `Lane ${lane} didn’t match. Read the clue and try another lane.`;
   retryFeedback.textContent = message;
@@ -163,31 +244,39 @@ function steer(index, assisted = false) {
   }, 380);
 }
 
-function showReview(response) {
-  if (phase !== "why") return;
+function showReview(response, restoring = false) {
+  if (!restoring && phase !== "why") return;
   sentReport = Boolean(response);
   find("review-title").textContent = sentReport ? "Report received" : "Here’s a crew example";
   find("answer-review").hidden = !response;
   find("submitted-answer").textContent = response;
-  find("example-answer").textContent = `Saya memilih lorong itu kerana ada ${wordsInMalay[round.target]} tayar ganti di situ.`;
+  find("example-answer").textContent = round.model;
   find("review-guidance").textContent = sentReport
     ? "Compare your report with the crew’s example. Then send car 12 back out."
     : "Read how the crew describes what was in the lane. Then send car 12 back out.";
-  window.homework?.recordGame("pit-lane", [
-    { question: find("lane-question").textContent, first: laneAttempts[0], answer: selectedLane + 1,
+  if (!restoring) window.homework?.recordGame("pit-lane", [
+    { question: round.clue, choices: round.lanes, first: laneAttempts[0], answer: selectedLane + 1,
       correct: selectedLane + 1, attempts: laneAttempts.length, support: usedGuide ? "guided" : "independent" },
+    { question: "Susun frasa.", first: puzzle.firstBuild, answer: puzzle.checkedBuild, correct: round.tiles.join(" "),
+      score: puzzle.score, points: 1, attempts: puzzle.attempts, skill: "order" },
     { question: find("why-question").textContent, answer: response, example: find("example-answer").textContent,
       support: response ? "written" : "example only" }
   ]);
   showPhase("review", find("review-title"));
   report("Ready to rejoin the race");
+  savePit();
 }
 
 bays.forEach((bay, index) => bay.addEventListener("click", () => steer(index)));
 find("start-pit-stop").addEventListener("click", () => {
   if (phase === "mission") startRound();
 });
-find("auto-steer").addEventListener("click", () => steer(round.spares.indexOf(round.target), true));
+find("auto-steer").addEventListener("click", () => steer(round.target, true));
+find("to-report").addEventListener("click", () => {
+  if (phase !== "build" || puzzle.checkedBuild !== round.tiles.join(" ")) return;
+  showPhase("why", find("report-title"));
+  savePit();
+});
 
 find("answer-form").addEventListener("submit", (event) => {
   event.preventDefault();
@@ -200,7 +289,7 @@ find("answer-form").addEventListener("submit", (event) => {
   raceStatus.textContent = answerFeedback.textContent;
   answer.focus();
 });
-answer.addEventListener("input", () => { answerFeedback.hidden = true; });
+answer.addEventListener("input", () => { answerFeedback.hidden = true; savePit(); });
 find("show-example").addEventListener("click", () => showReview(""));
 
 find("finish-race").addEventListener("click", () => {
@@ -213,21 +302,30 @@ find("finish-race").addEventListener("click", () => {
   track.scrollIntoView({ block: "nearest", behavior: "instant" });
   positionCar(laneCenters[selectedLane], "16%");
 
-  afterDrive(() => {
-    track.dataset.state = "complete";
-    report("Car 12 back on track", "");
-    const laneResult = usedGuide
-      ? `The crew guided you into lane ${selectedLane + 1}.`
-      : `You followed the Malay clue into lane ${selectedLane + 1}.`;
-    const reportResult = sentReport ? "You sent your own report." : "You read the crew’s example report.";
-    find("finish-summary").textContent = `${laneResult} ${reportResult}`;
-    showPhase("complete", find("finish-title"));
-    find("finish-race").removeAttribute("aria-disabled");
-  }, 660);
+  afterDrive(finishStop, 660);
 });
+
+function finishStop() {
+  track.dataset.state = "complete";
+  positionCar(laneCenters[selectedLane], "16%");
+  report("Car 12 back on track", "");
+  if (!stops.includes(roundIndex)) stops.push(roundIndex);
+  const final = stops.length === rounds.length;
+  find("finish-title").textContent = final ? "🏆 All four stops cleared!" : "Pit stop " + (roundIndex + 1) + " clear!";
+  find("finish-summary").textContent = [
+    usedGuide ? "Crew assist" : "Lane found",
+    puzzle.attempts === 1 ? "First-try build" : "Sentence built",
+    sentReport ? "Report saved" : "Example viewed"
+  ].join(" · ");
+  find("replay-race").textContent = final ? "Race again ↻" : "Next pit stop →";
+  showPhase("complete", find("finish-title"));
+  find("finish-race").removeAttribute("aria-disabled");
+  savePit();
+}
 find("replay-race").addEventListener("click", () => {
   if (phase !== "complete") return;
   roundIndex = (roundIndex + 1) % rounds.length;
+  if (!roundIndex) stops = [];
   startRound();
 });
 
@@ -325,3 +423,12 @@ function paintCar() {
 }
 
 paintCar();
+let resumePit;
+try {
+  resumePit = JSON.parse(localStorage.getItem(pitKey));
+} catch { /* The game can run without storage. */ }
+if (rounds[resumePit?.roundIndex]) {
+  roundIndex = resumePit.roundIndex;
+  stops = resumePit.stops;
+  startRound(resumePit);
+}

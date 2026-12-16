@@ -1,516 +1,158 @@
 "use strict";
 
-window.WEEK_ONE = [
-  {
-    title: "BM basics · Pick the answer",
-    goal: "Spot names, actions and describing words. Tap an answer for each question.",
-    stages: [
-      {
-        title: "Test",
-        minutes: 10,
-        coach: "Let him choose first. Note any help with the person, description and reason questions.",
-        passage: "Aina menolak kereta merah. Rodanya kotor. Aina mengambil kain untuk mengelap roda.",
-        items: [
-          {
-            skill: "grammar",
-            prompt: "Yang manakah kata nama am?",
-            choices: ["merah", "kereta", "menolak"],
-            correct: 1,
-            points: 1
-          },
-          {
-            skill: "grammar",
-            prompt: "Yang manakah kata kerja?",
-            choices: ["menolak", "roda", "kotor"],
-            correct: 0,
-            points: 1
-          },
-          {
-            skill: "grammar",
-            prompt: "Yang manakah kata adjektif warna?",
-            choices: ["kain", "mengelap", "merah"],
-            correct: 2,
-            points: 1
-          },
-          {
-            skill: "reading",
-            prompt: "Siapakah yang menolak kereta?",
-            choices: ["Ravi", "Aina", "Hana"],
-            correct: 1,
-            points: 1,
-            checkpoint: 0
-          },
-          {
-            skill: "comprehension",
-            prompt: "Apakah keadaan roda?",
-            choices: ["Kotor", "Bersih", "Pancit"],
-            correct: 0,
-            points: 1,
-            checkpoint: 1
-          },
-          {
-            skill: "comprehension",
-            prompt: "Mengapakah Aina mengambil kain?",
-            choices: ["Untuk menutup kereta.", "Untuk mengangkat roda.", "Untuk mengelap roda."],
-            correct: 2,
-            points: 1,
-            checkpoint: 2
-          }
-        ]
-      },
-      {
-        title: "Teach",
-        minutes: 5,
-        coach: "Point to a name, an action and a description. Tap any tricky words to save them for Week 2.",
-        passage: "Ravi mencuci kereta biru. Dia menggunakan span. ‘Ravi’ ialah kata nama khas. ‘Kereta’ ialah kata nama am. ‘Dia’ menggantikan nama Ravi. ‘Mencuci’ ialah kata kerja. ‘Biru’ ialah kata adjektif warna.",
-        words: ["Ravi", "kereta", "span", "dia", "mencuci", "menolak", "mengelap", "biru", "kotor", "bersih"],
-        items: []
-      },
-      {
-        title: "Practice",
-        minutes: 10,
-        coach: "Find a clue together. If a choice is wrong, try again.",
-        passage: "Mei mengelap cermin yang kotor dengan kain. Kini cermin itu bersih.",
-        items: [
-          {
-            skill: "grammar",
-            prompt: "Yang manakah kata nama khas?",
-            choices: ["cermin", "kain", "Mei"],
-            correct: 2,
-            points: 1
-          },
-          {
-            skill: "grammar",
-            prompt: "Mei mengambil kain. ___ mengelap cermin.",
-            choices: ["Dia", "Mereka", "Kami"],
-            correct: 0,
-            points: 1
-          },
-          {
-            skill: "vocabulary",
-            prompt: "Apakah maksud ‘mengelap’ dalam petikan?",
-            choices: ["Menutup cermin dengan kain.", "Membersihkan permukaan dengan kain.", "Mencuci kain dengan air."],
-            correct: 1,
-            points: 1
-          },
-          {
-            skill: "vocabulary",
-            prompt: "Apakah lawan kata bagi ‘kotor’?",
-            choices: ["basah", "tebal", "bersih"],
-            correct: 2,
-            points: 1
-          },
-          {
-            skill: "grammar",
-            prompt: "Pilih ayat yang betul.",
-            choices: ["Mei mengelap cermin.", "Mengelap Mei cermin.", "Mei cermin mengelap."],
-            correct: 0,
-            points: 1
-          }
-        ]
-      },
-      {
-        title: "Verify",
-        minutes: 10,
-        coach: "Let him try the new passage alone. Review the clues together after the last answer.",
-        passage: "Hana menyimpan skru kecil di dalam bekas supaya skru itu tidak hilang.",
-        items: [
-          {
-            skill: "grammar",
-            prompt: "Perkataan manakah yang menunjukkan perbuatan Hana?",
-            choices: ["kecil", "menyimpan", "bekas"],
-            correct: 1,
-            points: 1
-          },
-          {
-            skill: "grammar",
-            prompt: "Yang manakah kata nama am dalam petikan?",
-            choices: ["skru", "Hana", "kecil"],
-            correct: 0,
-            points: 1
-          },
-          {
-            skill: "grammar",
-            prompt: "Perkataan manakah yang menerangkan saiz skru?",
-            choices: ["bekas", "hilang", "kecil"],
-            correct: 2,
-            points: 1
-          },
-          {
-            skill: "comprehension",
-            prompt: "Mengapakah Hana menyimpan skru di dalam bekas?",
-            choices: ["Supaya skru itu bersih.", "Supaya skru itu tidak hilang.", "Supaya skru itu berkilat."],
-            correct: 1,
-            points: 1
-          }
-        ]
-      },
-      {
-        title: "Retest",
-        minutes: 5,
-        coach: "Try these without hints. Review the first attempts before moving on to writing in Session 2.",
-        passage: "Kumar membawa berus. Dia menyental tayar kerana tayar itu berlumpur.",
-        items: [
-          {
-            skill: "reading",
-            prompt: "Siapakah yang dimaksudkan dengan ‘Dia’?",
-            choices: ["Kumar", "Hana", "Mei"],
-            correct: 0,
-            points: 1
-          },
-          {
-            skill: "grammar",
-            prompt: "Pilih kata kerja yang sesuai. Kumar ___ tayar dengan berus.",
-            choices: ["berus", "bersih", "menyental"],
-            correct: 2,
-            points: 1
-          },
-          {
-            skill: "vocabulary",
-            prompt: "Tayar itu berlumpur. Bagaimanakah keadaan tayar itu?",
-            choices: ["Licin dan kering", "Kotor", "Bersih"],
-            correct: 1,
-            points: 1
-          },
-          {
-            skill: "comprehension",
-            prompt: "Mengapakah Kumar menyental tayar?",
-            choices: ["Tayar itu berlumpur.", "Tayar itu pancit.", "Tayar itu baharu."],
-            correct: 0,
-            points: 1
-          }
-        ]
-      }
-    ]
-  },
-  {
-    title: "Name and describe the cars",
-    goal: "Use common nouns, proper nouns, personal pronouns and adjectives.",
-    stages: [
-      {
-        title: "Test",
-        minutes: 10,
-        coach: "Start with the reason question to recall the last session. Give your child a first try at each answer before you discuss the words.",
-        passage: "Sofia membawa kain ke Garaj Mutiara kerana tempat duduk keretanya basah.",
-        items: [
-          {
-            skill: "comprehension",
-            prompt: "Mengapakah Sofia membawa kain?",
-            model: "Sofia membawa kain kerana tempat duduk keretanya basah.",
-            points: 1
-          },
-          {
-            skill: "grammar",
-            prompt: "Yang manakah kata nama khas bagi sebuah tempat?",
-            choices: ["kereta", "Garaj Mutiara", "Sofia"],
-            correct: 1,
-            points: 1
-          },
-          {
-            skill: "grammar",
-            prompt: "Perkataan manakah menerangkan keadaan tempat duduk dalam petikan?",
-            model: "basah",
-            points: 1
-          }
-        ]
-      },
-      {
-        title: "Teach",
-        minutes: 5,
-        coach: "Point out the common noun and proper noun in the example. Ask your child to point to the speaker and listener in the text. Run the race and have them write a description of one car using a visible clue.",
-        passage: "‘Pemandu’ ialah kata nama am. ‘Farah’ ialah kata nama khas dan bermula dengan huruf besar. Farah berkata kepada Ali, ‘Saya membawa peta. Awak boleh memegangnya.’ Kita boleh menggunakan ‘dia’ apabila bercakap tentang Farah. Dalam ayat ‘Cermin itu bersih’, perkataan ‘bersih’ ialah kata adjektif yang menerangkan keadaan cermin.",
-        graphic: "race",
-        words: ["pemandu", "peta", "litar", "bengkel", "debu", "bersih", "kotor", "laju", "perlahan", "licin"],
-        items: []
-      },
-      {
-        title: "Practice",
-        minutes: 10,
-        coach: "Replay the five-second race and read the clues together. Compare the distances. Ask your child to point to a clue before choosing a description, then try the two language questions.",
-        graphic: "race",
-        items: [
-          {
-            skill: "grammar",
-            prompt: "Pilih kata adjektif yang paling sesuai untuk gerakan Kereta B berbanding Kereta A.",
-            choices: ["kotor", "perlahan", "laju"],
-            correct: 2,
-            points: 1
-          },
-          {
-            skill: "grammar",
-            prompt: "Dalam ayat ‘Hafiz membawa kereta ke Litar Delima’, salin satu kata nama am dan kata nama khas bagi tempat.",
-            model: "Kata nama am: kereta. Kata nama khas: Litar Delima.",
-            rubric: "Award one point for ‘kereta’ and one for ‘Litar Delima’ with capitals.",
-            points: 2
-          },
-          {
-            skill: "grammar",
-            prompt: "Hafiz berkata kepada Ravi, ‘___ membawa kereta merah.’ Hafiz sedang bercakap tentang dirinya. Isi tempat kosong.",
-            model: "Saya membawa kereta merah.",
-            points: 1
-          }
-        ]
-      },
-      {
-        title: "Verify",
-        minutes: 10,
-        coach: "Let your child answer independently. Afterward, have them circle each pronoun and write who it refers to.",
-        passage: "Lina dan Adam berada di Bengkel Kenari. Lina menunjukkan tayar baharu kepada Adam. Tiada debu pada tayar itu.",
-        items: [
-          {
-            skill: "grammar",
-            prompt: "Nyatakan kata nama khas bagi tempat dan satu kata nama am bagi benda dalam petikan.",
-            model: "Kata nama khas: Bengkel Kenari. Kata nama am: tayar.",
-            rubric: "Award one point for the place name and one for ‘tayar’ or ‘debu’.",
-            points: 2
-          },
-          {
-            skill: "writing",
-            prompt: "Gantikan ‘Lina’ dalam ayat kedua dengan kata ganti nama diri yang sesuai. Kemudian tulis satu ayat yang menerangkan keadaan tayar berdasarkan petikan.",
-            model: "Dia menunjukkan tayar baharu kepada Adam. Tayar itu bersih.",
-            rubric: "Award one point for a correct substitution and one point for a sentence with an adjective supported by the passage.",
-            points: 2
-          }
-        ]
-      },
-      {
-        title: "Retest",
-        minutes: 5,
-        coach: "Keep the earlier examples closed. Let your child read back the answer and check their capitals and full stops.",
-        items: [
-          {
-            skill: "writing",
-            prompt: "Cipta nama untuk sebuah kedai basikal. Tulis dua ayat tentang seorang pemandu di kedai itu. Gunakan nama kedai, satu kata adjektif dan satu kata ganti nama diri.",
-            model: "Pemandu itu melihat basikal merah di Kedai Basikal Ria. Dia mahu membeli basikal itu.",
-            rubric: "Award one point each for a capitalised shop name, a fitting adjective and a pronoun with a clear referent.",
-            points: 3
-          }
-        ]
-      }
-    ]
-  },
-  {
-    title: "Build sentences with verbs",
-    goal: "Recognise root verbs and prefixes, and put words in order to make clear sentences.",
-    stages: [
-      {
-        title: "Test",
-        minutes: 10,
-        coach: "Give your child a first try. The first question recalls pronouns, and the next two show how they currently read verbs and order words.",
-        items: [
-          {
-            skill: "grammar",
-            prompt: "Gantikan ‘Rani’ dengan kata ganti nama diri yang sesuai. ‘Rani membasuh cawan.’",
-            model: "Dia membasuh cawan.",
-            points: 1
-          },
-          {
-            skill: "grammar",
-            prompt: "Apakah kata dasar bagi ‘membasuh’?",
-            model: "basuh",
-            points: 1
-          },
-          {
-            skill: "order",
-            prompt: "Susun semua bahagian ini menjadi satu ayat. ‘basikal itu / Farid / membaiki’",
-            model: "Farid membaiki basikal itu.",
-            points: 1
-          }
-        ]
-      },
-      {
-        title: "Teach",
-        minutes: 5,
-        coach: "Point to the actor, action and object in the first sentence. Compare where the object appears in the second. Circle the root and underline the prefix in each form.",
-        passage: "Kata dasar ‘susun’ menjadi ‘menyusun’ atau ‘disusun’. Dalam ayat aktif ‘Farah menyusun kotak’, Farah ialah pelaku. Ayat pasif ‘Kotak disusun oleh Farah’ bermula dengan benda yang menerima tindakan. Imbuhan ‘di-’ ditulis rapat pada kata kerja, seperti ‘disusun’.",
-        words: ["susun", "menyusun", "disusun", "lap", "mengelap", "dilap", "tolak", "menolak", "ditolak"],
-        items: []
-      },
-      {
-        title: "Practice",
-        minutes: 10,
-        coach: "Ask your child to point to who is doing the action in each sentence. Have them check the sentence they built, then change which part comes first.",
-        items: [
-          {
-            skill: "grammar",
-            prompt: "Pilih kata kerja yang sesuai. ‘Iman ___ meja dengan kain.’",
-            choices: ["dilap", "mengelap", "lapkan"],
-            correct: 1,
-            points: 1
-          },
-          {
-            skill: "order",
-            prompt: "Susun semua bahagian ini menjadi satu ayat. ‘oleh Jalil / ditolak / Troli itu’",
-            model: "Troli itu ditolak oleh Jalil.",
-            points: 1
-          },
-          {
-            skill: "writing",
-            prompt: "Tulis semula ‘Buku itu disusun oleh Hana’ supaya bermula dengan nama pelaku.",
-            model: "Hana menyusun buku itu.",
-            points: 1
-          }
-        ]
-      },
-      {
-        title: "Verify",
-        minutes: 10,
-        coach: "Let your child work alone, then check together that the passive answer keeps the original actor and object.",
-        items: [
-          {
-            skill: "order",
-            prompt: "Susun semua bahagian ini menjadi satu ayat. ‘papan tanda / di pintu garaj / Kamil / memasang’",
-            model: "Kamil memasang papan tanda di pintu garaj.",
-            points: 1
-          },
-          {
-            skill: "grammar",
-            prompt: "Baca ayat ‘Yasmin mengangkat bakul’. Tulis kata dasar bagi kata kerjanya. Kemudian tulis semula ayat itu dalam bentuk pasif.",
-            model: "Kata dasar: angkat. Bakul diangkat oleh Yasmin.",
-            rubric: "Award one point for the root and one for a grammatical passive sentence that preserves the meaning.",
-            points: 2
-          }
-        ]
-      },
-      {
-        title: "Retest",
-        minutes: 5,
-        coach: "Give your child a new situation to write about. After they finish, ask them to find the verb in each sentence.",
-        items: [
-          {
-            skill: "writing",
-            prompt: "Bayangkan Suri sedang membersihkan garaj. Pilih satu benda yang dibersihkannya. Tulis satu ayat aktif dan satu ayat pasif tentang perbuatan yang sama.",
-            model: "Suri mengelap rak. Rak dilap oleh Suri.",
-            rubric: "Award one point per grammatical sentence if both describe the same action with the same actor and object.",
-            points: 2
-          }
-        ]
-      }
-    ]
-  },
-  {
-    title: "Try the 20-mark mini-assessment",
-    goal: "Check vocabulary, grammar, comprehension, sentence order and short writing.",
-    stages: [
-      {
-        title: "Test",
-        minutes: 20,
-        coach: "Give about 14 minutes for the first seven questions and six for writing. Save feedback until the paper is done. Use the item rubrics to mark written answers, accepting equivalent wording.",
-        passage: "Pada petang Sabtu, Nisa dan Arif membantu di Bengkel Sentosa. Nisa mengelap bangku yang berdebu. Arif menyusun kotak di rak supaya laluan ke pintu tidak terhalang. Sebelum pulang, mereka membaiki sebuah kereta mainan untuk adik Arif.",
-        items: [
-          {
-            skill: "vocabulary",
-            prompt: "Apakah maksud ‘rak’ dalam petikan?",
-            choices: ["Bekas untuk membawa barang.", "Tempat bertingkat untuk menyusun barang.", "Alat untuk membaiki barang."],
-            correct: 1,
-            points: 2
-          },
-          {
-            skill: "vocabulary",
-            prompt: "Apakah maksud ‘membaiki’ dalam petikan?",
-            choices: ["Menghias sesuatu supaya kelihatan cantik.", "Mengalihkan sesuatu ke tempat lain.", "Memulihkan sesuatu yang rosak."],
-            correct: 2,
-            points: 2
-          },
-          {
-            skill: "grammar",
-            prompt: "Salin kata nama khas bagi tempat dan satu kata nama am bagi benda daripada petikan.",
-            model: "Kata nama khas: Bengkel Sentosa. Kata nama am: bangku.",
-            rubric: "Award one point for ‘Bengkel Sentosa’ with capitals and one point for a common noun for an object in the passage, such as ‘bangku’, ‘kotak’, ‘rak’, ‘pintu’ or ‘kereta mainan’.",
-            points: 2
-          },
-          {
-            skill: "grammar",
-            prompt: "Tulis kata dasar bagi ‘menyusun’. Kemudian tulis bentuk pasif kata kerja itu.",
-            model: "Kata dasar: susun. Bentuk pasif: disusun.",
-            rubric: "Award one point for each correct form.",
-            points: 2
-          },
-          {
-            skill: "comprehension",
-            prompt: "Siapakah yang mengelap bangku dan apakah keadaan bangku sebelum dilap?",
-            model: "Nisa mengelap bangku itu. Bangku itu berdebu sebelum dilap.",
-            rubric: "Award one point for Nisa and one point for the dusty condition.",
-            points: 2
-          },
-          {
-            skill: "comprehension",
-            prompt: "Mengapakah Arif menyusun kotak di rak?",
-            model: "Arif menyusun kotak di rak supaya laluan ke pintu tidak terhalang.",
-            rubric: "Award one point for the idea of keeping access clear and one for identifying the route to the door.",
-            points: 2
-          },
-          {
-            skill: "order",
-            prompt: "Susun semua bahagian ini menjadi satu ayat. ‘di dalam laci / pemutar skru / Hani / menyimpan’",
-            model: "Hani menyimpan pemutar skru di dalam laci.",
-            rubric: "Award one point for using all four parts, one for ordering them to form a grammatical sentence and one for sentence-initial capitalisation and a full stop.",
-            points: 3
-          },
-          {
-            skill: "writing",
-            prompt: "Bayangkan kamu menguji kereta mainan yang sudah dibaiki. Tulis tiga ayat tentang tempat ujian, satu tindakan semasa ujian dan hasil ujian.",
-            model: "Saya menguji kereta mainan di atas meja. Saya menekan butang pada alat kawalan. Kereta mainan itu bergerak hingga ke tepi meja.",
-            rubric: "Award one point each for the test location, a plausible action during the test and a result. Award one point for three complete grammatical sentences and one for correct capitals and end punctuation throughout.",
-            points: 5
-          }
-        ]
-      },
-      {
-        title: "Teach",
-        minutes: 5,
-        coach: "Read the example together. Ask your child to underline the reason, then circle the person and object in the sentence. Point to the original and passive verbs and have them underline the shared root.",
-        passage: "Nadia menutup tingkap kerana hujan turun. ‘Nadia’ ialah pelaku. ‘Tingkap’ ialah benda yang ditutup. Bahagian selepas ‘kerana’ menerangkan sebabnya. Ayat pasif ‘Tingkap ditutup oleh Nadia’ bermula dengan benda yang ditutup. Kata dasar bagi ‘menutup’ dan ‘ditutup’ ialah ‘tutup’.",
-        items: []
-      },
-      {
-        title: "Practice",
-        minutes: 5,
-        coach: "Work through this new sentence together. Ask your child to write the active sentence, then put the object first in the passive version.",
-        items: [
-          {
-            skill: "order",
-            prompt: "Susun semua bahagian ini menjadi satu ayat aktif. Kemudian tulis ayat pasif yang membawa maksud yang sama. ‘lampu / menyalakan / Mariam’",
-            model: "Mariam menyalakan lampu. Lampu dinyalakan oleh Mariam.",
-            rubric: "Award one point for each grammatical sentence with the original actor, action and object.",
-            points: 2
-          }
-        ]
-      },
-      {
-        title: "Verify",
-        minutes: 5,
-        coach: "Let your child answer independently. Check whether the reason is tied to the text and the new sentence still refers to the right person.",
-        passage: "Zaki mengalihkan bakul kerana laluan ke stor terlalu sempit.",
-        items: [
-          {
-            skill: "comprehension",
-            prompt: "Mengapakah Zaki mengalihkan bakul?",
-            model: "Zaki mengalihkan bakul kerana laluan ke stor terlalu sempit.",
-            points: 1
-          },
-          {
-            skill: "grammar",
-            prompt: "Tulis semula ayat dalam petikan dengan menggantikan nama Zaki dengan kata ganti nama diri yang sesuai.",
-            model: "Dia mengalihkan bakul kerana laluan ke stor terlalu sempit.",
-            points: 1
-          }
-        ]
-      },
-      {
-        title: "Retest",
-        minutes: 5,
-        coach: "Let your child write without the earlier examples. Look for a clear action, two places and a reason or purpose. Keep the sentence as a starting point for Week 2’s route work.",
-        items: [
-          {
-            skill: "writing",
-            prompt: "Bayangkan kamu menghantar bungkusan. Tulis satu ayat yang menyatakan tindakan kamu, tempat kamu bermula, destinasi dan sebab atau tujuan penghantaran. Gunakan ‘kerana’ atau ‘supaya’.",
-            model: "Saya membawa bungkusan dari stor ke pejabat sekolah supaya kerani dapat menyerahkannya kepada guru kelas.",
-            rubric: "Award one point each for a clear action, a starting place, a destination and a plausible reason or purpose linked with ‘kerana’ or ‘supaya’.",
-            points: 4
-          }
-        ]
-      }
-    ]
+(() => {
+  const verbs = [
+    ["ambil", "mengambil", "Aina mengambil kain dari atas meja."],
+    ["bawa", "membawa", "Amir membawa baldi ke garaj."],
+    ["cuci", "mencuci", "Ayah mencuci kereta dengan span."],
+    ["lap", "mengelap", "Siti mengelap cermin dengan kain kering."],
+    ["bantu", "membantu", "Saya membantu ibu di dapur."],
+    ["guna", "menggunakan", "Kami menggunakan berus untuk menyental lantai."],
+    ["jaga", "menjaga", "Mereka menjaga kebersihan kelas."],
+    ["buang", "membuang", "Dia membuang sampah ke dalam tong sampah."],
+    ["lihat", "melihat", "Saya melihat sehelai kain di atas meja."],
+    ["pilih", "memilih", "Lina memilih berus yang kecil."],
+    ["buat", "membuat", "Kami membuat jadual bertugas."],
+    ["simpan", "menyimpan", "Ali menyimpan skru di dalam bekas."],
+    ["punya", "mempunyai", "Saya mempunyai dua buah basikal."],
+    ["jadi", "menjadi", "Kelas kami menjadi bersih."],
+    ["dapat", "mendapat", "Kami mendapat hadiah."],
+    ["beri", "memberikan", "Ibu memberikan tuala kepada saya."],
+    ["hasil", "menghasilkan", "Mereka menghasilkan poster keselamatan."],
+    ["pulang", "pulang", "Kami pulang ke rumah."],
+    ["main", "bermain", "Adik bermain di taman."],
+    ["baca", "membaca", "Saya membaca arahan itu."],
+    ["ikut", "mengikut", "Amin mengikut ayah ke bengkel."],
+    ["laku", "melakukan", "Kami melakukan senaman ringan."],
+    ["cari", "mencari", "Dia mencari kunci kereta."],
+    ["terima", "menerima", "Kamu menerima surat daripada siapa?"],
+    ["ajar", "belajar", "Kita belajar bersama-sama."],
+    ["minta", "meminta", "Dia meminta bantuan guru."],
+    ["beli", "membeli", "Ayah membeli tayar baharu."],
+    ["sedia", "menyediakan", "Ibu menyediakan sarapan."]
+  ];
+  window.VERBS = verbs;
+  const pick = (prompt, choices, correct, skill = "vocabulary", checkpoint) =>
+    ({ prompt, choices, correct, points: 1, skill, checkpoint });
+  const build = (...tiles) => ({ prompt: "Susun frasa menjadi ayat yang betul.", tiles, points: 1, skill: "order" });
+  const write = (prompt, model, rubric, sentences = 1, points = 2) =>
+    ({ prompt, model, rubric, sentences, points, skill: "writing" });
+  const stage = (title, minutes, items, extra) => ({ title, minutes, items, ...extra });
+  function teach(start, words) {
+    const group = verbs.slice(start, start + 4);
+    return stage("Teach", 8, group.map(([root, verb, example], i) => {
+      const choices = [group[(i + 1) % 4][1], group[(i + 2) % 4][1]];
+      const correct = (start + 2 * i + 1) % 3;
+      choices.splice(correct, 0, verb);
+      return { ...pick(example.replace(verb, "____"), choices, correct), root, verb, example };
+    }), { deck: true, words: [...group.map(v => v[1]), ...words],
+      coach: "Match the root to its action. Open the garage for examples. Tap tricky words to save them." });
   }
-];
+  window.WEEK_ONE = [
+    {
+      title: "Rainy day car wash", goal: "Pick the right action to clean the car.",
+      stages: [
+        stage("Test", 5, [
+          pick("Aina ____ kain dari atas meja.", ["menutup", "mengambil", "menolak"], 1),
+          pick("Apakah lawan kata bagi kotor?", ["bersih", "basah", "tebal"], 0)
+        ]),
+        teach(0, ["hujan", "kain", "span", "cermin", "berlumpur"]),
+        stage("Practice", 10, [
+          pick("Siapakah yang membawa baldi?", ["Ayah", "Aina", "Amir"], 2, "reading", 0),
+          pick("Amir mencuci kereta dengan apa?", ["kain", "span", "berus"], 1, "comprehension"),
+          pick("Manakah kata kerja dalam ayat terakhir?", ["mengelap", "cermin", "kain"], 0, "grammar")
+        ], { passage: "Kereta ayah kotor selepas hujan. Amir membawa baldi ke garaj. Dia mencuci kereta dengan span. Kemudian, dia mengelap cermin dengan kain." }),
+        stage("Verify", 10, [
+          pick("Bagaimanakah keadaan tayar sebelum dicuci?", ["kering", "bersih", "berlumpur"], 2, "reading", 1),
+          pick("Mengapakah Siti mencuci tayar itu?", ["Kerana tayar itu kotor.", "Kerana berus itu kecil.", "Kerana tayar itu baharu."], 0, "comprehension", 2),
+          pick("Apakah perbuatan Siti dalam ayat pertama?", ["mencuci", "membawa", "mengelap"], 1, "grammar")
+        ], { passage: "Siti membawa berus ke luar rumah. Dia mencuci tayar kerana tayar itu berlumpur." }),
+        stage("Retest", 7, [
+          pick("Meja itu basah. Mei ____ permukaan meja dengan kain kering.", ["membawa", "membuka", "mengelap"], 2),
+          pick("Sebelum makan, Ravi ____ tangan dengan sabun dan air.", ["mencuci", "mengambil", "membawa"], 0)
+        ])
+      ]
+    },
+    {
+      title: "Bina ayat · Teamwork", goal: "Build a sentence. Then write your own.",
+      stages: [
+        stage("Test", 5, [
+          pick("Lina ____ buku ke sekolah di dalam begnya.", ["mencuci", "mengelap", "membawa"], 2),
+          pick("Ali ____ sebatang pensel dari dalam kotak.", ["mengambil", "mencuci", "menutup"], 0)
+        ]),
+        teach(4, ["untuk", "dengan", "dia", "mereka"]),
+        stage("Practice", 10, [
+          build("Saya", "membantu", "rakan saya."),
+          write("Bina satu ayat dengan perkataan “menggunakan” dan “berus”.",
+            "Saya menggunakan berus untuk mencuci kasut.", "One mark for using both words correctly and one for a complete sentence.")
+        ], { passage: "Siapa + kata kerja + apa\nAli mencuci kasut.\n\nDengan apa? Dengan berus.\nUntuk apa? Untuk mencuci kasut." }),
+        stage("Verify", 10, [
+          write("Lina menjaga kebersihan kelas. Gantikan nama Lina dengan kata ganti nama yang sesuai. Tulis semula ayat itu.",
+            "Dia menjaga kebersihan kelas.", "One mark for Dia and one for keeping the meaning."),
+          write("Lina dan Adam membuang sampah ke dalam tong sampah. Gantikan nama mereka dengan satu kata ganti nama. Tulis semula ayat itu.",
+            "Mereka membuang sampah ke dalam tong sampah.", "One mark for Mereka and one for the full action.")
+        ]),
+        stage("Retest", 7, [
+          write("Selepas makan, apakah yang kamu lakukan di rumah? Bina satu ayat dengan “membantu” atau “mencuci”.",
+            "Selepas makan, saya membantu ayah mencuci pinggan.", "One mark for an appropriate action and one for a clear sentence.")
+        ])
+      ]
+    },
+    {
+      title: "Bina ayat · Link ideas", goal: "Add a reason, a purpose and a next step.",
+      stages: [
+        stage("Test", 5, [
+          pick("Kita perlu ____ kebersihan sekolah.", ["membawa", "menjaga", "membuang"], 1),
+          pick("Amin menggunakan span ____ mencuci kereta.", ["untuk", "kerana", "dengan"], 0, "grammar")
+        ]),
+        teach(8, ["kerana", "supaya", "kemudian", "skru", "bekas"]),
+        stage("Practice", 10, [
+          build("Saya memilih", "lorong itu", "kerana", "ada dua tayar ganti", "di situ."),
+          build("Saya mencuci", "kasut", "kerana", "kasut itu berlumpur."),
+          write("Ali menyimpan skru di dalam bekas. Skru itu tidak hilang. Gabungkan ayat dengan “supaya”.",
+            "Ali menyimpan skru di dalam bekas supaya skru itu tidak hilang.", "One mark for the action and one for linking its purpose with supaya.")
+        ], { passage: "Sebab → kerana\nTujuan → supaya\nUrutan → kemudian\n\nSaya mengambil kain kerana meja basah. Kemudian, saya mengelap meja supaya meja itu kering." }),
+        stage("Verify", 10, [
+          write("Meja kelas kamu kotor. Tulis tiga ayat. Apakah yang kamu lihat? Apakah alat yang kamu pilih? Apakah yang kamu lakukan dan mengapa?",
+            "Saya melihat sebuah meja yang kotor. Saya memilih sehelai kain. Kemudian, saya mengelap meja itu supaya meja itu bersih.",
+            "One mark each for the observation, tool choice and action with a reason.", 3, 3)
+        ]),
+        stage("Retest", 7, [
+          write("Mengapakah kamu menyimpan buku di dalam beg? Gunakan “supaya” dalam jawapan kamu.",
+            "Saya menyimpan buku di dalam beg supaya buku itu tidak hilang.", "One mark for storing the book and one for a sensible purpose.")
+        ])
+      ]
+    },
+    {
+      title: "Karangan · Park clean-up", goal: "Plan four ideas. Write one short story.",
+      stages: [
+        stage("Test", 5, [
+          pick("Kami ____ sampah ke dalam tong sampah.", ["menjaga", "membuat", "membuang"], 2),
+          pick("Kami membersihkan taman ____ kanak-kanak dapat bermain dengan selamat.", ["kerana", "supaya", "kemudian"], 1, "grammar")
+        ]),
+        stage("Teach", 7, [
+          pick("Ayat manakah yang menyatakan masa, tempat dan orang yang terlibat?", ["Pada hari Ahad, kami berkumpul di taman.", "Taman itu bersih.", "Saya mengambil penyapu."], 0, "comprehension"),
+          { ...build("Saya mengambil penyapu.", "Kemudian, saya menyapu daun kering.", "Akhirnya, laluan itu bersih."),
+            prompt: "Susun tiga ayat ini mengikut urutan peristiwa." },
+          pick("Pilih penutup yang sesuai selepas aktiviti gotong-royong.", ["Saya baru tiba di taman.", "Saya akan memilih berus.", "Kami gembira kerana taman sudah bersih."], 2, "comprehension")
+        ], { deck: true, words: verbs.slice(0, 12).map(v => v[1]), passage: "1  Siapa, bila dan di mana?\n2  Aktiviti pertama\n3  Aktiviti kedua dan tujuannya\n4  Hasil dan perasaan" }),
+        stage("Practice", 8, [
+          ["Siapa, bila dan di mana?", "Saya dan keluarga · pagi Ahad · di taman"],
+          ["Apakah aktiviti pertama kamu?", "mengambil beg sampah"],
+          ["Apakah aktiviti kedua dan tujuannya?", "mengutip sampah supaya taman bersih"],
+          ["Apakah hasilnya? Bagaimanakah perasaan kamu?", "taman bersih · gembira"]
+        ].map(([prompt, model]) => ({ prompt, model, note: true, skill: "writing", points: 0 })),
+        { passage: "Gotong-royong di taman\n\nCatat idea ringkas untuk karangan kamu.", coach: "Short notes are enough. His plan will appear alongside the writing task." }),
+        stage("Verify", 15, [
+          { ...write("Tulis karangan bertajuk “Gotong-royong di Taman” dalam lima hingga enam ayat. Gunakan sekurang-kurangnya tiga kata kerja yang dipelajari dan “kerana” atau “supaya”.",
+            "Pada pagi Ahad, saya dan keluarga menyertai aktiviti gotong-royong di taman. Saya membawa beg sampah. Saya membantu ayah mengutip botol kosong. Kemudian, kami membuang sampah ke dalam tong sampah supaya taman itu bersih. Kami berasa gembira kerana taman itu cantik semula.",
+            "One mark each for an opening with who, when and where, two clear actions, a reason or purpose, and an ending with a result or feeling.", 5, 4), essay: true }
+        ], { plan: true }),
+        stage("Retest", 5, [
+          write("Di kantin sekolah, apakah yang kamu lakukan untuk menjaga kebersihan? Tulis satu ayat dengan “kerana” atau “supaya”.",
+            "Saya mengelap meja supaya rakan saya dapat makan dengan selesa.", "One mark for a canteen action and one for linking a reason or purpose.")
+        ])
+      ]
+    }
+  ];
+})();

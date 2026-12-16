@@ -14,12 +14,12 @@
   const trackers = Object.keys(skills).filter((skill) => skill !== "order");
   const supportLevels = ["Independent", "Assisted", "Together"];
   const guidance = {
-    reading: ["2-2", "Read one delivery note aloud. Underline the people and places."],
+    reading: ["2-2", "Read one delivery note. Underline the people and places."],
     vocabulary: ["2-3", "Match the three classifiers to real objects, then recall them without the card."],
     grammar: ["2-1", "Act out who is included before choosing kami or kita."],
     comprehension: ["2-2", "Point to the exact words that name the sender and recipient."],
-    order: ["2-2", "Put the start and destination in order, then say the full route."],
-    writing: ["2-4", "Say two short ideas, then join them with kerana, supaya or tetapi."],
+    order: ["2-2", "Put the start and destination in order, then write the full route."],
+    writing: ["2-4", "Write two short ideas, then join them with kerana, supaya or tetapi."],
     confidence: ["2-1", "Rehearse one delivery together, then let the learner lead the next one."],
     concentration: ["2-2", "Cover the second note and work through the first one question at a time."]
   };
@@ -34,16 +34,17 @@
   })[character]);
 
   function assess(session, progress) {
-    return session.stages.flatMap((stage, stageIndex) => {
-      if (!["Test", "Verify", "Retest"].includes(stage.title)) return [];
+    return session.stages.map((stage, stageIndex) => {
       const results = (stage.items || []).map((item, index) => {
-        const score = progress?.answers?.[`${stageIndex}-${index}`]?.score;
+        const answer = progress?.answers?.[`${stageIndex}-${index}`];
+        const score = item.note && window.verbCup.cleared(item, answer) ? 0 : answer?.score;
         const marked = Number.isInteger(score) && score >= 0 && score <= item.points;
-        return { skill: item.skill, points: item.points, score, marked };
+        return { skill: item.skill, points: item.points, score, marked, verb: item.verb };
       });
       const marked = results.filter((result) => result.marked).length;
       return {
         title: stage.title,
+        needsCoach: progress?.done?.[stageIndex] && results.some(r => r.skill === "writing" && !r.marked),
         results,
         marked,
         total: results.length,
@@ -57,6 +58,7 @@
   function breakdown(assessment) {
     const totals = {};
     assessment.results.forEach(({ skill, score, points }) => {
+      if (!points) return;
       const category = totals[skill] ||= { score: 0, points: 0 };
       category.score += score;
       category.points += points;
@@ -65,57 +67,65 @@
   }
 
   function describeScore(assessment) {
+    if (!assessment.points) return `${assessment.marked} / ${assessment.total} notes`;
+    if (assessment.needsCoach) return "To mark";
     if (assessment.complete) return `${assessment.score} / ${assessment.points}`;
     if (assessment.marked > 0) return `${assessment.marked} of ${assessment.total} marked`;
     return "Pending";
   }
 
-  function paper(assessment) {
-    if (!assessment) return "";
-    let next = "";
-    if (assessment.complete) {
-      const score = assessment.score;
-      if (score >= 16) next = "Progress to Week 2.";
-      else if (score >= 12) next = "Target the skills that lost marks.";
-      else if (score >= 8) next = "Reinforce the skills that lost marks with guided examples.";
-      else next = "Simplify the tasks and practise one skill at a time.";
-    }
-    return `<section class="wr-panel wr-paper" aria-labelledby="mini-paper-title">
-      <h3 id="mini-paper-title">Mini-assessment</h3>
-      ${assessment.complete ? `
-        <p class="wr-paper-total" data-mini-total>${describeScore(assessment)}</p>
-        <dl class="wr-marks">${Object.entries(breakdown(assessment)).map(([skill, result]) => `
-          <div><dt>${safe(skills[skill])}</dt><dd>${result.score} / ${result.points}</dd></div>`).join("")}</dl>
-        <p>${next}</p>` : `<p data-mini-total>Pending · ${assessment.marked} of ${assessment.total} marked</p>`}
+  function podium(reports) {
+    let clears = 0, total = 0, first = 0, tries = 0, pending = 0;
+    reports.forEach(({session, progress}) => {
+      const race = window.raceCount(session, progress);
+      clears += race.count;
+      total += race.total;
+      session.stages.forEach((stage, j) => stage.items.forEach((q, k) => {
+        const a = progress?.answers?.[j + "-" + k];
+        if ((q.tiles || q.choices) && Number.isInteger(a?.score)) {
+          tries++;
+          first += a.score;
+        } else if (!q.note && a?.attempted && !Number.isInteger(a.score)) pending++;
+      }));
+    });
+    const essay = reports[3].progress?.answers?.["3-0"];
+    return `<section class="wr-panel wr-paper">
+      <h3>Verb Cup · ${clears} / ${total} checkpoints</h3>
+      <p>First try · ${first} / ${tries} correct on choices and sentence builds</p>
+      <p>Karangan · ${Number.isInteger(essay?.score) ? essay.score + " / 4" : essay?.attempted ? "Awaiting coach" : "Pending"} · ${pending} written answers to mark</p>
     </section>`;
   }
 
   function sessionCard(report, index) {
-    const { session, date, progress, assessments } = report;
+    const { session, label, progress, assessments } = report;
+    const markStage = assessments.findIndex(stage => stage.needsCoach);
+    const observed = trackers.filter(skill => supportLevels.includes(progress?.observations?.[skill]));
     const status = progress?.complete ? "Complete" : progress ? "In progress" : "Pending";
     const current = progress && !progress.complete ? session.stages[progress.stage]?.title : "";
     return `<article class="wr-panel wr-session" aria-labelledby="wr-session-${index}">
-      <p class="wr-session-meta">Session ${index + 1} · ${safe(date)} · ${status}</p>
+      <p class="wr-session-meta">Session ${index + 1} · ${safe(label)} · ${status}</p>
       <h3 id="wr-session-${index}">${safe(session.title)}</h3>
       ${current ? `<p class="wr-session-meta">Current step · ${safe(current)}</p>` : ""}
       <dl class="wr-marks">${assessments.map((stage) =>
         `<div><dt>${stage.title}</dt><dd>${describeScore(stage)}</dd></div>`).join("")}</dl>
-      <dl class="wr-trackers">${trackers.map((skill) => {
-        const level = progress?.observations?.[skill];
-        return `<div><dt>${skills[skill]}</dt><dd>${supportLevels.includes(level) ? level : "—"}</dd></div>`;
-      }).join("")}</dl>
+      ${observed.length ? `<dl class="wr-trackers">${observed.map(skill =>
+        `<div><dt>${skills[skill]}</dt><dd>${progress.observations[skill]}</dd></div>`).join("")}</dl>` : ""}
       ${progress?.note ? `<p class="wr-note"><strong>Coach note</strong> ${safe(progress.note)}</p>` : ""}
+      ${markStage >= 0 ? `<button type="button" class="button button-primary" data-wr-session="1-${index + 1}" data-wr-mark="${markStage}">Mark writing · ${assessments[markStage].title} →</button>` : ""}
       <button type="button" class="button button-outline" data-wr-session="1-${index + 1}" aria-label="Open session ${index + 1}, ${safe(session.title)}">Open session <span aria-hidden="true">→</span></button>
     </article>`;
   }
 
-  function weekTwoPlan(reports, miniPaper) {
+  function weekTwoPlan(reports) {
     const latestScores = {};
     const latestSupport = {};
-    const miniScores = miniPaper?.complete ? breakdown(miniPaper) : {};
+
     const reviewWords = new Set();
     reports.forEach(({ assessments, progress }, index) => {
-      assessments.filter((stage) => stage.complete).forEach((stage) => {
+      assessments.flatMap(stage => stage.results).forEach(({verb, score}) => {
+        if (verb && score === 0) reviewWords.add(verb);
+      });
+      assessments.filter((stage) => stage.complete && stage.title !== "Teach").forEach((stage) => {
         Object.entries(breakdown(stage)).forEach(([skill, marks]) => {
           latestScores[skill] = { ...marks, stage: stage.title, session: index + 1 };
         });
@@ -133,14 +143,8 @@
     const suggestions = Object.entries(guidance).flatMap(([skill, [target, action]]) => {
       const score = latestScores[skill];
       const support = latestSupport[skill];
-      const mini = miniScores[skill];
       const reasons = [];
-      if (mini && mini.score < mini.points) {
-        reasons.push(`Mini-paper · ${mini.score}/${mini.points}`);
-        if (score.session === 4 && score.stage !== "Test") {
-          reasons.push(`Follow-up ${score.stage} · ${score.score}/${score.points}`);
-        }
-      } else if (score && score.score < score.points) {
+      if (score && score.score < score.points) {
         reasons.push(`Session ${score.session} ${score.stage} · ${score.score}/${score.points}`);
       }
       if (support && support.level !== "Independent") reasons.push(`Session ${support.session} · ${support.level}`);
@@ -162,33 +166,33 @@
     </section>`;
   }
 
-  window.showWeekOneReport = ({ sessions, dates, readProgress, openSession, returnFocus }) => {
+  window.showWeekOneReport = ({ sessions, labels, readProgress, openSession, returnFocus }) => {
     if (document.getElementById("week-report-dialog")?.open) return;
     const reports = sessions.map((session, index) => {
       const progress = readProgress(index);
-      return { session, progress, date: dates[index], assessments: assess(session, progress) };
+      return { session, progress, label: labels[index], assessments: assess(session, progress) };
     });
-    const miniPaper = reports[3]?.assessments.find((stage) => stage.title === "Test");
     const complete = reports.filter(({ progress }) => progress?.complete === true).length;
     const dialog = document.createElement("dialog");
     dialog.id = "week-report-dialog";
     dialog.setAttribute("aria-labelledby", "week-report-title");
     dialog.innerHTML = `
       <header class="wr-header">
-        <div><h2 id="week-report-title">Week 1 report</h2><p>15–20 Dec 2026 · ${complete} / ${reports.length} sessions complete</p></div>
+        <div><h2 id="week-report-title">Week 1 report</h2><p>${complete} / ${reports.length} sessions complete</p></div>
         <div class="wr-header-actions">
           <button type="button" class="button button-outline" data-wr-plan>Plan Week 2</button>
           <button type="button" class="button button-outline" data-wr-close autofocus>Close</button>
         </div>
       </header>
-      ${paper(miniPaper)}
+      ${podium(reports)}
       <div class="wr-sessions">${reports.map(sessionCard).join("")}</div>
-      ${weekTwoPlan(reports, miniPaper)}`;
-    let destination;
+      ${weekTwoPlan(reports)}`;
+    let destination, markStage;
     dialog.addEventListener("click", (event) => {
       const button = event.target.closest("button");
       if (button?.dataset.wrSession) {
         destination = button.dataset.wrSession;
+        markStage = Number(button.dataset.wrMark);
         dialog.close();
       } else if (button?.hasAttribute("data-wr-close")) dialog.close();
       else if (button?.hasAttribute("data-wr-plan")) {
@@ -199,7 +203,7 @@
     });
     dialog.addEventListener("close", () => {
       dialog.remove();
-      if (destination) openSession(destination);
+      if (destination) openSession(destination, markStage);
       else returnFocus?.focus();
     }, { once: true });
     document.body.append(dialog);
