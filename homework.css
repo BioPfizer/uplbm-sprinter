@@ -14,7 +14,14 @@
   box-shadow: inset 0 1px 0 #ffffff20;
 }
 .hw-box label {font: inherit; color: #edfaff; text-align: left;}
-.hw-box label[hidden] { display: none; }
+.hw-box .hw-code[hidden] { display: none; }
+.hw-code { min-width: 0; }
+.hw-entry {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: 6px;
+  margin-top: 8px;
+}
 .hw-box input, .hw-box button {
   font: inherit;
   box-sizing: border-box;
@@ -24,7 +31,13 @@
   border-radius: 14px;
   border: 1px solid #7cdfff;
 }
-.hw-box input {background: #071931; color: white; margin-top: 8px;}
+.hw-box input {background: #071931; color: white; min-width: 0;}
+.hw-box .hw-entry button {
+  width: auto;
+  background: #173653;
+  color: #c8f9ff;
+  padding-inline: 10px;
+}
 .hw-box button {color:#06203b; background: #89eafa; font-weight: 750; cursor:pointer;}
 .hw-box button:active {background: #5ed1ed;}
 .hw-box button:disabled {opacity: .7; cursor: wait;}

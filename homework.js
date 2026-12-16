@@ -47,6 +47,7 @@
 
   async function sessionToken(code) {
     let device = read("device");
+    let token, uid;
     if (!device) {
       if (!code) throw Error("Pair first");
       const account = await request("https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=" + apiKey, {
@@ -54,19 +55,24 @@
         body: JSON.stringify({ returnSecureToken: true })
       });
       device = { refresh: account.refreshToken, paired: false };
-      save("device", device);
+      token = account.idToken;
+      uid = account.localId;
+    } else {
+      const auth = await request("https://securetoken.googleapis.com/v1/token?key=" + apiKey, {
+        method: "POST", body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: device.refresh })
+      });
+      device.refresh = auth.refresh_token;
+      token = auth.id_token;
+      uid = auth.user_id;
     }
-    const auth = await request("https://securetoken.googleapis.com/v1/token?key=" + apiKey, {
-      method: "POST", body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: device.refresh })
-    });
-    device.refresh = auth.refresh_token;
     save("device", device);
     if (!device.paired) {
-      await write("pairing/student", { uid: auth.user_id, proof: await hash(code) }, auth.id_token);
+      status.textContent = "Pairing this browser…";
+      await write("pairing/student", { uid, proof: await hash(code) }, token);
       device.paired = true;
       save("device", device);
     }
-    return auth.id_token;
+    return token;
   }
 
   function checkSubmission(result, run) {
@@ -123,21 +129,47 @@
 
   container.innerHTML = `
     <form class="hw-box">
-      <label hidden>Pair this browser once
-        <input autocomplete="off" spellcheck="false" autocapitalize="characters" type="password" placeholder="Family code" maxlength="30">
-      </label>
+      <div class="hw-code" hidden>
+        <label for="hw-code">Pair this browser once</label>
+        <div class="hw-entry">
+          <input id="hw-code" autocomplete="one-time-code" spellcheck="false" autocorrect="off"
+            autocapitalize="characters" type="password" placeholder="Family code" aria-describedby="hw-hint">
+          <button type="button" aria-controls="hw-code">Show</button>
+        </div>
+      </div>
       <button type="submit">Submit homework</button>
-      <p role="status" aria-live="polite"></p>
+      <p id="hw-hint" role="status" aria-live="polite"></p>
     </form>`;
-  const button = field("button");
+  const button = field("button[type=submit]");
+  const reveal = field("button[type=button]");
   const input = field("input");
-  const label = field("label");
+  const pairing = field(".hw-code");
   const status = field("p");
   let busy = false;
+  // Accept iPad smart dashes, full-width characters and invisible copy/paste separators.
+  const familyCode = () => input.value.normalize("NFKC").toUpperCase()
+    .replace(/[\s\p{Dash_Punctuation}\u2212\u00ad\u200b-\u200f\u2060\ufeff]/gu, "");
+  function codeHint() {
+    const code = familyCode();
+    if (/[^A-Z2-9]/.test(code)) return "Use letters and digits 2–9. Dashes are optional.";
+    if (code.length > 16) return "Too many characters. Paste only the family code.";
+    if (code.length === 16) return "16 / 16 · Ready to pair";
+    return code.length ? code.length + " / 16 · Keep typing" : "Enter 16 characters. Dashes are optional.";
+  }
+  input.addEventListener("input", () => { if (!busy) status.textContent = codeHint(); });
+  reveal.addEventListener("click", () => {
+    input.type = input.type === "password" ? "text" : "password";
+    reveal.textContent = input.type === "password" ? "Show" : "Hide";
+  });
+  function hideCode() {
+    pairing.hidden = true;
+    input.value = "";
+    input.type = "password";
+    reveal.textContent = "Show";
+  }
   function ready() {
     if (busy) return;
-    label.hidden = true;
-    input.value = "";
+    hideCode();
     button.textContent = "Submit homework";
     status.textContent = home ? "Send completed work and games to your coach" : "Send saved games to your coach";
   }
@@ -176,19 +208,19 @@
         return;
       }
       const paired = read("device")?.paired;
-      const code = input.value.toUpperCase().replace(/[\s-]/g, "");
+      const code = familyCode();
       if (!paired && !/^[A-Z2-9]{16}$/.test(code)) {
-        label.hidden = false;
+        pairing.hidden = false;
         button.textContent = "Pair & submit";
-        status.textContent = "Enter the 16-character code from your coach.";
+        status.textContent = codeHint();
         input.focus();
         return;
       }
-      busy = button.disabled = true;
-      status.textContent = "Submitting…";
+      busy = input.readOnly = button.disabled = true;
+      status.textContent = "Connecting…";
       const token = await sessionToken(code);
-      label.hidden = true;
-      input.value = "";
+      hideCode();
+      button.textContent = "Submit homework";
       const done = new Set();
       for (const item of rows) {
         const data = { version: 1, activity: item.activity, run: item.run,
@@ -196,6 +228,7 @@
         const id = await hash(JSON.stringify(data));
         const receipt = "sent." + item.activity;
         if (!done.has(id) && read(receipt) !== id) {
+          status.textContent = "Submitting " + (sent + 1) + "…";
           const stored = await write("submissions/" + id, data, token);
           if (!stored.createTime || !stored.name?.endsWith("/" + id)) throw Error("Missing receipt");
           save(receipt, id);
@@ -208,14 +241,14 @@
       status.textContent = sent ? "Submitted ✓" : "Already submitted ✓";
     } catch (error) {
       if (error.status === 403) {
-        status.textContent = label.hidden ? "Device not authorised. Ask your coach." : "Check the code or use the paired browser.";
+        status.textContent = pairing.hidden ? "Device not authorised. Ask your coach." : "Pairing declined. Tap Show to check the code or use the paired browser.";
       } else if (error.status === 400 || error.status === 401) {
         status.textContent = "Could not submit. Check the paired browser with your coach.";
       } else {
         status.textContent = (sent ? "Some sent. " : "") + "Submission incomplete. Check storage and connection, then retry.";
       }
     } finally {
-      busy = button.disabled = false;
+      busy = input.readOnly = button.disabled = false;
     }
   });
   if (home) new MutationObserver(ready).observe(document.getElementById("home-screen"), {attributes:true, attributeFilter:["hidden"]});
