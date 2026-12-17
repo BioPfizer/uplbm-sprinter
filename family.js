@@ -20,7 +20,7 @@ const paintHues = [0, 170, 240, 65];
 const paintPicker = lookup("sprinter-paint");
 let currentPaint = 0;
 
-window.setSprinterPaint = (index) => {
+function setSprinterPaint(index) {
   if (!Number.isInteger(index) || !Object.hasOwn(paintHues, index)) return;
   const changed = index !== currentPaint;
   currentPaint = index;
@@ -34,19 +34,17 @@ window.setSprinterPaint = (index) => {
   } catch {
     // The selected paint still applies for the current visit.
   }
-  window.dispatchEvent(new CustomEvent("sprinterpaintchange", { detail: { index } }));
-};
-window.getSprinterPaint = () => currentPaint;
+}
 
 try {
-  window.setSprinterPaint(Number(window.practiceStore.getItem(paintStorageKey)));
+  setSprinterPaint(Number(window.practiceStore.getItem(paintStorageKey)));
 } catch {
   // Use the default paint when browser storage is unavailable.
 }
 
 paintPicker.addEventListener("click", (event) => {
   const swatch = event.target.closest("button[data-paint]");
-  if (swatch) window.setSprinterPaint(Number(swatch.dataset.paint));
+  if (swatch) setSprinterPaint(Number(swatch.dataset.paint));
 });
 
 const car = lookup("sprinter-car");
@@ -86,12 +84,12 @@ weeks.forEach((week, weekIndex) => {
   });
 });
 
-let storageAvailable = true;
+const storageWarning = lookup("storage-warning");
 let stored;
 try {
   stored = JSON.parse(window.practiceStore.getItem(storageKey));
 } catch {
-  storageAvailable = false;
+  storageWarning.hidden = false;
 }
 const state = {
   week: Number.isInteger(stored?.week) && weeks[stored.week] ? stored.week : 0,
@@ -131,17 +129,10 @@ function save() {
   try {
     window.practiceStore.setItem(storageKey, JSON.stringify(state));
     window.dispatchEvent(new Event("sprintersave"));
-    storageAvailable = true;
+    storageWarning.hidden = true;
   } catch {
-    storageAvailable = false;
+    storageWarning.hidden = false;
   }
-  const message = storageAvailable
-    ? window.practiceStore.role === "preview" ? "Student view · Your practice here won’t change his answers."
-      : window.practiceStore.role === "coach" ? "Coach practice is separate from student homework."
-      : "Drafts save here. Submit homework sends completed answers to your coach."
-    : "Browser storage is unavailable. Keep this page open to retain your work.";
-  lookup("storage-note").textContent = message;
-  if (lookup("session-storage-note")) lookup("session-storage-note").textContent = message;
 }
 
 function newPlanSession(weekIndex, index) {
@@ -175,7 +166,7 @@ function openWeekReport() {
 function renderPlan() {
   try {
     const pit = JSON.parse(window.practiceStore.getItem("bm-sprinter.pit-lane.verb-cup.v1"));
-    if (pit) lookup("pit-link-progress").textContent = pit.stops.length + "/4 stops ↗";
+    if (pit) lookup("pit-link-progress").textContent = pit.stops.length + "/4 stops";
   } catch { /* The game link also works without local storage. */ }
   const allIds = Array.from(sessions.keys());
   const remaining = allIds.filter((id) => !entryFor(id).complete);
@@ -210,10 +201,8 @@ function renderPlan() {
   lookup("week-plan").hidden = false;
   const isNewWeek = state.week === 0 && weekOne.length;
   lookup("week-title").textContent = isNewWeek ? "Verb Cup · 4 races" : week.theme;
-  lookup("week-objective-title").textContent = isNewWeek ? "12 verbs to a story" : week.title;
-  lookup("week-goal").textContent = isNewWeek ? "Pick the action. Build sentences. Write a karangan." : week.goal;
-  reportButton.hidden = !weekOne.length || !window.showWeekOneReport;
-  reportButton.textContent = state.week === 1 ? "Week 1 report · Plan Week 2" : "Week 1 report";
+  reportButton.hidden = state.week > 1 || !weekOne.length || !window.showWeekOneReport;
+  reportButton.textContent = state.week === 1 ? "Plan Week 2" : "Week 1 report";
 
   const prefix = state.week + 1;
   const firstStarted = week.sessions.findIndex((_, index) => {
@@ -244,10 +233,11 @@ function renderPlan() {
         </button>
       </li>`;
   }).join("");
-  lookup("plan-message").textContent = isNewWeek && next === -1 ? "🏆 Verb Cup complete! Tap Submit homework." : "";
+  lookup("plan-message").textContent = isNewWeek && next === -1 ? "🏆 Verb Cup complete!" : "";
 }
 
 function renderCoach(text, goal) {
+  if (window.practiceStore.role !== "coach") return "";
   return `<details class="stage-coach">
     <summary>Coach note</summary>
     ${goal ? `<p>${escapeText(goal)}</p>` : ""}
@@ -353,10 +343,6 @@ function renderSession() {
         record.complete = true;
         goHome();
       },
-      summary() {
-        goHome();
-        openWeekReport();
-      },
       legacy: hasLegacy ? () => switchLegacy(true) : undefined
     });
     return;
@@ -375,7 +361,7 @@ function renderSession() {
       <p class="eyebrow">Week ${weekIndex + 1} · Session ${index + 1} <span>30–45 min</span></p>
       <h1 id="session-title" tabindex="-1">${escapeText(session.title)}</h1>
       ${legacyMode ? '<button type="button" class="button button-outline legacy-return" data-new-week-one>Back to current session</button>' : ""}
-      ${complete ? '<p class="finished-note" id="finished-note" tabindex="-1">Session complete. You can review your work or try the extra practice.</p>' : ""}
+      ${complete ? '<p class="finished-note" id="finished-note" tabindex="-1">Session complete</p>' : ""}
     </header>
     <nav class="stage-picker" id="stage-picker" aria-label="Session stages">
       ${session.stages.map((item, number) => `
@@ -410,9 +396,6 @@ function renderSession() {
           <summary><span>Try it somewhere new</span><span class="optional-time">Optional · 15 min</span></summary>
           <div class="extension-content">${renderActivity(extension, extraWork, "extra")}</div>
         </details>` : ""}
-        <p class="session-storage-note" id="session-storage-note">${storageAvailable
-          ? "Drafts and progress are saved on this device."
-          : "Browser storage is unavailable. Your work will stay here while this page is open."}</p>
       </div>
       ${checkpoint ? "" : visual}
     </div>`;
@@ -426,7 +409,8 @@ function showCurrent() {
   homeScreen.hidden = hasSession;
   sessionScreen.hidden = !hasSession;
   lookup("back-to-plan").hidden = !hasSession;
-  lookup("games-link").hidden = hasSession;
+  games.open = false;
+  games.hidden = hasSession;
   if (hasSession) renderSession();
   else renderPlan();
 }
@@ -496,10 +480,15 @@ lookup("hero-action").addEventListener("click", (event) => {
 });
 lookup("back-to-plan").addEventListener("click", goHome);
 reportButton.addEventListener("click", openWeekReport);
-lookup("games-link").addEventListener("click", () => {
-  const games = lookup("optional-games");
-  games.open = true;
-  games.querySelector("summary").focus({ preventScroll: true });
+const games = lookup("games-link");
+document.addEventListener("click", event => {
+  if (!games.contains(event.target) || event.target.closest("a")) games.open = false;
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && games.open) {
+    games.open = false;
+    games.querySelector("summary").focus();
+  }
 });
 
 sessionScreen.addEventListener("click", (event) => {

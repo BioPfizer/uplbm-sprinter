@@ -64,7 +64,7 @@
       <textarea class="notranslate" ${malay} id="w1-draft" maxlength="${item.essay ? 3000 : 800}" data-w1-draft ${item.essay ? "data-essay" : ""} aria-describedby="w1-prompt"></textarea>
       <div class="cup-meter" data-meter>${cup.meter(item, answer)}</div>
       <label class="w1-offscreen"><input type="checkbox" data-w1-offscreen ${answer.offscreen ? "checked" : ""}> Written on paper</label>
-      ${answer.attempted ? `<p class="w1-mark-note" data-edit-note>${!hasManualResponse(answer) ? "Add your answer to continue." : reviewReady ? "Answer saved. Edits save automatically." : "Answer saved. The coach guide opens after the last answer."}</p>` : `<button type="button" class="button button-outline" data-w1-submit ${hasManualResponse(answer) ? "" : "disabled"}>Save answer</button>`}
+      ${answer.attempted ? `<p class="w1-mark-note" data-edit-note>${!hasManualResponse(answer) ? "Add your answer to continue." : "Saved"}</p>` : `<button type="button" class="button button-outline" data-w1-submit ${hasManualResponse(answer) ? "" : "disabled"}>Save answer</button>`}
       ${reviewReady && answer.attempted && !item.note ? `<details class="w1-coach" data-w1-coach ${coachOpen ? "open" : ""}>
         <summary>Coach</summary>
         ${item.model ? `<h4>Sample answer</h4><p class="notranslate" ${malay}>${escapeText(item.model)}</p>` : ""}
@@ -105,16 +105,12 @@
           <p class="w1-goal">${escapeText(session.goal)}</p>
           ${progress.complete ? '<p class="finished-note">Session complete</p>' : ""}
         </div>
-        <div class="w1-links">
-          ${hooks.summary ? '<button type="button" class="button button-outline" data-w1-summary>Week 1 report</button>' : ""}
-          ${hooks.legacy ? '<button type="button" class="button button-outline" data-w1-legacy>Earlier work</button>' : ""}
-        </div>
+        ${hooks.legacy ? '<button type="button" class="button button-outline" data-w1-legacy>Earlier work</button>' : ""}
       </header>
       <nav class="stage-picker w1-steps" aria-label="Session steps" data-w1-steps></nav>
       ${cup.track(index)}
       <div data-w1-stage-body></div>
       ${cup.previous(index, hooks.previous)}
-      <p class="session-storage-note" id="session-storage-note">Progress and drafts are saved in this browser.</p>
       <p class="w1-visually-hidden" role="status" data-w1-status></p>
     </div>`;
 
@@ -163,7 +159,7 @@
       const unmarked = ready ? step().items.filter(needsMark).length : 0;
       activity.innerHTML = `
         <div class="w1-item-toolbar">
-          <nav class="w1-items" aria-label="Questions">
+          <nav class="w1-items" aria-label="Questions" ${step().items.length === 1 ? "hidden" : ""}>
             ${step().items.map((question, number) => {
               const pending = ready && needsMark(question, number);
               return `<button type="button" data-w1-item="${number}"
@@ -176,7 +172,7 @@
           <button type="button" class="button button-outline w1-mark-answers" data-w1-mark-answers ${unmarked ? "" : "hidden"}>Mark answers <span data-w1-mark-count>${unmarked}</span></button>
         </div>
         <div class="w1-question-heading">
-          <p class="w1-question-number">Question ${position + 1} of ${step().items.length}</p>
+          <p class="w1-question-number">${escapeText(step().title)} · ${position + 1} / ${step().items.length}</p>
           <p class="cup-reward">${attempted(item, position) ? "✓ " : ""}+10 XP</p>
         </div>
         <h3 class="bm-prompt notranslate" ${malay} id="w1-prompt" tabindex="-1">${escapeText(item.prompt)}</h3>
@@ -196,7 +192,7 @@
     function renderObservations() {
       if (progress.stage !== session.stages.length - 1) return "";
       return `<details class="w1-observations">
-        <summary>Coach observations <small>Optional</small></summary>
+        <summary>Observations</summary>
         <div class="w1-observation-grid">
           ${observations.map((label) => {
             const key = label.toLowerCase();
@@ -222,7 +218,7 @@
         ${showFinish ? `<button type="button" class="button button-primary" data-w1-finish
           ${!progress.complete && firstOpen() !== -1 ? "disabled" : ""}>${progress.complete ? "Back to practice plan" : "Finish session"} <span aria-hidden="true">✓</span></button>`
           : `<button type="button" class="button button-primary" data-w1-next ${disabled ? "disabled" : ""}>
-            ${!lastItem ? "Next question" : teaching && !progress.done[progress.stage] ? "Finish teaching" : `Next step · ${escapeText(session.stages[progress.stage + 1].title)}`} <span aria-hidden="true">→</span></button>`}`;
+            ${!lastItem ? "Next" : escapeText(session.stages[progress.stage + 1].title)} <span aria-hidden="true">→</span></button>`}`;
     }
 
     function renderStage() {
@@ -231,8 +227,8 @@
       const teaching = stage.items.length === 0;
       field("[data-w1-stage-body]").innerHTML = `<section class="stage w1-stage${teaching ? " w1-stage-teach" : ""}" aria-labelledby="stage-title">
         <div class="w1-stage-header">
-          <h2 id="stage-title" tabindex="-1">${escapeText(stage.title)}</h2>
-          ${stage.coach ? `<details class="stage-coach w1-stage-coach">
+          <h2 class="w1-visually-hidden" id="stage-title" tabindex="-1">${escapeText(stage.title)}</h2>
+          ${stage.coach && window.practiceStore.role === "coach" ? `<details class="stage-coach w1-stage-coach">
             <summary>Coach</summary><p>${escapeText(stage.coach)}</p>
           </details>` : ""}
         </div>
@@ -336,7 +332,6 @@
       const button = event.target.closest("button");
       if (!button || button.disabled) return;
       if (button.hasAttribute("data-w1-legacy")) hooks.legacy();
-      else if (button.hasAttribute("data-w1-summary")) hooks.summary();
       else if (button.hasAttribute("data-w1-stage")) goToStage(Number(button.dataset.w1Stage));
       else if (button.hasAttribute("data-w1-item")) goToItem(Number(button.dataset.w1Item));
       else if (button.hasAttribute("data-w1-word")) {

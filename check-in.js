@@ -27,7 +27,6 @@
     }
   ];
   window.quickCheckTasks = tasks;
-  const paints = ["Orange", "Cyan", "Purple", "Lime"];
   const observations = { independent: "On my own", helped: "With help", skip: "Skipped" };
   const choiceLabels = { correct: "Correct", incorrect: "Incorrect", skip: "Skipped" };
   const malay = 'lang="ms" translate="no" class="notranslate"';
@@ -136,23 +135,16 @@
   }
 
   function showWelcome() {
-    const selectedPaint = window.getSprinterPaint?.() ?? 0;
     show("First time here?", `
-      <p>Pick an answer, then try two short writing tasks in Malay.</p>
+      <p>1 choice · 2 short answers</p>
       <div class="qc-actions">
         ${button("start", 'Quick check <span class="qc-arrow" aria-hidden="true">→</span>', "primary")}
         ${button("practice", "Go to plan")}
-        <button type="button" class="qc-button" data-cloud>Restore progress</button>
-        <button type="button" class="qc-button" data-coach-login>Coach sign-in</button>
-      </div>`, `
+      </div>
+      <button type="button" class="qc-button qc-text" data-cloud>Sign in &amp; restore</button>`, `
       <div class="qc-illustration">
         <div class="qc-time"><span aria-hidden="true"></span>3 min</div>
         <img src="./practice-art/sprinter.webp" alt="" width="1400" height="933" fetchpriority="high">
-        <div class="qc-paints" role="group" aria-label="Sprinter paint">
-          ${paints.map((paint, index) => `
-            <button type="button" class="qc-paint qc-paint-${index}" data-check-paint="${index}"
-              aria-label="${paint}" aria-pressed="${index === selectedPaint}"></button>`).join("")}
-        </div>
       </div>`);
   }
 
@@ -295,19 +287,11 @@
     save();
   });
 
-  window.addEventListener("sprinterpaintchange", (event) => {
-    panel.querySelectorAll("[data-check-paint]").forEach((control) => {
-      control.setAttribute("aria-pressed", Number(control.dataset.checkPaint) === event.detail.index);
-    });
-  });
-
   dialog.addEventListener("click", (event) => {
     const control = event.target.closest("button");
     if (!control || control.disabled) return;
-    const { checkAction, checkPaint, checkChoice, checkStatus, session } = control.dataset;
-    if (checkPaint !== undefined) {
-      window.setSprinterPaint?.(Number(checkPaint));
-    } else if (checkChoice !== undefined && step === 1 && draft) {
+    const { checkAction, checkChoice, checkStatus, session } = control.dataset;
+    if (checkChoice !== undefined && step === 1 && draft) {
       const choice = Number(checkChoice);
       draft[0] = { choice, status: choice === tasks[0].correctChoice ? "correct" : "incorrect" };
       markSeen();

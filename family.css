@@ -68,7 +68,7 @@ p { color: var(--muted); }
   white-space: nowrap;
 }
 .brand-mark, .header-link, .back-link, .paint-picker, .quick-check-card, .completion, .week-picker,
-.route-card, .coach-note, .games, .stage, .extension, .practice-visual, .stage-picker {
+.route-card, .games nav, .stage, .extension, .practice-visual, .stage-picker {
   border: 1px solid var(--line);
   background: var(--glass);
   box-shadow: var(--glass-edge);
@@ -375,7 +375,8 @@ progress::-moz-progress-bar { border-radius: 999px; background: linear-gradient(
   color: var(--ink);
   background: #a0d1fd22;
 }
-#week-title { margin-block-end: 0.67rem; color: var(--muted); font-size: 0.92rem; font-weight: 690; letter-spacing: 0; }
+.week-heading { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .6rem; }
+#week-title { margin: 0; color: var(--muted); font-size: 0.92rem; font-weight: 690; letter-spacing: 0; }
 .session-list {
   --node-size: 1.85rem;
   position: relative;
@@ -464,13 +465,21 @@ progress::-moz-progress-bar { border-radius: 999px; background: linear-gradient(
 .session-row-complete .route-node { border-color: #8de4d992; background: #17414a; color: var(--green); }
 .session-row-complete .route-icon { color: var(--green); }
 .session-stop:hover .route-card { transform: translateY(-2px); }
-.sidebar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 0.72rem; margin-block-start: 1rem; }
-.coach-note, .games { padding-inline: 0.9rem; border-radius: 1rem; }
-.coach-note p { font-size: 0.88rem; }
-.coach-note p + p { margin-block-start: 0.4rem; }
-.coach-note strong { color: var(--ink); }
-#storage-note { padding-block-end: 0.85rem; }
-.games nav { display: grid; gap: 0.4rem; margin-block-end: 0.74rem; }
+.games { position: relative; z-index: 3; }
+.games > summary { padding-block: 0; list-style: none; }
+.games > summary::-webkit-details-marker { display: none; }
+.games[open] > summary { border-color: var(--ice); }
+.games nav {
+  position: absolute;
+  inset: calc(100% + .5rem) 0 auto auto;
+  display: grid;
+  width: min(16rem, 85vw);
+  gap: .4rem;
+  padding: .5rem;
+  border-radius: 1rem;
+  background-color: #0b1d36;
+  box-shadow: 0 12px 36px #010a1fc9;
+}
 .games a {
   display: flex;
   align-items: center;
@@ -484,7 +493,9 @@ progress::-moz-progress-bar { border-radius: 999px; background: linear-gradient(
   text-decoration: none;
 }
 .games a:hover { background: #92baf03d; }
-.games a span { color: var(--ice); }
+.games a span { color: var(--ice); font-size: .8rem; }
+#storage-warning { color: #ffcf8e; padding-block: .5rem; }
+#plan-message:not(:empty) { margin-top: .9rem; }
 
 .session-screen { padding-block: clamp(0.65rem, 2.5vw, 1.45rem) 2.5rem; }
 .session-header h1 {
@@ -629,7 +640,6 @@ summary:hover { color: var(--ink); }
 .extension { margin-block-start: 0.7rem; padding-inline: 0.85rem; }
 .extension-content { padding-block-end: 0.75rem; }
 .optional-time { margin-inline-start: 0.55em; color: var(--muted); font-size: 0.83em; font-weight: 650; }
-.session-storage-note { font-size: 0.8rem; margin-block-start: 0.7rem; }
 .practice-visual { grid-area: visual; padding: clamp(0.85rem, 2.4vw, 1.2rem); }
 #visual-title { margin-block: 0.42rem 0.58rem; font-size: 1.43rem; }
 .practice-visual img { display: block; inline-size: 100%; block-size: auto; border-radius: 0.7rem; }
@@ -710,7 +720,6 @@ summary:hover { color: var(--ink); }
   .hero-next-label { gap: 0.35rem; letter-spacing: 0.04em; }
   .hero-time { padding-inline: 0.45rem; font-size: 0.69rem; }
   .paint-picker { gap: 0; }
-  .sidebar { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; scroll-behavior: auto !important; transition: none !important; }

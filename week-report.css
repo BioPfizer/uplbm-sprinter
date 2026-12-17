@@ -6,7 +6,8 @@
   font-weight: 600;
 }
 
-#week-report-open, .legacy-return { margin-block-start: 0.75rem; }
+#week-report-open { padding: .5rem .85rem; font-size: .86rem; }
+.legacy-return { margin-block-start: 0.75rem; }
 
 #week-report-dialog {
   inline-size: min(calc(100% - 1.5rem), 62rem);

@@ -81,11 +81,6 @@
 #sprinter-cloud section { margin-top: 1rem; padding: .75rem; border-radius: 12px; background: #031327aa; }
 #sprinter-cloud [data-results] summary { text-align: left; }
 #sprinter-cloud [data-results] strong { color: #fff; }
-#quick-check-dialog :is([data-cloud],[data-coach-login]) {
-  color: #a1ecff;
-  background: #163658;
-  border: 1px solid #79daff55;
-}
 @media (max-width: 33rem) {
   .masthead .wordmark { font-size: 0; }
   .masthead .brand-mark { font-size: 1rem; }
@@ -99,12 +94,18 @@
 [data-homework] .hw-box {
   display: grid;
   gap: 9px;
-  border-radius: 21px;
-  padding: 15px;
-  background: linear-gradient(120deg, #183958, #0a203c);
-  border: 1px solid #416381;
-  box-shadow: inset 0 1px 0 #ffffff20;
+  max-width: 28rem;
+  margin-inline: auto;
 }
+.hw-box p:empty { display: none; }
+.hw-box:has(.hw-code:not([hidden])) {
+  padding: 1rem;
+  border: 1px solid #416381;
+  border-radius: 1rem;
+  background: #102644;
+}
+.plan-layout > [data-homework] { margin: 1rem auto 0; text-align: center; }
+.plan-layout [data-homework] > .cloud-link { margin: .2rem; }
 .hw-box label {font: inherit; color: #edfaff; text-align: left;}
 .hw-box .hw-code[hidden] { display: none; }
 .hw-code { min-width: 0; }

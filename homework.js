@@ -207,9 +207,13 @@
   function ready() {
     if (busy) return;
     hideCode();
-    try { coachLogin.hidden = !!read("device")?.paired; } catch { coachLogin.hidden = true; }
+    coachLogin.hidden = true;
     button.textContent = "Submit homework";
-    status.textContent = home ? "Send completed work and games to your coach" : "Send saved games to your coach";
+    status.textContent = "";
+    if (home && role === "student") {
+      try { container.hidden = !pending().length; }
+      catch { container.hidden = false; }
+    }
   }
   function enqueue(data) {
     if (role === "coach") return;
@@ -218,6 +222,7 @@
       window.dispatchEvent(new Event("sprintersave"));
       ready();
     } catch {
+      container.hidden = false;
       status.textContent = "Storage full. This result could not be saved.";
     }
   }
@@ -251,6 +256,7 @@
       const code = access.clean(input);
       if (!paired && !access.valid(code, "student")) {
         pairing.hidden = false;
+        coachLogin.hidden = false;
         button.textContent = "Pair & submit";
         status.textContent = codeHint();
         input.focus();
