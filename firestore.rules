@@ -4,17 +4,20 @@ service cloud.firestore {
     function validInvite(role, proof) {
       return proof is string && (
         (role == 'student' && proof == get(/databases/$(database)/documents/private/invite).data.proof) ||
+        (role == 'studentPin' && proof == get(/databases/$(database)/documents/private/studentPin).data.proof) ||
         (role == 'coach' && proof == get(/databases/$(database)/documents/private/coach).data.proof)
       );
     }
 
     function verifiedDevice(uid, role) {
       let device = get(/databases/$(database)/documents/devices/$(uid)).data;
-      return device.role == role && validInvite(role, device.proof);
+      return (device.role == role && validInvite(role, device.proof)) ||
+        (role == 'student' && device.role == 'studentPin' && validInvite('studentPin', device.proof) &&
+          get(/databases/$(database)/documents/pairRequests/$(uid)).data.state == 'approved');
     }
 
     function pairedAs(role) {
-      return request.auth != null && (
+      return role in ['student', 'coach'] && request.auth != null && (
         (role == 'student' && exists(/databases/$(database)/documents/pairing/student) &&
           get(/databases/$(database)/documents/pairing/student).data.uid == request.auth.uid) ||
         (exists(/databases/$(database)/documents/devices/$(request.auth.uid)) &&
@@ -29,8 +32,27 @@ service cloud.firestore {
         && validInvite(request.resource.data.role, request.resource.data.proof);
     }
 
+    // A PIN can only request pairing. The coach approves a matching number
+    // while it is fresh. A request contains no PIN, proof or homework.
+    match /pairRequests/{uid} {
+      allow create: if request.auth != null && request.auth.uid == uid
+        && get(/databases/$(database)/documents/devices/$(uid)).data.role == 'studentPin'
+        && request.resource.data.keys().hasOnly(['tag', 'state', 'until'])
+        && request.resource.data.tag.matches('[0-9]{4}')
+        && request.resource.data.state == 'pending'
+        && request.resource.data.until is int
+        && request.resource.data.until > request.time.toMillis()
+        && request.resource.data.until <= request.time.toMillis() + 660000;
+      allow get: if request.auth != null && (request.auth.uid == uid || pairedAs('coach'));
+      allow list: if pairedAs('coach');
+      allow update: if pairedAs('coach') && resource.data.state == 'pending'
+        && resource.data.until > request.time.toMillis()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state'])
+        && request.resource.data.state in ['approved','declined'];
+    }
+
     match /progress/{role} {
-      allow get: if pairedAs(role);
+      allow get: if pairedAs(role) || (role == 'student' && pairedAs('coach'));
       allow create, update: if pairedAs(role)
         && request.resource.data.keys().hasOnly(['version', 'data'])
         && request.resource.data.version == 1

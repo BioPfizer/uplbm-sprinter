@@ -11,6 +11,12 @@
   const field = selector => container.querySelector(selector);
   const storage = window.practiceStore;
   const role = storage.role;
+  if (role === "preview") {
+    container.innerHTML = '<button type="button" class="cloud-link" disabled>Submit homework · Preview only</button>';
+    window.homework = { recordGame() {}, keepCheck() {} };
+    window.startSprinterBackup();
+    return;
+  }
   const read = key => JSON.parse((key === "device" ? localStorage : storage).getItem(prefix + key));
   const save = (key, value) => (key === "device" ? localStorage : storage).setItem(prefix + key, JSON.stringify(value));
   const hash = async text => {
@@ -47,14 +53,18 @@
       body: JSON.stringify(encode(data).mapValue) });
   }
 
+  const access = window.createStudentAccess({ root, request, write, hash, sessionToken });
+
   let tokenPromise, cachedToken, refreshAfter = 0;
-  async function sessionToken(code, requestedRole = role) {
+  async function sessionToken(code, requestedRole = role, notice = status) {
+    const coachToken = code && role === "coach" && requestedRole === "student" && access.isPin(code)
+      ? await sessionToken() : null;
     if (tokenPromise) {
       if (!code) return tokenPromise;
       await tokenPromise.catch(() => {});
     }
     if (!code && cachedToken && Date.now() < refreshAfter) return cachedToken;
-    tokenPromise = authenticate(code, requestedRole);
+    tokenPromise = authenticate(code, requestedRole, notice, coachToken);
     try {
       cachedToken = await tokenPromise;
       refreshAfter = Date.now() + 45 * 60 * 1000;
@@ -62,7 +72,7 @@
     } finally { tokenPromise = null; }
   }
 
-  async function authenticate(code, requestedRole) {
+  async function authenticate(code, requestedRole, notice, coachToken) {
     let device = code ? null : read("device");
     let token, uid;
     if (!device) {
@@ -84,7 +94,11 @@
     }
     if (!device.paired) {
       if (!code) throw Error("Family code required");
-      await write("devices/" + uid, { role: requestedRole, proof: await hash(code) }, token);
+      if (requestedRole === "student" && access.isPin(code)) {
+        await access.pair(uid, token, code, notice, coachToken);
+      } else {
+        await write("devices/" + uid, { role: requestedRole, proof: await hash(code) }, token);
+      }
       device.paired = true;
     }
     save("device", device);
@@ -164,6 +178,7 @@
             autocapitalize="characters" type="password" placeholder="Student code" aria-describedby="hw-hint">
           <button type="button" aria-controls="hw-code">Show</button>
         </div>
+        <button type="button" data-code-mode>Use 16-character code</button>
       </div>
       <button type="submit">Submit homework</button>
       <p id="hw-hint" role="status" aria-live="polite"></p>
@@ -176,16 +191,8 @@
   const pairing = field(".hw-code");
   const status = field("p");
   let busy = false;
-  // Accept iPad smart dashes, full-width characters and invisible copy/paste separators.
-  const familyCode = () => input.value.normalize("NFKC").toUpperCase()
-    .replace(/[\s\p{Dash_Punctuation}\u2212\u00ad\u200b-\u200f\u2060\ufeff]/gu, "");
-  function codeHint() {
-    const code = familyCode();
-    if (/[^A-Z2-9]/.test(code)) return "Use letters and digits 2–9. Dashes are optional.";
-    if (code.length > 16) return "Too many characters. Paste only the student code.";
-    if (code.length === 16) return "16 / 16 · Ready to pair";
-    return code.length ? code.length + " / 16 · Keep typing" : "Enter 16 characters. Dashes are optional.";
-  }
+  const modeButton = field("[data-code-mode]");
+  const { message: codeHint } = access.codeField(field("form"), field("label"), modeButton);
   input.addEventListener("input", () => { if (!busy) status.textContent = codeHint(); });
   reveal.addEventListener("click", () => {
     input.type = input.type === "password" ? "text" : "password";
@@ -241,15 +248,15 @@
         return;
       }
       const paired = read("device")?.paired;
-      const code = familyCode();
-      if (!paired && !/^[A-Z2-9]{16}$/.test(code)) {
+      const code = access.clean(input);
+      if (!paired && !access.valid(code, "student")) {
         pairing.hidden = false;
         button.textContent = "Pair & submit";
         status.textContent = codeHint();
         input.focus();
         return;
       }
-      busy = input.readOnly = button.disabled = coachLogin.disabled = true;
+      busy = input.readOnly = modeButton.disabled = button.disabled = coachLogin.disabled = true;
       status.textContent = "Connecting…";
       const token = await sessionToken(paired ? "" : code);
       hideCode();
@@ -274,7 +281,8 @@
       button.textContent = "Submit homework";
       status.textContent = sent ? "Submitted ✓" : "Already submitted ✓";
     } catch (error) {
-      if (error.status === 403) {
+      if (error.pinMessage) status.textContent = error.pinMessage;
+      else if (error.status === 403) {
         status.textContent = pairing.hidden ? "Device not authorised. Ask your coach." : "This form only accepts a Student code. For a Coach code, tap Coach sign-in below.";
       } else if (error.status === 400 || error.status === 401) {
         status.textContent = "Could not submit. Check the paired browser with your coach.";
@@ -282,16 +290,16 @@
         status.textContent = (sent ? "Some sent. " : "") + "Submission incomplete. Check storage and connection, then retry.";
       }
     } finally {
-      busy = input.readOnly = button.disabled = coachLogin.disabled = false;
+      busy = input.readOnly = modeButton.disabled = button.disabled = coachLogin.disabled = false;
       window.dispatchEvent(new Event("sprintersave"));
     }
   });
   if (role === "coach") {
-    container.innerHTML = '<button class="cloud-link" data-reports type="button">View student answers →</button>';
+    container.innerHTML = '<button class="cloud-link" data-open-preview type="button">View as student</button> <button class="cloud-link" data-reports type="button">View student answers →</button>';
   } else if (home) new MutationObserver(ready).observe(document.getElementById("home-screen"), {attributes:true, attributeFilter:["hidden"]});
   ready();
   window.startSprinterBackup?.({
-    paired: () => !!read("device")?.paired, sessionToken, hash,
+    paired: () => !!read("device")?.paired, sessionToken, hash, access,
     takeCode() {
       const code = input.value;
       ready();
@@ -318,10 +326,10 @@
       } while (page);
       return rows.sort((a,b) => b.received.localeCompare(a.received));
     },
-    async load() {
+    async load(profile = role) {
       const token = await sessionToken();
       try {
-        const doc = await request(root + "progress/" + role, { method: "GET", headers: { Authorization: "Bearer " + token } });
+        const doc = await request(root + "progress/" + profile, { method: "GET", headers: { Authorization: "Bearer " + token } });
         if (doc.fields?.version?.integerValue !== "1" || !doc.updateTime) throw Error("Unexpected save");
         return { data: doc.fields.data.stringValue, time: doc.updateTime };
       } catch (error) {

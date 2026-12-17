@@ -1,3 +1,36 @@
+.student-preview {
+  padding: .52rem .9rem;
+  background: #1b4369;
+  color: #e2f9ff;
+  text-align: center;
+  font: 650 .86rem/1.4 system-ui, sans-serif;
+}
+#sprinter-cloud .device-request { display: flex; gap: .5rem; }
+#sprinter-cloud .device-request button:first-child, #sprinter-cloud [data-preview] {
+  color: #09223f;
+  background: #a3f4dd;
+}
+#sprinter-cloud [data-code-mode], .hw-box .hw-code [data-code-mode] {
+  display: block;
+  font-size: .9rem;
+  color: #a2eaff;
+  background: transparent;
+  border: 0;
+  padding: .48rem;
+  margin: 0;
+}
+#sprinter-cloud [data-code-mode][hidden] { display: none; }
+#sprinter-cloud input[inputmode=numeric], .hw-box input[inputmode=numeric] {
+  min-height: 54px;
+  font-size: 1.25rem;
+  letter-spacing: .12rem;
+  font-variant-numeric: tabular-nums;
+}
+#sprinter-cloud input::placeholder, .hw-box input::placeholder {
+  color: #a7c3df;
+  font-size: 1rem;
+  letter-spacing: normal;
+}
 .cloud-link, #sprinter-cloud :is(button, select, input, summary) {
   appearance: none;
   box-sizing: border-box;

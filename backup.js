@@ -7,15 +7,29 @@
     if (device?.paired && device.role === "coach") role = "coach";
   } catch { /* Continue with on-device practice. */ }
 
+  const previewKey = "bm-sprinter.student-preview.v1";
+  const previewPrefix = "preview.";
+  const clearPreview = () => {
+    sessionStorage.removeItem(previewKey);
+    for (const key of Object.keys(sessionStorage)) {
+      if (key.startsWith(previewPrefix + "bm-sprinter.")) sessionStorage.removeItem(key);
+    }
+  };
+  let preview;
+  try {
+    if (role === "coach") preview = JSON.parse(sessionStorage.getItem(previewKey));
+    else clearPreview();
+  } catch { /* The preview needs tab storage. */ }
+  if (preview) role = "preview";
   // Preserve existing student keys. Coach practice never touches those keys.
-  const prefix = role === "coach" ? "coach." : "";
+  const prefix = preview ? previewPrefix : role === "coach" ? "coach." : "";
   const store = window.practiceStore = {
     role,
-    getItem: key => localStorage.getItem(prefix + key),
-    setItem: (key, value) => localStorage.setItem(prefix + key, value),
-    removeItem: key => localStorage.removeItem(prefix + key)
+    getItem: key => (preview ? sessionStorage : localStorage).getItem(prefix + key),
+    setItem: (key, value) => (preview ? sessionStorage : localStorage).setItem(prefix + key, value),
+    removeItem: key => (preview ? sessionStorage : localStorage).removeItem(prefix + key)
   };
-  const allowed = /^bm-sprinter\.(family-practice\.v1|quick-check\.v3|pit-lane\.verb-cup\.v1|astronomy\.v1|homework\.(queue\.[a-f0-9-]+|sent\.[a-z0-9.-]+))$/;
+  const allowed = /^bm-sprinter\.(last-page\.v1|family-practice\.v1|quick-check\.v3|pit-lane\.verb-cup\.v1|astronomy\.v1|homework\.(queue\.[a-f0-9-]+|sent\.[a-z0-9.-]+))$/;
   const baseKey = "bm-sprinter.cloud-base.v1";
 
   function snapshot() {
@@ -82,7 +96,59 @@
     }
   }
 
+  const pageKey = "bm-sprinter.last-page.v1";
+  const screens = { plan: "./", quick: "./", pit: "pit-lane/", astronomy: "astronomy/" };
+  const site = new URL("./", document.currentScript.src);
+  const currentPage = () => {
+    if (document.getElementById("pit-score")) return "pit";
+    if (document.getElementById("notice")) return "astronomy";
+    return document.getElementById("quick-check-dialog")?.open ? "quick" : "plan";
+  };
+
+  function beginPreview(remote) {
+    const values = remote ? parse(remote.data) : {};
+    clearPreview();
+    for (const [key, value] of Object.entries(values)) {
+      if (!key.startsWith("bm-sprinter.homework.")) sessionStorage.setItem(previewPrefix + key, value);
+    }
+    const screen = JSON.parse(values[pageKey] || '"plan"');
+    const where = Object.hasOwn(screens, screen) ? screens[screen] : screens.plan;
+    sessionStorage.setItem(previewKey, JSON.stringify({ from: location.href, time: remote?.time, screen }));
+    location.assign(new URL(where + "?v=6", site));
+  }
+
   window.startSprinterBackup = api => {
+    if (preview) {
+      const exit = document.querySelector(".cloud-link[data-cloud]");
+      exit.textContent = "Exit student view";
+      const strip = document.createElement("aside");
+      strip.className = "student-preview";
+      strip.textContent = preview.time
+        ? "Student view · Saved " + new Date(preview.time).toLocaleString("en-MY") + " · Changes stay in this tab"
+        : "Student view · No cloud save yet · Starting from the beginning";
+      document.body.prepend(strip);
+      exit.onclick = () => {
+        clearPreview();
+        const from = new URL(preview.from, site);
+        location.replace(from.origin === site.origin && from.pathname.startsWith(site.pathname) ? from : site);
+      };
+      document.querySelectorAll("[data-cloud]:not(.cloud-link),[data-coach-login]").forEach(el => el.hidden = true);
+      window.addEventListener("pageshow", event => {
+        if (event.persisted && !sessionStorage.getItem(previewKey)) location.reload();
+      });
+      window.addEventListener("storage", event => {
+        if (event.key === authKey && JSON.parse(event.newValue || "null")?.role !== "coach") {
+          clearPreview();
+          location.reload();
+        }
+      });
+      if (preview.screen === "quick" && document.getElementById("quick-check-dialog")?.open === false) {
+        document.getElementById("quick-check")?.click();
+        preview.screen = "plan";
+        sessionStorage.setItem(previewKey, JSON.stringify(preview));
+      }
+      return;
+    }
     const dialog = document.createElement("dialog");
     dialog.id = "sprinter-cloud";
     dialog.setAttribute("aria-labelledby", "cloud-title");
@@ -93,6 +159,11 @@
         <button data-download></button><button data-upload></button>
       </div>
       <button type="button" data-sync>Sync now</button>
+      <div data-coach-tools hidden>
+        <button type="button" data-preview>View as student</button>
+        <button type="button" data-requests>Approve a device</button>
+        <div data-request-list role="status"></div>
+      </div>
       <button type="button" data-read>View student answers</button>
       <details data-login>
         <summary>Pair or switch profile</summary>
@@ -100,12 +171,14 @@
           <label>Profile<select name="role"><option value="student">Student</option><option value="coach">Coach</option></select></label>
           <label><span data-code-label>Student code</span><input type="password" autocorrect="off" spellcheck="false" name="code" autocomplete="off" autocapitalize="characters" required></label>
           <button type="submit">Pair &amp; restore</button>
+          <button type="button" data-code-mode>Use long code</button>
         </form>
       </details>
       <button type="button" data-end-coach hidden>Sign out of coach profile</button>
       <p data-info></p><div data-results translate="no"></div>`;
     document.body.append(dialog);
     const q = selector => dialog.querySelector(selector);
+    const login = api.access.codeField(q("form"), q("[data-code-label]"), q("[data-code-mode]"));
     const paired = () => { try { return api.paired(); } catch { return false; } };
     const profile = role === "coach" ? "Coach" : "Student";
     const link = document.querySelector(".cloud-link[data-cloud]");
@@ -207,14 +280,29 @@
       q("input").value = "";
       q("[data-results]").replaceChildren();
     });
+    if (role === "coach") {
+      q("[data-coach-tools]").hidden = false;
+      q("[data-preview]").onclick = async () => {
+        const btn = q("[data-preview]");
+        btn.disabled = true;
+        try {
+          if (saving || switching) { q("#cloud-status").textContent = "Wait for this save, then try again."; return; }
+          clearTimeout(timer);
+          await sync(true);
+          if (!conflict) beginPreview(await api.load("student"));
+        } catch { q("#cloud-status").textContent = "Could not open student view. Check the connection."; }
+        finally { btn.disabled = false; }
+      };
+      q("[data-requests]").onclick = () => api.access.approvals(q("[data-request-list]"));
+    }
     function labelProfile() {
       const coach = q("select").value === "coach";
-      q("[data-code-label]").textContent = coach ? "Coach code" : "Student code";
-      q("form button").textContent = coach ? "Sign in as Coach" : "Pair & restore";
+      login.setMode(coach ? "coach" : "pin");
+      q("form [type=submit]").textContent = coach ? "Sign in as Coach" : "Pair & restore";
     }
     q("select").onchange = labelProfile;
     document.addEventListener("click", event => {
-      const button = event.target.closest("[data-cloud], [data-reports], [data-coach-login]");
+      const button = event.target.closest("[data-cloud], [data-reports], [data-coach-login], [data-open-preview]");
       if (!button || button.disabled) return;
       const coach = button.hasAttribute("data-coach-login");
       q("[data-login]").open = coach || !paired();
@@ -226,6 +314,7 @@
       }
       dialog.showModal();
       if (button.hasAttribute("data-reports")) review();
+      if (button.hasAttribute("data-open-preview") && role === "coach") q("[data-preview]").click();
     });
     q("[data-end-coach]").hidden = role !== "coach";
     q("[data-end-coach]").onclick = () => {
@@ -245,16 +334,20 @@
     q("[data-upload]").onclick = () => sync(false, true);
     q("form").onsubmit = async event => {
       event.preventDefault();
-      const code = q("input").value.normalize("NFKC").toUpperCase().replace(/[\s\p{Dash_Punctuation}\u2212\u00ad\u200b-\u200f\u2060\ufeff]/gu, "");
-      if (!/^[A-Z2-9]{16}$/.test(code)) { q("#cloud-status").textContent = "Enter your 16-character code."; return; }
+      const code = api.access.clean(q("input"));
+      if (!api.access.valid(code, q("select").value)) {
+        q("#cloud-status").textContent = login.message();
+        return;
+      }
       if (saving) { q("#cloud-status").textContent = "Finishing a save. Try again in a moment."; return; }
       switching = true;
       clearTimeout(timer);
-      q("form button").disabled = true;
+      q("form [type=submit]").disabled = true;
+      q("select").disabled = q("[data-code-mode]").disabled = q("input").readOnly = true;
       try {
         q("#cloud-status").textContent = "Connecting…";
         const requested = q("select").value;
-        await api.sessionToken(code, requested);
+        await api.sessionToken(code, requested, q("#cloud-status"));
         q("input").value = "";
         if (requested === role) {
           switching = false;
@@ -263,14 +356,21 @@
         }
       } catch (e) {
         switching = false;
-        q("#cloud-status").textContent = e.status === 403 ? "Code declined. Check that the selected profile matches your code." : "Could not connect. Try again.";
-      } finally { q("form button").disabled = false; }
+        q("#cloud-status").textContent = e.pinMessage || (e.status === 403 ? "Code declined. Check that the selected profile matches your code." : "Could not connect. Try again.");
+      } finally {
+        q("form [type=submit]").disabled = false;
+        q("select").disabled = q("[data-code-mode]").disabled = q("input").readOnly = false;
+      }
     };
-    window.addEventListener("sprintersave", () => schedule());
+    window.addEventListener("sprintersave", () => {
+      try { store.setItem(pageKey, JSON.stringify(currentPage())); } catch { /* Main save reports storage errors. */ }
+      schedule();
+    });
     window.addEventListener("sprinterpaired", () => schedule(100));
     window.addEventListener("online", () => sync(true));
     window.addEventListener("pageshow", e => {
       if (!e.persisted) return;
+      if (sessionStorage.getItem(previewKey)) { location.reload(); return; }
       if ((JSON.parse(localStorage.getItem(authKey) || "null")?.role || "student") !== role) location.reload();
       else sync(true);
     });

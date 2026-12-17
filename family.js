@@ -136,7 +136,8 @@ function save() {
     storageAvailable = false;
   }
   const message = storageAvailable
-    ? window.practiceStore.role === "coach" ? "Coach practice is separate from student homework."
+    ? window.practiceStore.role === "preview" ? "Student view · Your practice here won’t change his answers."
+      : window.practiceStore.role === "coach" ? "Coach practice is separate from student homework."
       : "Drafts save here. Submit homework sends completed answers to your coach."
     : "Browser storage is unavailable. Keep this page open to retain your work.";
   lookup("storage-note").textContent = message;
