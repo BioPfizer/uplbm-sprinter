@@ -89,6 +89,9 @@
     }
     save("device", device);
     if (code && role !== requestedRole) {
+      if (requestedRole === "coach") {
+        try { sessionStorage.setItem("bm-sprinter.open-reports", "1"); } catch { /* Reports can also be opened manually. */ }
+      }
       location.reload();
       return;
     }
@@ -155,18 +158,20 @@
   container.innerHTML = `
     <form class="hw-box">
       <div class="hw-code" hidden>
-        <label for="hw-code">Pair this browser once</label>
+        <label for="hw-code">Student code for homework</label>
         <div class="hw-entry">
           <input id="hw-code" autocomplete="one-time-code" spellcheck="false" autocorrect="off"
-            autocapitalize="characters" type="password" placeholder="Family code" aria-describedby="hw-hint">
+            autocapitalize="characters" type="password" placeholder="Student code" aria-describedby="hw-hint">
           <button type="button" aria-controls="hw-code">Show</button>
         </div>
       </div>
       <button type="submit">Submit homework</button>
       <p id="hw-hint" role="status" aria-live="polite"></p>
+      <button type="button" data-coach-login>Coach sign-in →</button>
     </form>`;
   const button = field("button[type=submit]");
-  const reveal = field("button[type=button]");
+  const reveal = field("[aria-controls=hw-code]");
+  const coachLogin = field("[data-coach-login]");
   const input = field("input");
   const pairing = field(".hw-code");
   const status = field("p");
@@ -177,7 +182,7 @@
   function codeHint() {
     const code = familyCode();
     if (/[^A-Z2-9]/.test(code)) return "Use letters and digits 2–9. Dashes are optional.";
-    if (code.length > 16) return "Too many characters. Paste only the family code.";
+    if (code.length > 16) return "Too many characters. Paste only the student code.";
     if (code.length === 16) return "16 / 16 · Ready to pair";
     return code.length ? code.length + " / 16 · Keep typing" : "Enter 16 characters. Dashes are optional.";
   }
@@ -195,6 +200,7 @@
   function ready() {
     if (busy) return;
     hideCode();
+    try { coachLogin.hidden = !!read("device")?.paired; } catch { coachLogin.hidden = true; }
     button.textContent = "Submit homework";
     status.textContent = home ? "Send completed work and games to your coach" : "Send saved games to your coach";
   }
@@ -243,10 +249,11 @@
         input.focus();
         return;
       }
-      busy = input.readOnly = button.disabled = true;
+      busy = input.readOnly = button.disabled = coachLogin.disabled = true;
       status.textContent = "Connecting…";
       const token = await sessionToken(paired ? "" : code);
       hideCode();
+      coachLogin.hidden = true;
       button.textContent = "Submit homework";
       const done = new Set();
       for (const item of rows) {
@@ -268,14 +275,14 @@
       status.textContent = sent ? "Submitted ✓" : "Already submitted ✓";
     } catch (error) {
       if (error.status === 403) {
-        status.textContent = pairing.hidden ? "Device not authorised. Ask your coach." : "Pairing declined. Tap Show to check the code or use the paired browser.";
+        status.textContent = pairing.hidden ? "Device not authorised. Ask your coach." : "This form only accepts a Student code. For a Coach code, tap Coach sign-in below.";
       } else if (error.status === 400 || error.status === 401) {
         status.textContent = "Could not submit. Check the paired browser with your coach.";
       } else {
         status.textContent = (sent ? "Some sent. " : "") + "Submission incomplete. Check storage and connection, then retry.";
       }
     } finally {
-      busy = input.readOnly = button.disabled = false;
+      busy = input.readOnly = button.disabled = coachLogin.disabled = false;
       window.dispatchEvent(new Event("sprintersave"));
     }
   });
@@ -285,6 +292,11 @@
   ready();
   window.startSprinterBackup?.({
     paired: () => !!read("device")?.paired, sessionToken, hash,
+    takeCode() {
+      const code = input.value;
+      ready();
+      return code;
+    },
     async reports() {
       if (role !== "coach") return [];
       const token = await sessionToken();

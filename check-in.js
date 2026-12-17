@@ -143,6 +143,7 @@
         ${button("start", 'Quick check <span class="qc-arrow" aria-hidden="true">→</span>', "primary")}
         ${button("practice", "Go to plan")}
         <button type="button" class="qc-button" data-cloud>Restore progress</button>
+        <button type="button" class="qc-button" data-coach-login>Coach sign-in</button>
       </div>`, `
       <div class="qc-illustration">
         <div class="qc-time"><span aria-hidden="true"></span>3 min</div>

@@ -48,8 +48,7 @@
 #sprinter-cloud section { margin-top: 1rem; padding: .75rem; border-radius: 12px; background: #031327aa; }
 #sprinter-cloud [data-results] summary { text-align: left; }
 #sprinter-cloud [data-results] strong { color: #fff; }
-#quick-check-dialog [data-cloud] {
-  grid-column: 1 / -1;
+#quick-check-dialog :is([data-cloud],[data-coach-login]) {
   color: #a1ecff;
   background: #163658;
   border: 1px solid #79daff55;
@@ -99,6 +98,12 @@
   padding-inline: 10px;
 }
 .hw-box button {color:#06203b; background: #89eafa; font-weight: 750; cursor:pointer;}
+.hw-box [data-coach-login] {
+  background: #122d4b;
+  color: #a1ecff;
+  border-color: #79daff55;
+}
+.hw-box [data-coach-login][hidden] { display: none; }
 .hw-box button:active {background: #5ed1ed;}
 .hw-box button:disabled {opacity: .7; cursor: wait;}
 [data-homework] .hw-box p {font: 500 14px/1.4 system-ui,sans-serif; margin:0; text-align:center; color:#d4e6f7;}

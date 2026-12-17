@@ -98,7 +98,7 @@
         <summary>Pair or switch profile</summary>
         <form>
           <label>Profile<select name="role"><option value="student">Student</option><option value="coach">Coach</option></select></label>
-          <label>Private code<input type="password" name="code" autocomplete="off" autocapitalize="characters" required></label>
+          <label><span data-code-label>Student code</span><input type="password" autocorrect="off" spellcheck="false" name="code" autocomplete="off" autocapitalize="characters" required></label>
           <button type="submit">Pair &amp; restore</button>
         </form>
       </details>
@@ -171,6 +171,15 @@
         const when = remote?.time ? new Date(remote.time).toLocaleString("en-MY") : "";
         status(remote ? "Saved" : "Ready", when ? profile + " · Cloud saved " + when : profile + " · Ready to save your first activity.");
         if (snapshot() !== data) queued = true;
+        if (role === "coach") {
+          try {
+            if (sessionStorage.getItem("bm-sprinter.open-reports")) {
+              sessionStorage.removeItem("bm-sprinter.open-reports");
+              if (!dialog.open) dialog.showModal();
+              review();
+            }
+          } catch { /* Session storage may be unavailable. */ }
+        }
       } catch (err) {
         remote = undefined;
         conflict = false;
@@ -198,11 +207,23 @@
       q("input").value = "";
       q("[data-results]").replaceChildren();
     });
+    function labelProfile() {
+      const coach = q("select").value === "coach";
+      q("[data-code-label]").textContent = coach ? "Coach code" : "Student code";
+      q("form button").textContent = coach ? "Sign in as Coach" : "Pair & restore";
+    }
+    q("select").onchange = labelProfile;
     document.addEventListener("click", event => {
-      const button = event.target.closest("[data-cloud], [data-reports]");
-      if (!button) return;
-      q("[data-login]").open = !paired();
-      q("select").value = paired() && !q("[data-login]").open && role === "student" ? "coach" : "student";
+      const button = event.target.closest("[data-cloud], [data-reports], [data-coach-login]");
+      if (!button || button.disabled) return;
+      const coach = button.hasAttribute("data-coach-login");
+      q("[data-login]").open = coach || !paired();
+      q("select").value = coach || (paired() && role === "student") ? "coach" : "student";
+      labelProfile();
+      if (coach) {
+        q("input").value = api.takeCode();
+        q("#cloud-status").textContent = "View student answers and practise separately.";
+      }
       dialog.showModal();
       if (button.hasAttribute("data-reports")) review();
     });
@@ -242,7 +263,7 @@
         }
       } catch (e) {
         switching = false;
-        q("#cloud-status").textContent = e.status === 403 ? "Check the profile and private code." : "Could not connect. Try again.";
+        q("#cloud-status").textContent = e.status === 403 ? "Code declined. Check that the selected profile matches your code." : "Could not connect. Try again.";
       } finally { q("form button").disabled = false; }
     };
     window.addEventListener("sprintersave", () => schedule());
