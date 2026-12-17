@@ -1,0 +1,271 @@
+"use strict";
+(() => {
+  const authKey = "bm-sprinter.homework.device";
+  let role = "student";
+  try {
+    const device = JSON.parse(localStorage.getItem(authKey));
+    if (device?.paired && device.role === "coach") role = "coach";
+  } catch { /* Continue with on-device practice. */ }
+
+  // Preserve existing student keys. Coach practice never touches those keys.
+  const prefix = role === "coach" ? "coach." : "";
+  const store = window.practiceStore = {
+    role,
+    getItem: key => localStorage.getItem(prefix + key),
+    setItem: (key, value) => localStorage.setItem(prefix + key, value),
+    removeItem: key => localStorage.removeItem(prefix + key)
+  };
+  const allowed = /^bm-sprinter\.(family-practice\.v1|quick-check\.v3|pit-lane\.verb-cup\.v1|astronomy\.v1|homework\.(queue\.[a-f0-9-]+|sent\.[a-z0-9.-]+))$/;
+  const baseKey = "bm-sprinter.cloud-base.v1";
+
+  function snapshot() {
+    const keys = Object.keys(localStorage).filter(k => k.startsWith(prefix) && allowed.test(k.slice(prefix.length))).sort();
+    return JSON.stringify(Object.fromEntries(keys.map(k => [k.slice(prefix.length), localStorage.getItem(k)])));
+  }
+
+  function parse(data) {
+    const values = JSON.parse(data);
+    if (!values || Array.isArray(values) || typeof values !== "object") throw Error("Invalid save");
+    for (const [key, value] of Object.entries(values)) {
+      if (!allowed.test(key) || typeof value !== "string") throw Error("Unexpected save field");
+      JSON.parse(value);
+    }
+    return values;
+  }
+
+  function summary(data) {
+    const values = parse(data);
+    const read = part => JSON.parse(values["bm-sprinter." + part] || "null");
+    const records = Object.values(read("family-practice.v1")?.records || {});
+    const check = read("quick-check.v3");
+    const parts = [];
+    if (records.length) parts.push(records.length + " sessions started · " + records.filter(r => r.complete).length + " complete");
+    if (check?.result || check?.draft) parts.push("Quick check");
+    if (read("pit-lane.verb-cup.v1")) parts.push("Pit Lane");
+    if (read("astronomy.v1")) parts.push("Astronomy");
+    if (Object.keys(values).some(k => k.includes(".queue."))) parts.push("Unsent homework");
+    return parts.join(" · ");
+  }
+
+  function apply(data) {
+    const next = parse(data);
+    const current = parse(snapshot());
+    for (const [key, value] of Object.entries(next)) store.setItem(key, value);
+    for (const key of Object.keys(current)) if (!Object.hasOwn(next, key)) store.removeItem(key);
+  }
+
+  function showReports(host, rows) {
+    host.replaceChildren();
+    const add = (root, tag, text) => {
+      const el = document.createElement(tag);
+      el.textContent = text;
+      root.append(el);
+      return el;
+    };
+    add(host, "h3", "Student submissions · " + rows.length);
+    for (const row of rows) {
+      const details = add(host, "details", "");
+      const date = new Date(row.received).toLocaleString("en-MY", { dateStyle: "medium", timeStyle: "short" });
+      const name = row.answers?.[0]?.plan === "verb-cup" ? "Verb Cup " + row.activity : row.activity;
+      add(details, "summary", name + " · " + date);
+      if (row.words?.length) add(details, "p", "Review · " + row.words.join(", "));
+      for (const a of row.answers || []) {
+        const block = add(details, "section", "");
+        add(block, "strong", a.question);
+        if (a.first != null && a.first !== a.answer) add(block, "p", "First try · " + a.first);
+        add(block, "p", "Answer · " + (a.answer || (a.paper ? "On paper" : "—")));
+        if (a.correct != null) add(block, "p", "Correct · " + a.correct);
+        if (a.attempts) add(block, "p", "Attempts · " + a.attempts);
+        if (a.support) add(block, "p", "Support · " + a.support);
+        if (a.score != null) add(block, "p", "Mark · " + a.score + "/" + a.points);
+      }
+    }
+  }
+
+  window.startSprinterBackup = api => {
+    const dialog = document.createElement("dialog");
+    dialog.id = "sprinter-cloud";
+    dialog.setAttribute("aria-labelledby", "cloud-title");
+    dialog.innerHTML = `<header><h2 id="cloud-title">Save &amp; restore</h2><button type="button" data-close aria-label="Close">×</button></header>
+      <p id="cloud-status" role="status"></p>
+      <div data-conflict hidden>
+        <p>Two different saves. Choose which one to keep on both devices.</p>
+        <button data-download></button><button data-upload></button>
+      </div>
+      <button type="button" data-sync>Sync now</button>
+      <button type="button" data-read>View student answers</button>
+      <details data-login>
+        <summary>Pair or switch profile</summary>
+        <form>
+          <label>Profile<select name="role"><option value="student">Student</option><option value="coach">Coach</option></select></label>
+          <label>Private code<input type="password" name="code" autocomplete="off" autocapitalize="characters" required></label>
+          <button type="submit">Pair &amp; restore</button>
+        </form>
+      </details>
+      <button type="button" data-end-coach hidden>Sign out of coach profile</button>
+      <p data-info></p><div data-results translate="no"></div>`;
+    document.body.append(dialog);
+    const q = selector => dialog.querySelector(selector);
+    const paired = () => { try { return api.paired(); } catch { return false; } };
+    const profile = role === "coach" ? "Coach" : "Student";
+    const link = document.querySelector(".cloud-link[data-cloud]");
+    let timer, saving = false, queued = false, remote, conflict = false, switching = false;
+    function status(label, message) {
+      link.textContent = paired() ? profile + " · " + label : "Save & restore";
+      q("#cloud-status").textContent = message;
+      q("[data-sync]").hidden = !paired() || conflict;
+      q("[data-read]").hidden = role !== "coach" || !paired();
+      q("[data-conflict]").hidden = !conflict;
+      q("[data-info]").textContent = role === "coach" ? "Coach practice is separate. Switch back before sharing this device." :
+        "Cloud saves include drafts. Use Submit homework to share completed answers with your coach.";
+    }
+    const base = () => JSON.parse(store.getItem(baseKey) || "null");
+    async function remember(data, time) {
+      store.setItem(baseKey, JSON.stringify({ digest: await api.hash(data), time }));
+    }
+    async function restore() {
+      const previous = snapshot();
+      if (summary(previous)) store.setItem("bm-sprinter.before-restore", previous);
+      try { apply(remote.data); } catch (error) { apply(previous); throw error; }
+      await remember(remote.data, remote.time);
+      location.reload();
+    }
+    function schedule(delay = 700) {
+      if (!paired() || switching || conflict) return;
+      clearTimeout(timer);
+      status("Saving…", "Saving progress…");
+      timer = setTimeout(() => sync(), delay);
+    }
+    async function sync(check = false, replace = false) {
+      if (!paired() || switching || (conflict && !replace)) return;
+      if (saving) { queued = true; return; }
+      saving = true;
+      clearTimeout(timer);
+      try {
+        const last = base();
+        if (check || remote === undefined) remote = await api.load();
+        const data = snapshot();
+        const digest = await api.hash(data);
+        if (data === remote?.data) {
+          await remember(data, remote.time);
+        } else if (remote && !replace && remote.time !== last?.time) {
+          if (snapshot() !== data) { queued = true; return; }
+          if (digest === last?.digest || !summary(data)) {
+            await restore();
+            return;
+          }
+          if (summary(remote.data)) {
+            conflict = true;
+            q("[data-download]").textContent = "Use cloud · " + summary(remote.data);
+            q("[data-upload]").textContent = "Use this device · " + summary(data);
+            status("Choose save", "Your progress is safe on this device.");
+            return;
+          }
+        }
+        if (data !== remote?.data && summary(data)) {
+          const time = await api.store(data, remote?.time);
+          remote = { data, time };
+          await remember(data, time);
+        }
+        conflict = false;
+        const when = remote?.time ? new Date(remote.time).toLocaleString("en-MY") : "";
+        status(remote ? "Saved" : "Ready", when ? profile + " · Cloud saved " + when : profile + " · Ready to save your first activity.");
+        if (snapshot() !== data) queued = true;
+      } catch (err) {
+        remote = undefined;
+        conflict = false;
+        if (err.status === 409 || err.status === 412 || err.status === 400) {
+          status("Check cloud", "A different save may exist. Tap Sync now before continuing.");
+        } else if (err.status === 401 || err.status === 403) {
+          q("[data-login]").open = true;
+          status("Pair again", "Use your private code to reconnect this browser.");
+        } else {
+          status("On device", "Cloud unavailable. Keep this browser’s data and tap Sync now when connected.");
+        }
+      } finally {
+        saving = false;
+        if (queued) { queued = false; schedule(350); }
+      }
+    }
+    async function review() {
+      const target = q("[data-results]");
+      target.textContent = "Getting answers…";
+      try { showReports(target, await api.reports()); }
+      catch { target.textContent = "Could not retrieve answers. Check your coach pairing and connection."; }
+      target.scrollIntoView({ block: "nearest" });
+    }
+    dialog.addEventListener("close", () => {
+      q("input").value = "";
+      q("[data-results]").replaceChildren();
+    });
+    document.addEventListener("click", event => {
+      const button = event.target.closest("[data-cloud], [data-reports]");
+      if (!button) return;
+      q("[data-login]").open = !paired();
+      q("select").value = paired() && !q("[data-login]").open && role === "student" ? "coach" : "student";
+      dialog.showModal();
+      if (button.hasAttribute("data-reports")) review();
+    });
+    q("[data-end-coach]").hidden = role !== "coach";
+    q("[data-end-coach]").onclick = () => {
+      if (saving || switching) {
+        q("#cloud-status").textContent = "Wait for this save before signing out.";
+        return;
+      }
+      switching = true;
+      clearTimeout(timer);
+      localStorage.removeItem(authKey);
+      location.reload();
+    };
+    q("[data-close]").onclick = () => dialog.close();
+    q("[data-sync]").onclick = () => sync(true);
+    q("[data-read]").onclick = review;
+    q("[data-download]").onclick = () => restore().catch(() => status("On device", "Could not restore. Check device storage."));
+    q("[data-upload]").onclick = () => sync(false, true);
+    q("form").onsubmit = async event => {
+      event.preventDefault();
+      const code = q("input").value.normalize("NFKC").toUpperCase().replace(/[\s\p{Dash_Punctuation}\u2212\u00ad\u200b-\u200f\u2060\ufeff]/gu, "");
+      if (!/^[A-Z2-9]{16}$/.test(code)) { q("#cloud-status").textContent = "Enter your 16-character code."; return; }
+      if (saving) { q("#cloud-status").textContent = "Finishing a save. Try again in a moment."; return; }
+      switching = true;
+      clearTimeout(timer);
+      q("form button").disabled = true;
+      try {
+        q("#cloud-status").textContent = "Connecting…";
+        const requested = q("select").value;
+        await api.sessionToken(code, requested);
+        q("input").value = "";
+        if (requested === role) {
+          switching = false;
+          q("[data-login]").open = false;
+          await sync(true);
+        }
+      } catch (e) {
+        switching = false;
+        q("#cloud-status").textContent = e.status === 403 ? "Check the profile and private code." : "Could not connect. Try again.";
+      } finally { q("form button").disabled = false; }
+    };
+    window.addEventListener("sprintersave", () => schedule());
+    window.addEventListener("sprinterpaired", () => schedule(100));
+    window.addEventListener("online", () => sync(true));
+    window.addEventListener("pageshow", e => {
+      if (!e.persisted) return;
+      if ((JSON.parse(localStorage.getItem(authKey) || "null")?.role || "student") !== role) location.reload();
+      else sync(true);
+    });
+    window.addEventListener("storage", event => {
+      if (event.key !== authKey && event.key !== null) return;
+      const next = JSON.parse(event.newValue || "null");
+      if (!next || (next.role || "student") !== role || !JSON.parse(event.oldValue || "null")?.paired) {
+        switching = true;
+        location.reload();
+      }
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) sync();
+      else sync(true);
+    });
+    status("Syncing…", paired() ? "Checking your save…" : "Pair this browser to back up your work or restore a save.");
+    if (paired()) sync(true);
+  };
+})();

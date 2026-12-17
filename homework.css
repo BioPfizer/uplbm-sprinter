@@ -1,3 +1,63 @@
+.cloud-link, #sprinter-cloud :is(button, select, input, summary) {
+  appearance: none;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: .65rem .9rem;
+  background: #143557;
+  color: #e3f7ff;
+  border: 1px solid #7cdfff66;
+  font: 650 .95rem/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  border-radius: 14px;
+  cursor: pointer;
+}
+.cloud-link { font-size: .82rem; border-radius: 30px; }
+.masthead { flex-wrap: wrap; }
+.masthead .cloud-link { margin-left: auto; }
+@media (max-width: 33rem) {
+  .masthead .wordmark { font-size: 0; gap: 0; }
+  .masthead .brand-mark { font-size: 1rem; }
+  .masthead .cloud-link { margin: 0; font-size: .74rem; padding-inline: .55rem; }
+  .masthead { gap: .3rem; }
+}
+#sprinter-cloud {
+  box-sizing: border-box;
+  width: min(94vw, 32rem);
+  max-height: 88dvh;
+  padding: 1.2rem;
+  color: #e3f7ff;
+  background: linear-gradient(160deg, #163050, #07152b);
+  border: 1px solid #a4dfff66;
+  border-radius: 24px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  font: 500 1rem/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  overflow-wrap: anywhere;
+}
+#sprinter-cloud [hidden] { display: none !important; }
+#sprinter-cloud::backdrop { background: #020919bf; backdrop-filter: blur(7px); }
+#sprinter-cloud header { display: flex; align-items: center; justify-content: space-between; }
+#sprinter-cloud h2 { font: 800 1.5rem/1.3 system-ui, sans-serif; margin: 0; }
+#sprinter-cloud [data-close] { font-size: 1.4rem; padding: 0; width: 44px; margin: 0; }
+#sprinter-cloud :is(input,select,button,summary) {
+  width: 100%; display: block; margin: .6rem 0; font-size: 1rem; text-align: center;
+}
+#sprinter-cloud input { cursor: text; }
+#sprinter-cloud :is(form button,[data-sync],[data-read]) { background: #8ceaff; color: #032043; }
+#sprinter-cloud p { margin: .7rem 0; font-size: .94rem; color: #cddff6; }
+#sprinter-cloud #cloud-status { color: #a8f5d7; }
+#sprinter-cloud section { margin-top: 1rem; padding: .75rem; border-radius: 12px; background: #031327aa; }
+#sprinter-cloud [data-results] summary { text-align: left; }
+#sprinter-cloud [data-results] strong { color: #fff; }
+#quick-check-dialog [data-cloud] {
+  grid-column: 1 / -1;
+  color: #a1ecff;
+  background: #163658;
+  border: 1px solid #79daff55;
+}
+@media (max-width: 33rem) {
+  .masthead .wordmark { font-size: 0; }
+  .masthead .brand-mark { font-size: 1rem; }
+}
 [data-homework] {
   margin-block: 12px;
   min-width: 0;

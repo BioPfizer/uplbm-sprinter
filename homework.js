@@ -9,8 +9,10 @@
   const root = "https://firestore.googleapis.com/v1/projects/" + project + "/databases/(default)/documents/";
   const home = !!document.getElementById("home-screen");
   const field = selector => container.querySelector(selector);
-  const read = key => JSON.parse(localStorage.getItem(prefix + key));
-  const save = (key, value) => localStorage.setItem(prefix + key, JSON.stringify(value));
+  const storage = window.practiceStore;
+  const role = storage.role;
+  const read = key => JSON.parse((key === "device" ? localStorage : storage).getItem(prefix + key));
+  const save = (key, value) => (key === "device" ? localStorage : storage).setItem(prefix + key, JSON.stringify(value));
   const hash = async text => {
     const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
     return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, "0")).join("");
@@ -45,8 +47,23 @@
       body: JSON.stringify(encode(data).mapValue) });
   }
 
-  async function sessionToken(code) {
-    let device = read("device");
+  let tokenPromise, cachedToken, refreshAfter = 0;
+  async function sessionToken(code, requestedRole = role) {
+    if (tokenPromise) {
+      if (!code) return tokenPromise;
+      await tokenPromise.catch(() => {});
+    }
+    if (!code && cachedToken && Date.now() < refreshAfter) return cachedToken;
+    tokenPromise = authenticate(code, requestedRole);
+    try {
+      cachedToken = await tokenPromise;
+      refreshAfter = Date.now() + 45 * 60 * 1000;
+      return cachedToken;
+    } finally { tokenPromise = null; }
+  }
+
+  async function authenticate(code, requestedRole) {
+    let device = code ? null : read("device");
     let token, uid;
     if (!device) {
       if (!code) throw Error("Pair first");
@@ -54,7 +71,7 @@
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ returnSecureToken: true })
       });
-      device = { refresh: account.refreshToken, paired: false };
+      device = { refresh: account.refreshToken, role: requestedRole, paired: false };
       token = account.idToken;
       uid = account.localId;
     } else {
@@ -65,13 +82,17 @@
       token = auth.id_token;
       uid = auth.user_id;
     }
-    save("device", device);
     if (!device.paired) {
-      status.textContent = "Pairing this browser…";
-      await write("pairing/student", { uid, proof: await hash(code) }, token);
+      if (!code) throw Error("Family code required");
+      await write("devices/" + uid, { role: requestedRole, proof: await hash(code) }, token);
       device.paired = true;
-      save("device", device);
     }
+    save("device", device);
+    if (code && role !== requestedRole) {
+      location.reload();
+      return;
+    }
+    if (code) window.dispatchEvent(new Event("sprinterpaired"));
     return token;
   }
 
@@ -87,7 +108,7 @@
 
   function sessionWork() {
     const all = [];
-    const data = JSON.parse(localStorage.getItem("bm-sprinter.family-practice.v1"));
+    const data = JSON.parse(storage.getItem("bm-sprinter.family-practice.v1"));
     for (const [id, record] of Object.entries(data?.records || {})) {
       const [w, s] = id.split("-").map(Number);
       const work = record.work || {};
@@ -126,7 +147,7 @@
       }
       if (answers.length) all.push({ activity: current ? id + "-legacy" : id, answers });
     }
-    const quick = JSON.parse(localStorage.getItem("bm-sprinter.quick-check.v3"));
+    const quick = JSON.parse(storage.getItem("bm-sprinter.quick-check.v3"));
     if (quick?.result && window.quickCheckTasks) all.push(checkSubmission(quick.result, quick.run));
     return all;
   }
@@ -178,8 +199,10 @@
     status.textContent = home ? "Send completed work and games to your coach" : "Send saved games to your coach";
   }
   function enqueue(data) {
+    if (role === "coach") return;
     try {
       save("queue." + data.run, data);
+      window.dispatchEvent(new Event("sprintersave"));
       ready();
     } catch {
       status.textContent = "Storage full. This result could not be saved.";
@@ -203,7 +226,7 @@
 
   field("form").addEventListener("submit", async event => {
     event.preventDefault();
-    if (busy) return;
+    if (busy || role === "coach") return;
     let sent = 0;
     try {
       const rows = pending();
@@ -222,7 +245,7 @@
       }
       busy = input.readOnly = button.disabled = true;
       status.textContent = "Connecting…";
-      const token = await sessionToken(code);
+      const token = await sessionToken(paired ? "" : code);
       hideCode();
       button.textContent = "Submit homework";
       const done = new Set();
@@ -253,8 +276,56 @@
       }
     } finally {
       busy = input.readOnly = button.disabled = false;
+      window.dispatchEvent(new Event("sprintersave"));
     }
   });
-  if (home) new MutationObserver(ready).observe(document.getElementById("home-screen"), {attributes:true, attributeFilter:["hidden"]});
+  if (role === "coach") {
+    container.innerHTML = '<button class="cloud-link" data-reports type="button">View student answers →</button>';
+  } else if (home) new MutationObserver(ready).observe(document.getElementById("home-screen"), {attributes:true, attributeFilter:["hidden"]});
   ready();
+  window.startSprinterBackup?.({
+    paired: () => !!read("device")?.paired, sessionToken, hash,
+    async reports() {
+      if (role !== "coach") return [];
+      const token = await sessionToken();
+      const decode = v => {
+        if (v.arrayValue) return (v.arrayValue.values || []).map(decode);
+        if (v.mapValue) return Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k,x]) => [k,decode(x)]));
+        if (v.integerValue !== undefined) return Number(v.integerValue);
+        return Object.values(v)[0];
+      };
+      const rows = [];
+      let page;
+      do {
+        const url = new URL(root + "submissions");
+        url.searchParams.set("pageSize", "100");
+        if (page) url.searchParams.set("pageToken", page);
+        const result = await request(url.href, { headers: { Authorization: "Bearer " + token } });
+        for (const d of result.documents || []) rows.push({ ...decode({mapValue:d}), received:d.createTime });
+        page = result.nextPageToken;
+      } while (page);
+      return rows.sort((a,b) => b.received.localeCompare(a.received));
+    },
+    async load() {
+      const token = await sessionToken();
+      try {
+        const doc = await request(root + "progress/" + role, { method: "GET", headers: { Authorization: "Bearer " + token } });
+        if (doc.fields?.version?.integerValue !== "1" || !doc.updateTime) throw Error("Unexpected save");
+        return { data: doc.fields.data.stringValue, time: doc.updateTime };
+      } catch (error) {
+        if (error.status === 404) return null;
+        throw error;
+      }
+    },
+    async store(data, time) {
+      const token = await sessionToken();
+      const condition = time ? "updateTime=" + encodeURIComponent(time) : "exists=false";
+      const result = await request(root + "progress/" + role + "?currentDocument." + condition, {
+        method: "PATCH", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify(encode({ version: 1, data }).mapValue)
+      });
+      if (!result.updateTime) throw Error("Missing save receipt");
+      return result.updateTime;
+    }
+  });
 })();

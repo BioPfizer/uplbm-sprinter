@@ -30,7 +30,7 @@ window.setSprinterPaint = (index) => {
   });
   if (!changed) return;
   try {
-    localStorage.setItem(paintStorageKey, String(index));
+    window.practiceStore.setItem(paintStorageKey, String(index));
   } catch {
     // The selected paint still applies for the current visit.
   }
@@ -39,7 +39,7 @@ window.setSprinterPaint = (index) => {
 window.getSprinterPaint = () => currentPaint;
 
 try {
-  window.setSprinterPaint(Number(localStorage.getItem(paintStorageKey)));
+  window.setSprinterPaint(Number(window.practiceStore.getItem(paintStorageKey)));
 } catch {
   // Use the default paint when browser storage is unavailable.
 }
@@ -89,7 +89,7 @@ weeks.forEach((week, weekIndex) => {
 let storageAvailable = true;
 let stored;
 try {
-  stored = JSON.parse(localStorage.getItem(storageKey));
+  stored = JSON.parse(window.practiceStore.getItem(storageKey));
 } catch {
   storageAvailable = false;
 }
@@ -129,13 +129,15 @@ function entryFor(id) {
 
 function save() {
   try {
-    localStorage.setItem(storageKey, JSON.stringify(state));
+    window.practiceStore.setItem(storageKey, JSON.stringify(state));
+    window.dispatchEvent(new Event("sprintersave"));
     storageAvailable = true;
   } catch {
     storageAvailable = false;
   }
   const message = storageAvailable
-    ? "Saved in this browser. Submit homework sends completed answers to your coach."
+    ? window.practiceStore.role === "coach" ? "Coach practice is separate from student homework."
+      : "Drafts save here. Submit homework sends completed answers to your coach."
     : "Browser storage is unavailable. Keep this page open to retain your work.";
   lookup("storage-note").textContent = message;
   if (lookup("session-storage-note")) lookup("session-storage-note").textContent = message;
@@ -171,7 +173,7 @@ function openWeekReport() {
 
 function renderPlan() {
   try {
-    const pit = JSON.parse(localStorage.getItem("bm-sprinter.pit-lane.verb-cup.v1"));
+    const pit = JSON.parse(window.practiceStore.getItem("bm-sprinter.pit-lane.verb-cup.v1"));
     if (pit) lookup("pit-link-progress").textContent = pit.stops.length + "/4 stops ↗";
   } catch { /* The game link also works without local storage. */ }
   const allIds = Array.from(sessions.keys());

@@ -67,8 +67,9 @@ const pitKey = "bm-sprinter.pit-lane.verb-cup.v1";
 function savePit() {
   find("pit-score").textContent = stops.length + " / " + rounds.length + " stops";
   try {
-    localStorage.setItem(pitKey, JSON.stringify({ roundIndex, phase, puzzle, stops,
+    window.practiceStore.setItem(pitKey, JSON.stringify({ roundIndex, phase, puzzle, stops,
       laneAttempts, selectedLane, usedGuide, draft: answer.value, sentReport }));
+    window.dispatchEvent(new Event("sprintersave"));
   } catch {
     find("pit-score").textContent = "Storage full · Keep this tab open";
   }
@@ -425,7 +426,7 @@ function paintCar() {
 paintCar();
 let resumePit;
 try {
-  resumePit = JSON.parse(localStorage.getItem(pitKey));
+  resumePit = JSON.parse(window.practiceStore.getItem(pitKey));
 } catch { /* The game can run without storage. */ }
 if (rounds[resumePit?.roundIndex]) {
   roundIndex = resumePit.roundIndex;

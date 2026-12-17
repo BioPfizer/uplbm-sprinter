@@ -1,9 +1,42 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function paired() {
-      return request.auth != null &&
-        get(/databases/$(database)/documents/pairing/student).data.uid == request.auth.uid;
+    function validInvite(role, proof) {
+      return proof is string && (
+        (role == 'student' && proof == get(/databases/$(database)/documents/private/invite).data.proof) ||
+        (role == 'coach' && proof == get(/databases/$(database)/documents/private/coach).data.proof)
+      );
+    }
+
+    function verifiedDevice(uid, role) {
+      let device = get(/databases/$(database)/documents/devices/$(uid)).data;
+      return device.role == role && validInvite(role, device.proof);
+    }
+
+    function pairedAs(role) {
+      return request.auth != null && (
+        (role == 'student' && exists(/databases/$(database)/documents/pairing/student) &&
+          get(/databases/$(database)/documents/pairing/student).data.uid == request.auth.uid) ||
+        (exists(/databases/$(database)/documents/devices/$(request.auth.uid)) &&
+          verifiedDevice(request.auth.uid, role))
+      );
+    }
+
+    // New browsers use a different anonymous login per role. Proofs are never readable.
+    match /devices/{uid} {
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['role', 'proof'])
+        && validInvite(request.resource.data.role, request.resource.data.proof);
+    }
+
+    match /progress/{role} {
+      allow get: if pairedAs(role);
+      allow create, update: if pairedAs(role)
+        && request.resource.data.keys().hasOnly(['version', 'data'])
+        && request.resource.data.version == 1
+        && request.resource.data.data is string
+        && request.resource.data.data.size() > 0
+        && request.resource.data.data.size() <= 900000;
     }
 
     // Only a trusted administrator can provision the invitation or unpair a device.
@@ -18,7 +51,8 @@ service cloud.firestore {
     }
 
     match /submissions/{id} {
-      allow create: if paired()
+      allow get, list: if pairedAs('coach');
+      allow create: if pairedAs('student')
         && id.matches('[0-9a-f]{64}')
         && request.resource.data.keys().hasAll(['activity','answers','words','version'])
         && request.resource.data.keys().hasOnly(['activity','answers','words','version','run'])
@@ -29,7 +63,7 @@ service cloud.firestore {
         && request.resource.data.words is list && request.resource.data.words.size() <= 50
         && (!('run' in request.resource.data) || request.resource.data.run.size() <= 64);
       // Identical retries after connection loss cannot change an existing submission.
-      allow update: if paired() && request.resource.data == resource.data;
+      allow update: if pairedAs('student') && request.resource.data == resource.data;
     }
   }
 }

@@ -52,7 +52,7 @@
 
   function readStorage(key) {
     try {
-      return JSON.parse(localStorage.getItem(key));
+      return JSON.parse(window.practiceStore.getItem(key));
     } catch {
       // Keep the check available in memory when local storage is denied.
       return null;
@@ -96,7 +96,8 @@
 
   function save() {
     try {
-      localStorage.setItem(storageKey, JSON.stringify({ seen, draft: draft && { answers: draft, step }, result, run }));
+      window.practiceStore.setItem(storageKey, JSON.stringify({ seen, draft: draft && { answers: draft, step }, result, run }));
+      window.dispatchEvent(new Event("sprintersave"));
     } catch {
       // The current visit still works without local storage.
     }
@@ -141,6 +142,7 @@
       <div class="qc-actions">
         ${button("start", 'Quick check <span class="qc-arrow" aria-hidden="true">→</span>', "primary")}
         ${button("practice", "Go to plan")}
+        <button type="button" class="qc-button" data-cloud>Restore progress</button>
       </div>`, `
       <div class="qc-illustration">
         <div class="qc-time"><span aria-hidden="true"></span>3 min</div>
@@ -349,5 +351,5 @@
   trigger.addEventListener("click", () => open());
   if (previous || legacy) save();
   updateSummary();
-  if (!seen && !draft && !result && typeof state !== "undefined" && !Object.keys(state.records).length) open(true);
+  if (window.practiceStore.role !== "coach" && !seen && !draft && !result && typeof state !== "undefined" && !Object.keys(state.records).length) open(true);
 })();
