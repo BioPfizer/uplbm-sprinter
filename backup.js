@@ -55,8 +55,7 @@
     const parts = [];
     if (records.length) parts.push(records.length + " sessions started · " + records.filter(r => r.complete).length + " complete");
     if (check?.result || check?.draft) parts.push("Quick check");
-    if (read("pit-lane.verb-cup.v1")) parts.push("Pit Lane");
-    if (read("astronomy.v1")) parts.push("Astronomy");
+    if (read("pit-lane.verb-cup.v1") || read("astronomy.v1")) parts.push("Past activities");
     if (Object.keys(values).some(k => k.includes(".queue."))) parts.push("Unsent homework");
     return parts.join(" · ");
   }
@@ -97,11 +96,8 @@
   }
 
   const pageKey = "bm-sprinter.last-page.v1";
-  const screens = { plan: "./", quick: "./", pit: "pit-lane/", astronomy: "astronomy/" };
   const site = new URL("./", document.currentScript.src);
   const currentPage = () => {
-    if (document.getElementById("pit-score")) return "pit";
-    if (document.getElementById("notice")) return "astronomy";
     return document.getElementById("quick-check-dialog")?.open ? "quick" : "plan";
   };
 
@@ -111,10 +107,9 @@
     for (const [key, value] of Object.entries(values)) {
       if (!key.startsWith("bm-sprinter.homework.")) sessionStorage.setItem(previewPrefix + key, value);
     }
-    const screen = JSON.parse(values[pageKey] || '"plan"');
-    const where = Object.hasOwn(screens, screen) ? screens[screen] : screens.plan;
+    const screen = JSON.parse(values[pageKey] || '"plan"') === "quick" ? "quick" : "plan";
     sessionStorage.setItem(previewKey, JSON.stringify({ from: location.href, time: remote?.time, screen }));
-    location.assign(new URL(where + "?v=6", site));
+    location.assign(new URL("./?v=8", site));
   }
 
   window.startSprinterBackup = api => {

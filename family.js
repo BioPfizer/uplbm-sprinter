@@ -163,11 +163,11 @@ function openWeekReport() {
   });
 }
 
+function hasWork(progress) {
+  return progress?.complete || progress?.stage > 0 || Object.keys(progress?.answers || {}).length > 0;
+}
+
 function renderPlan() {
-  try {
-    const pit = JSON.parse(window.practiceStore.getItem("bm-sprinter.pit-lane.verb-cup.v1"));
-    if (pit) lookup("pit-link-progress").textContent = pit.stops.length + "/4 stops";
-  } catch { /* The game link also works without local storage. */ }
   const allIds = Array.from(sessions.keys());
   const remaining = allIds.filter((id) => !entryFor(id).complete);
   const started = id => id.startsWith("1-") ? state.records[id]?.work?.verbCup : state.records[id];
@@ -184,7 +184,7 @@ function renderPlan() {
   }
   const nextSession = sessions.get(nextId);
   const nextNewSession = nextSession && newPlanSession(nextSession.weekIndex, nextSession.index);
-  const nextStarted = nextNewSession ? newPlanProgress(nextSession.index) : state.records[nextId];
+  const nextStarted = nextNewSession ? hasWork(newPlanProgress(nextSession.index)) : state.records[nextId];
   lookup("hero-action").innerHTML = nextSession ? `
     <p class="hero-next-label eyebrow"><span class="status-light" aria-hidden="true"></span> Week ${nextSession.weekIndex + 1} · Session ${nextSession.index + 1} <span class="hero-time">${practiceMinutes(nextNewSession)}</span></p>
     <h1 class="hero-next-title" id="hero-next-title">${escapeText(nextNewSession?.title ?? nextSession.session.title)}</h1>
@@ -218,8 +218,9 @@ function renderPlan() {
     const title = newSession?.title ?? session.title;
     const progress = newSession ? newPlanProgress(index) : state.records[id];
     const subtitle = newSession ? raceLabels[index] + " · " + window.raceCount(newSession, progress).label : "";
-    const action = progress?.complete ? "Review" : progress ? "Resume" : "Start";
-    const status = progress?.complete ? "Complete" : progress ? "In progress" : "";
+    const inProgress = newSession ? hasWork(progress) : !!progress;
+    const action = progress?.complete ? "Review" : inProgress ? "Resume" : "Start";
+    const status = progress?.complete ? "Complete" : inProgress ? "In progress" : "";
     return `
       <li class="session-row${index === next ? " session-row-next" : ""}${entry.complete ? " session-row-complete" : ""}">
         <button type="button" class="session-stop" data-open-session="${id}" ${index === next ? 'id="resume-session" aria-current="step"' : ""}
@@ -409,8 +410,6 @@ function showCurrent() {
   homeScreen.hidden = hasSession;
   sessionScreen.hidden = !hasSession;
   lookup("back-to-plan").hidden = !hasSession;
-  games.open = false;
-  games.hidden = hasSession;
   if (hasSession) renderSession();
   else renderPlan();
 }
@@ -480,16 +479,6 @@ lookup("hero-action").addEventListener("click", (event) => {
 });
 lookup("back-to-plan").addEventListener("click", goHome);
 reportButton.addEventListener("click", openWeekReport);
-const games = lookup("games-link");
-document.addEventListener("click", event => {
-  if (!games.contains(event.target) || event.target.closest("a")) games.open = false;
-});
-document.addEventListener("keydown", event => {
-  if (event.key === "Escape" && games.open) {
-    games.open = false;
-    games.querySelector("summary").focus();
-  }
-});
 
 sessionScreen.addEventListener("click", (event) => {
   const button = event.target.closest("button");

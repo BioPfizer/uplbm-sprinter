@@ -61,6 +61,7 @@
     const sentences = (text.match(/[a-z][^.!?]*[.!?]+/g) || []).length;
     const goals = [[sentences >= item.sentences && (!item.essay || sentences <= 6),
       sentences + "/" + (item.essay ? "5–6" : item.sentences) + (item.sentences > 1 ? " sentences" : " sentence")]];
+    for (const link of item.links || []) goals.push([words.includes(link), link]);
     if (item.essay) {
       const verbs = window.VERBS.slice(0, 12).filter(([, verb]) => words.includes(verb)).length;
       goals.push([verbs >= 3, verbs + "/3 verbs"], [words.includes("kerana") || words.includes("supaya"), "kerana / supaya"]);

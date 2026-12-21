@@ -7,13 +7,12 @@
   if (!container) return;
   const prefix = "bm-sprinter.homework.";
   const root = "https://firestore.googleapis.com/v1/projects/" + project + "/databases/(default)/documents/";
-  const home = !!document.getElementById("home-screen");
   const field = selector => container.querySelector(selector);
   const storage = window.practiceStore;
   const role = storage.role;
   if (role === "preview") {
     container.innerHTML = '<button type="button" class="cloud-link" disabled>Submit homework · Preview only</button>';
-    window.homework = { recordGame() {}, keepCheck() {} };
+    window.homework = { keepCheck() {} };
     window.startSprinterBackup();
     return;
   }
@@ -210,7 +209,7 @@
     coachLogin.hidden = true;
     button.textContent = "Submit homework";
     status.textContent = "";
-    if (home && role === "student") {
+    if (role === "student") {
       try { container.hidden = !pending().length; }
       catch { container.hidden = false; }
     }
@@ -227,17 +226,16 @@
     }
   }
   window.homework = {
-    recordGame(activity, answers) { enqueue({ activity, answers, run: crypto.randomUUID() }); },
     keepCheck(result, run) { enqueue(checkSubmission(result, run)); }
   };
 
   function pending() {
-    const rows = home ? sessionWork() : [];
+    const rows = sessionWork();
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       if (!key?.startsWith(prefix + "queue.")) continue;
       const data = JSON.parse(localStorage.getItem(key));
-      if (data && (home || data.activity !== "quick-check")) rows.push(data);
+      if (data) rows.push(data);
     }
     return rows;
   }
@@ -302,7 +300,7 @@
   });
   if (role === "coach") {
     container.innerHTML = '<button class="cloud-link" data-open-preview type="button">View as student</button> <button class="cloud-link" data-reports type="button">View student answers →</button>';
-  } else if (home) new MutationObserver(ready).observe(document.getElementById("home-screen"), {attributes:true, attributeFilter:["hidden"]});
+  } else new MutationObserver(ready).observe(document.getElementById("home-screen"), {attributes:true, attributeFilter:["hidden"]});
   ready();
   window.startSprinterBackup?.({
     paired: () => !!read("device")?.paired, sessionToken, hash, access,

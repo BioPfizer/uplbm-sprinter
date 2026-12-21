@@ -99,27 +99,41 @@
       ]
     },
     {
-      title: "Bina ayat · Link ideas", goal: "Add a reason, a purpose and a next step.",
+      title: "Bina ayat · Link ideas", goal: "Choose the action. Explain why. Write three sentences.",
       stages: [
         stage("Test", 5, [
-          pick("Kita perlu ____ kebersihan sekolah.", ["membawa", "menjaga", "membuang"], 1),
-          pick("Amin menggunakan span ____ mencuci kereta.", ["untuk", "kerana", "dengan"], 0, "grammar")
+          { ...pick("Aina membuka laci lalu ____ sebatang pensel dari dalamnya.", ["membawa", "mengambil", "mencuci"], 1), verb: "mengambil", clue: "Pensel itu di dalam laci. Kini pensel itu di tangan Aina." },
+          { ...pick("Ravi ____ beg sukan dari rumah ke sekolah.", ["membawa", "mengelap", "mencuci"], 0), verb: "membawa", clue: "Ravi pergi ke sekolah dengan beg itu di bahunya." },
+          { ...pick("Selepas bermain bola, Amir ____ kasut yang berlumpur dengan sabun dan air.", ["mengambil", "mengelap", "mencuci"], 2), verb: "mencuci", clue: "Amir menggunakan sabun dan air untuk menghilangkan lumpur." },
+          { ...pick("Selepas mencuci kasut, Amir ____ kasut itu dengan kain kering.", ["mengelap", "membawa", "mengambil"], 0), verb: "mengelap", clue: "Kasut sudah bersih tetapi masih basah. Amir menggunakan kain kering." }
         ]),
-        teach(8, ["kerana", "supaya", "kemudian", "skru", "bekas"]),
+        {
+          ...teach(8, ["kerana", "supaya", "kemudian", "laluan", "berlumpur"]),
+          passage: "Sebab → Saya mengelap kerusi kerana kerusi itu basah.\nTujuan → Saya mengelap kerusi supaya kerusi itu kering.",
+          coach: "Ask what was true before the action and what the child wanted to happen afterwards."
+        },
         stage("Practice", 10, [
-          build("Saya memilih", "lorong itu", "kerana", "ada dua tayar ganti", "di situ."),
-          build("Saya mencuci", "kasut", "kerana", "kasut itu berlumpur."),
-          write("Ali menyimpan skru di dalam bekas. Skru itu tidak hilang. Gabungkan ayat dengan “supaya”.",
-            "Ali menyimpan skru di dalam bekas supaya skru itu tidak hilang.", "One mark for the action and one for linking its purpose with supaya.")
-        ], { passage: "Sebab → kerana\nTujuan → supaya\nUrutan → kemudian\n\nSaya mengambil kain kerana meja basah. Kemudian, saya mengelap meja supaya meja itu kering." }),
+          { ...pick("Siti mencuci tayar ____ tayar itu berlumpur.", ["supaya", "kerana", "kemudian"], 1, "grammar"), clue: "Sebelum dicuci, tayar itu sudah berlumpur. Apakah sebab Siti mencucinya?" },
+          { ...pick("Siti mencuci tayar ____ tayar itu bersih semula.", ["dengan", "kemudian", "supaya"], 2, "grammar"), clue: "Siti mahu tayar itu bersih. Apakah tujuan Siti mencucinya?" },
+          build("Saya membawa", "payung", "kerana", "hari hujan."),
+          build("Saya menyimpan", "skru di dalam bekas", "supaya", "skru itu tidak hilang."),
+          { ...write("Laluan ke kelas basah. Lina memilih laluan lain. Mengapakah Lina memilih laluan lain? Tulis satu ayat lengkap.",
+            "Lina memilih laluan lain kerana laluan ke kelas basah.", "One mark for Lina’s action and one for linking the reason with kerana. Accept an equivalent full sentence."),
+            links: ["kerana"] }
+        ], { passage: "kerana → sebab\nsupaya → tujuan\nKemudian, … → tindakan seterusnya" }),
         stage("Verify", 10, [
-          write("Meja kelas kamu kotor. Tulis tiga ayat. Apakah yang kamu lihat? Apakah alat yang kamu pilih? Apakah yang kamu lakukan dan mengapa?",
-            "Saya melihat sebuah meja yang kotor. Saya memilih sehelai kain. Kemudian, saya mengelap meja itu supaya meja itu bersih.",
-            "One mark each for the observation, tool choice and action with a reason.", 3, 3)
+          pick("Air tertumpah di atas meja. Apakah tindakan yang paling sesuai?", ["Membawa meja ke luar.", "Mengelap meja dengan kain.", "Mengambil buku dari rak."], 1, "comprehension"),
+          { ...write("Kamu melihat sebuah basikal yang kotor. Tulis tiga ayat. Apakah yang kamu lihat? Apakah alat yang kamu pilih dan mengapa? Apakah yang kamu lakukan kemudian?",
+            "Saya melihat sebuah basikal yang kotor. Saya memilih berus kerana tayar basikal itu berlumpur. Kemudian, saya menyental tayar itu.",
+            "One mark each for the observation, a tool with a sensible reason, and the next action. Accept any suitable tool and action.", 3, 3),
+            links: ["kerana", "kemudian"], checkpoint: 0 }
         ]),
         stage("Retest", 7, [
-          write("Mengapakah kamu menyimpan buku di dalam beg? Gunakan “supaya” dalam jawapan kamu.",
-            "Saya menyimpan buku di dalam beg supaya buku itu tidak hilang.", "One mark for storing the book and one for a sensible purpose.")
+          pick("Nadia ____ bekas makanan dari dapur ke meja makan.", ["mengelap", "mencuci", "membawa"], 2),
+          { ...write("Kamu hendak menyeberang jalan. Mengapakah kamu perlu melihat ke kiri dan ke kanan dahulu? Tulis satu ayat lengkap yang menyatakan tujuan kamu.",
+            "Saya melihat ke kiri dan ke kanan supaya saya dapat menyeberang jalan dengan selamat.",
+            "One mark for the action and one for a sensible purpose linked with supaya or an equivalent construction. Check capitals and the final full stop."),
+            checkpoint: 1 }
         ])
       ]
     },

@@ -41,7 +41,8 @@
     const won = answer.checkedChoice === item.correct;
     const message = !checked || !choiceChecked ? "" : won
       ? "✓ " + (item.example || "Checkpoint cleared!")
-      : answer.attempts >= 2 ? "Try “" + escapeText(item.choices[item.correct]) + "”." : "Try another lane.";
+      : answer.attempts >= 2 ? "Try “" + escapeText(item.choices[item.correct]) + "”." : (item.clue || "Try another lane.");
+    const malayFeedback = won ? item.example : item.clue || answer.attempts >= 2;
     const disabled = !Number.isInteger(answer.choice) || choiceChecked;
 
     return `<fieldset class="choices" aria-labelledby="w1-prompt">
@@ -53,7 +54,7 @@
       </label>`).join("")}
     </fieldset>
     <button type="button" class="button button-outline" data-w1-check ${won ? "hidden" : ""} ${disabled ? "disabled" : ""}>${checked ? "Check again" : "Check"}</button>
-    <p class="w1-feedback" data-w1-feedback ${item.example || answer.attempts >= 2 ? malay : ""}>${message}</p>
+    <p class="w1-feedback" data-w1-feedback ${malayFeedback ? malay : ""}>${message}</p>
     ${won && answer.attempts === 1 ? '<p class="w1-mark-note">★ First try</p>' : ""}`;
   }
 
