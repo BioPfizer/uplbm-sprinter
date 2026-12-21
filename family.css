@@ -103,6 +103,8 @@ p { color: var(--muted); }
   font-weight: 690;
   text-decoration: none;
 }
+#games-link { color: #a1fff0; border-color: #82ffe45e; background-color: #0b4259; }
+.masthead:has(#back-to-plan:not([hidden])) #games-link { display: none; }
 .back-link span { color: var(--ice); flex: none; }
 .back-link:hover, .button-outline:hover:not(:disabled) {
   background-color: #23466a;
