@@ -16,7 +16,6 @@
     }
     return list;
   };
-  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
   const sortedTiles = tiles => {
     const list = shuffle(tiles);
     if (list.join(" ") === tiles.join(" ")) list.push(list.shift());
@@ -119,30 +118,45 @@
     render();
   }
 
+  const { island, picture } = window.trailArt;
   const button = (action,label,extra="") => `<button data-do="${action}" class="sky-btn ${extra}">${label}</button>`;
-  const star = '<span aria-hidden="true">★</span>';
-  const xp = () => `<strong class="xp">${star} ${state.xp} XP</strong>`;
+  const xp = () => `<strong class="xp"><span aria-hidden="true">★</span> ${state.xp} XP</strong>`;
+  const plane = '<img class="ace" src="ace.svg" alt="">';
   let paused = false;
   function map() {
     const due = reviewWords(), resume = busy();
     const next = lessons.findIndex((_,i)=>state.scores[i] == null);
     const total = Object.keys(state.scores).length;
     const stats = Object.entries(state.stats);
-    return `<section class="horizon">
-      <div><p class="eyebrow">Word lessons · ${total}/4</p><h1 tabindex="-1">Sky Trail</h1>
-      <p>${resume ? "Paused · " + esc(state.run.title) : "Three words per flight"}</p>
-      ${resume ? button("resume","Resume →") : next < 0 && due.length ? button("review","Quick review →") : button("start", next < 0 ? "Fly again →" : total ? "Continue →" : "Start flight →")}</div>
-      <img src="ace.svg" alt="Fox pilot in a golden plane">${xp()}
+    const activeIndex = resume ? state.run.index : next;
+    const isReview = !resume && next < 0 && due.length;
+    const action = resume ? "resume" : isReview ? "review" : "start";
+    const label = resume ? "Resume" : isReview ? "Quick review" : next < 0 ? "Fly again" : total ? "Continue" : "Start flight";
+    const target = resume ? state.run.title : isReview ? "Next up" : lessons[Math.max(next,0)].title;
+    const wordCount = Math.min(3,due.length);
+    return `<section class="horizon" aria-label="Flight path">
+      <div class="hero-copy">
+        <p class="eyebrow"><span aria-hidden="true">✦</span> ${total} / ${lessons.length} flights complete</p>
+        <h1 tabindex="-1">Sky <em>Trail</em></h1>
+        <p class="next-name">${esc(target)} · ${resume ? state.run.answers.length + "/" + state.run.tasks.length : (isReview ? wordCount : 3) + (isReview && wordCount===1 ? " word" : " words")}</p>
+        ${button(action,label+' <span aria-hidden="true">→</span>')}
+      </div>
+      <div class="pilot" aria-hidden="true">${plane}</div>${xp()}
+      <div class="airspace">
+        <svg class="trail wide" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><path d="M125 39C240 100 280 -10 375 23S530 84 625 43S770 0 875 19"/></svg>
+        <svg class="trail narrow" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M25 16Q46 2 75 16C110 46 93 50 75 66Q56 52 25 66"/></svg>
+        <ol class="route">${lessons.map((l,i)=>{
+          const score = state.scores[i], here = activeIndex === i;
+          return `<li><button class="stop ${score!=null ? "landed" : ""} ${here ? "current" : ""}" data-flight="${i}" ${resume && !here ? "disabled" : ""} aria-label="Flight ${i+1}, ${l.title}${score!=null?", best "+score+" of 9":""}${here && resume?", resume":""}">
+            <span class="land">${island(i)}<b>${score!=null?"✓":i+1}</b></span>
+            <span class="sign">${l.title}${score!=null ? `<small>★ ${score}/9</small>`:""}</span>
+          </button></li>`;
+        }).join("")}</ol>
+      </div>
     </section>
-    <div class="map-head"><h2>Flight path</h2>${due.length && !resume && next >= 0 ? button("review","Quick review · "+Math.min(3,due.length),"small") : ""}</div>
-    <ol class="route">${lessons.map((l,i)=>{
-      const score = state.scores[i];
-      return `<li><button class="stop ${score != null ? "landed" : ""} ${(resume ? state.run.index : next) === i ? "current" : ""}" data-flight="${i}" ${resume && state.run.index !== i ? "disabled" : ""}>
-        <b>${score != null ? "✓" : i+1}</b>
-        <span><strong>${l.title}</strong><small ${ms}>${l.words.join(" · ")}</small></span>
-        <em>${resume && state.run.index===i ? "Resume" : score != null ? "Best "+score+"/9" : "→"}</em>
-      </button></li>`;
-    }).join("")}</ol>
+    ${resume ? '<p class="hint">Finish this flight to choose another.</p>' : due.length && next>=0 ? `<button class="review" data-do="review">
+        <span class="loop" aria-hidden="true">↻</span><span><strong>Quick review</strong><small ${ms}>${due.slice(0,3).map(esc).join(" · ")}</small></span>
+        <b aria-hidden="true">→</b></button>` : ""}
     ${stats.length ? `<details class="log"><summary>Word progress · ${stats.filter(([,s])=>s.remembered).length} remembered</summary>
       <p>Get every question for a word right on two different days.</p>
       ${stats.map(([w,s])=>`<div><span ${ms}>${esc(w)}</span><strong>${s.retry ? "Practise" : s.remembered ? "Remembered" : s.day===day() ? "Check tomorrow" : "Review today"}</strong></div>`).join("")}
@@ -150,64 +164,71 @@
   }
   function result(r) {
     const first = r.answers.filter(a=>a.skill !== "retry");
-    const missed = [...new Set(first.filter(a=>!a.score).map(a=>a.word))];
     const retries = r.answers.filter(a=>a.skill === "retry");
     return `<section class="sky-box finish">
-      <img src="ace.svg" alt=""><p class="eyebrow">+${r.xp} XP · ${esc(r.title)}</p>
+      <div class="landing">${plane}</div>
+      <p class="eyebrow">${esc(r.title)}</p>
       <h1 tabindex="-1">Flight complete!</h1>
-      <p>${first.filter(a=>a.score).length}/${first.length} first try${retries.length ? " · "+retries.filter(a=>a.score).length+"/"+retries.length+" on retry" : ""}</p>
-      ${missed.length ? `<p>Practise again · <b ${ms}>${missed.map(esc).join(" · ")}</b></p>` : "<p>All correct! Check again another day.</p>"}
+      <div class="medals"><span><strong>${first.filter(a=>a.score).length}/${first.length}</strong>First try</span>
+      ${retries.length ? `<span><strong>${retries.filter(a=>a.score).length}/${retries.length}</strong>Retry</span>` : ""}
+      <span><strong>★ +${r.xp}</strong>XP earned</span></div>
+      <div class="recap">${r.words.map(w=>`<div><b ${ms}>${esc(w)}</b><span>${esc(meaning(w))}</span>
+       <small>${state.stats[w].retry?"↻ Practise":state.stats[w].remembered?"✓ Remembered":"✓ Check tomorrow"}</small></div>`).join("")}</div>
       ${button("map","Flight path →")}
     </section>`;
   }
   function warmup(r) {
     return `<p class="eyebrow">${r.title}</p><h1 tabindex="-1">Meet your words</h1>
-      <div class="examples">${r.words.map(w=>`<div>
-        <strong ${ms}>${w}</strong><b>${meaning(w)}</b>
-        <p ${ms}>${cards[w].example}</p><small>${cards[w].clue}</small>
-      </div>`).join("")}</div>
-      ${button("next","Ready →")}`;
+      <div class="examples">${r.words.map(w=>`<article>
+        <div class="picture">${picture(w)}</div><div class="card-copy">
+        <h2 ${ms}>${w}</h2><strong>${meaning(w)}</strong>
+        <p ${ms}>${cards[w].example.replace(new RegExp(w,"i"),v=>"<b>"+v+"</b>")}</p></div>
+        <small>${cards[w].clue}</small>
+      </article>`).join("")}</div>
+      ${button("next","Start matching →")}`;
   }
   function activity(r) {
     const t = r.tasks[r.pos], a = r.answers[r.pos];
-    const isBuild = t.kind === "build", match = t.kind === "match";
-    const title = {match:"Match the word",fill:"Fill the gap",build:"Build the sentence",recall:"Choose the Malay word",retry:"One more try"}[t.kind];
+    const isBuild = t.kind === "build";
+    const title = {match:"Pick the English meaning",fill:"Fill the gap",build:"Build a Malay sentence",recall:"Choose the Malay word",retry:"One more try"}[t.kind];
     const choices = t.options.map((v,i)=>{
       const used = isBuild && r.tiles.includes(i);
       const colour = !isBuild && a ? v === t.correct ? "correct" : v === a.answer ? "wrong" : "" : "";
-      const done = match && r.answers.slice(0,r.pos).find(ans=>ans.correct===v);
-      return `<button data-option="${i}" class="opt ${colour} ${used?"used":""}" ${used||a||done?"disabled":""} ${match||t.kind==="retry" ? 'lang="en"' : ms}>${done ? (done.score ? "✓ " : "↻ ") : ""}${esc(v)}</button>`;
+      const badge = colour==="correct" ? "✓" : colour==="wrong" ? "×" : String.fromCharCode(65+i);
+      return `<button data-option="${i}" class="opt ${colour} ${used?"used":""}" ${used||a?"disabled":""}>
+        ${isBuild?"":`<b aria-hidden="true">${badge}</b>`}<span ${t.kind==="match"||t.kind==="retry" ? 'lang="en"' : ms}>${esc(v)}</span></button>`;
     }).join("");
     let question;
     if (isBuild) {
-      question = `<h1 tabindex="-1">Build with “${esc(t.stem)}”</h1>
-        <div class="tray" aria-label="Your sentence">${r.tiles.map((n,i)=>`<button ${ms} class="opt" data-remove="${i}" ${a?"disabled":""}>${esc(t.options[n])}</button>`).join("") || '<p>Tap the tiles in order</p>'}</div>
-        <div class="tiles">${choices}</div>
-        ${a ? "" : `<button data-do="check" class="sky-btn" ${r.tiles.length===t.options.length?"":"disabled"}>Check</button>`}`;
-    } else if (match) {
-      question = `<h1 tabindex="-1">Find the English match</h1>
-        <div class="pairs"><div>${r.tasks.slice(0,3).map((q,i)=>`<span ${ms} class="opt ${i===r.pos?"target":""}">${i<r.pos ? (r.answers[i].score ? "✓ " : "↻ ") : ""}${q.w}${i===r.pos ? " →":""}</span>`).join("")}</div><div>${choices}</div></div>`;
+      question = `<h1 tabindex="-1">“${esc(t.stem)}”</h1>
+        <div class="tray" role="group" aria-label="Your sentence">${r.tiles.map((n,i)=>`<button ${ms} class="opt" data-remove="${i}" ${a?"disabled":""}>${esc(t.options[n])}</button>`).join("") || '<p>Tap the tiles in order</p>'}</div>
+        ${a?"":`<div class="tiles">${choices}</div>
+        <div class="tile-footer"><button class="undo" data-do="undo" ${r.tiles.length?"":"disabled"}>↶ Undo</button>
+        <button data-do="check" class="sky-btn" ${r.tiles.length===t.options.length?"":"disabled"}>Check</button></div>`}`;
     } else {
-      question = `<h1 tabindex="-1" ${t.kind === "recall" ? 'lang="en"' : ms}>${esc(t.stem)}</h1><div class="picks">${choices}</div>`;
+      const stem = t.kind==="fill" ? esc(t.stem).replace("___", '<span class="blank">'+(a ? esc(t.correct) : "___")+'</span>') : esc(t.stem);
+      question = `<h1 class="${t.kind}" tabindex="-1" ${t.kind === "recall" ? 'lang="en"' : ms}>${stem}</h1><div class="picks">${choices}</div>`;
     }
     const note = a && !a.score && cards[t.w] ? cards[t.w].clue : "";
-    const correct = isBuild ? t.correct : t.kind === "fill" ? cap(t.stem.replace("___",t.w)) : "";
-    return `<p class="eyebrow">${title} · ${r.pos+1}/${r.tasks.length}</p>${question}
+    return `<p class="eyebrow">${title}</p>${question}
       ${a ? `<div class="response ${a.score?"win":""}" role="status">
-        <div><strong>${a.score ? "Correct! +" + (t.kind==="retry"?2:5) + " XP" : t.kind==="retry" ? "Keep practising" : "We’ll try this again"}</strong>
+        <div><strong>${a.score ? "✓ Correct! +" + (t.kind==="retry"?2:5) + " XP" : t.kind==="retry" ? "↻ Keep practising" : "↻ We’ll try this again"}</strong>
         <p><b ${ms}>${esc(t.w)}</b> · ${esc(meaning(t.w))}</p>
-        ${correct ? `<p ${ms}>${esc(correct)}</p>` : ""}
+        ${isBuild ? `<p ${ms}>${esc(t.correct)}</p>` : ""}
         ${note ? `<small>${esc(note)}</small>` : ""}</div>
-        ${button("next",r.pos+1===r.tasks.length?"Finish":"Next →")}</div>` : ""}`;
+        ${button("next",r.pos+1===r.tasks.length?"Finish →":"Next →")}</div>` : ""}`;
   }
   function render(focus = true) {
     const r = state.run;
     const playing = busy() && !paused;
     document.querySelector("[data-homework]").classList.toggle("in-game",playing);
+    document.querySelector(".game-tabs").hidden = playing;
     if (playing) {
+      const pct = Math.round(100 * r.answers.length / r.tasks.length);
       mount.innerHTML = `<section class="sky-box">
         <div class="hud"><button data-do="map" aria-label="Pause flight">Ⅱ Pause</button>
-          <progress aria-label="Flight progress" max="${r.tasks.length}" value="${r.answers.length}"></progress>${xp()}</div>
+          <div class="meter" role="progressbar" aria-label="Flight progress" aria-valuenow="${r.answers.length}" aria-valuemin="0" aria-valuemax="${r.tasks.length}"><div style="width:${pct}%">${plane}</div></div>
+          <span class="steps">${r.answers.length}/${r.tasks.length}</span>${xp()}</div>
         ${r.pos < 0 ? warmup(r) : activity(r)}</section>`;
     } else mount.innerHTML = r?.finished && !paused ? result(r) : map();
     if (focus) {
@@ -247,6 +268,7 @@
       case "resume": paused=false; render(); break;
       case "review": paused=false; launch(-1); break;
       case "start": paused=false; launch(Math.max(0, lessons.findIndex((_,i)=>state.scores[i]==null))); break;
+      case "undo": r.tiles.pop(); save(); render(false); break;
       case "check": check(r.tiles.map(i=>r.tasks[r.pos].options[i]).join(" ")); break;
     }
   });

@@ -116,7 +116,7 @@
     const lastPage = JSON.parse(values[pageKey] || '"plan"');
     const screen = bank ? "reef" : ["quick", "reef", "sky"].includes(lastPage) ? lastPage : "plan";
     sessionStorage.setItem(previewKey, JSON.stringify({ from: location.href, time: remote?.time, screen }));
-    const path = screen === "sky" ? "./sky-trail/?v=10" : screen === "reef" ? "./reef-quest/?v=10" : "./?v=10";
+    const path = screen === "sky" ? "./sky-trail/?v=11" : screen === "reef" ? "./reef-quest/?v=10" : "./?v=10";
     location.assign(new URL(path + (bank ? "#bank" : ""), site));
   }
 
