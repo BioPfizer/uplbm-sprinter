@@ -131,3 +131,79 @@ a { text-decoration:none; }
  .dots { gap:3px; }
 }
 @media(prefers-reduced-motion:reduce) { .orb { animation:none; } }
+
+/* Picture study and post-answer comparisons */
+.reef-picture { display:block; width:100%; height:auto; pointer-events:none; }
+#reef mark { color:#ffe285; background:#ffce4e1a; border-radius:.3em; padding:0 .14em; font-weight:800; }
+.preview {
+  margin-top:1rem; display:flex; gap:1rem; align-items:center; width:100%; padding:.9rem 1.35rem;
+  border-radius:1.35rem; border:1px solid #81dfff55; box-shadow:inset 0 1px 0 #beffff33;
+  background:radial-gradient(ellipse at 0 100%,#16899c,transparent 60%),linear-gradient(120deg,#135680,#092346);
+  text-align:left; font-size:1.15rem;
+}
+.preview>span:last-child { margin-left:auto; font-size:1.45rem; color:#85ffeb; }
+.samples { display:flex; align-items:center; }
+.samples svg {
+  width:4.3rem; padding:.22rem; border:1px solid #b7f4ff85; background:#17598c; border-radius:.7rem;
+  transform:rotate(-9deg); box-shadow:0 4px 9px #031e4044;
+}
+.samples svg+svg { margin-left:-1.2rem; transform:rotate(8deg); background:#175171; }
+.study { max-width:38rem; margin:auto; }
+.study progress { display:block; width:100%; height:.42rem; accent-color:#54f0d3; margin:.35rem 0 1rem; }
+.study progress::-webkit-progress-value { background:#54f0d3; }
+#reef .study h1 { font-size:clamp(1.8rem,5vw,2.8rem); overflow-wrap:anywhere; }
+.study [data-do=reveal] {
+  display:grid; width:100%; justify-items:center; align-content:center; gap:.75rem;
+  margin:1.1rem auto; padding:1.3rem .75rem; border-radius:1.5rem; border:1px solid #b3fbff54;
+  background:radial-gradient(ellipse at 50% 34%,#2793af,#09518499 70%),#0b315a;
+  box-shadow:inset 0 1px 3px #ebffff5e,0 8px 18px #0218364f;
+}
+.study svg { width:min(88%,34vh,19rem); filter:drop-shadow(0 10px 9px #04173745); }
+.study .hint,.study #meaning { line-height:1.35; padding:.45rem 1rem; font-weight:750; font-size:1.12rem; border-radius:1rem; }
+.study .hint { background:#052345a6; color:#ccf7ff; }
+.study #meaning { color:#052b40; background:#8cffe3; }
+.study #meaning small { display:block; margin-top:.25rem; font-size:.95rem; font-weight:550; text-wrap:balance; }
+.study p { font-size:clamp(1.05rem,2.7vw,1.3rem); line-height:1.5; min-height:3em; text-wrap:balance; }
+.card-nav { display:flex; gap:.8rem; margin-top:1rem; }
+.card-nav button { flex:1; }
+.bank .row { flex-wrap:wrap; }
+#reef .bank .row .rq-btn { padding:.7rem 1rem; }
+.entries summary { display:grid; grid-template-columns:4.6rem 1fr; gap:.05rem .6rem; padding:.55rem 0; }
+.entries summary span { overflow-wrap:anywhere; }
+.entries .reef-picture { grid-row:1/3; border-radius:.7rem; background:#10446b; padding:.15rem; }
+.entries [open] .reef-picture { grid-column:1/-1; grid-row:auto; width:min(14rem,100%); justify-self:center; padding:.45rem; margin-bottom:.7rem; }
+.entries [open] summary { grid-template-columns:1fr auto; }
+.entries [open] summary small { white-space:normal; }
+.explanation { flex:1; min-width:0; }
+.answer-pair { display:flex; gap:.6rem; margin:.45rem 0 .7rem; }
+.answer-pair>div {
+  flex:1; min-width:0; display:flex; align-items:center; gap:.5rem; padding:.45rem;
+  background:linear-gradient(120deg,#0c5062,#073149); border:1px solid #6fffd97a; border-radius:1rem;
+}
+.answer-pair .picked { background:#193452; border-color:#98c3e352; }
+.answer-pair b { color:#91ffdf; }
+.picked b { color:#ffceab; }
+.answer-pair .reef-picture { width:42%; max-width:10rem; flex:none; }
+.answer-pair p { font-size:1rem; overflow-wrap:anywhere; margin:0; }
+@media(max-width:58rem) {
+  .answer-pair>div { flex-direction:column; text-align:center; }
+  .answer-pair .reef-picture { width:min(100%,8.8rem); }
+}
+@media(max-width:43rem) {
+  .preview { font-size:1rem; gap:.65rem; padding:.8rem .85rem; }
+  .samples svg { width:3.45rem; }
+  .bank .buttons { width:100%; gap:.4rem; }
+  #reef .bank .row .rq-btn { flex:1; padding:.65rem .25rem; font-size:.87rem; }
+  .feedback { padding:.7rem; }
+  .answer-pair p { font-size:.91rem; }
+  .answer-pair .reef-picture { max-width:7.6rem; }
+}
+@media(max-height:800px) {
+  .study svg { width:min(85%,27vh); }
+  .study [data-do=reveal] { padding:.7rem; margin:.7rem auto; }
+  .study progress { margin-bottom:.5rem; }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .study svg,.answer-pair svg { animation:surface .3s ease-out; }
+  @keyframes surface { from { opacity:.2; transform:translateY(6px); } }
+}

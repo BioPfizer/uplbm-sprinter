@@ -130,6 +130,51 @@
       `<button data-level="${n}" class="level-${n}"><span>${labels[n]} <b>↗</b></span><strong>${count(n)}</strong></button>`
     ).join("")}</div>`;
   }
+  const picture = window.reefPicture;
+  function example(item) {
+    let [before, after] = item.sentence.split("___");
+    const capitalise = s => s.charAt(0).toUpperCase() + s.slice(1);
+    const word = before ? item.word : capitalise(item.word);
+    return `<p ${ms}>${text(capitalise(before))}<mark>${text(word)}</mark>${text(after)}</p>`;
+  }
+  function illustratedAnswer(item, wrong) {
+    return `<div class="answer-pair">
+      <div>${picture(item.word)}<p>${wrong ? "✓ " : ""}<b ${ms}>${text(item.word)}</b> · ${text(item.meaning)}</p></div>
+      ${wrong ? `<div class="picked">${picture(wrong.word)}
+        <p>You chose <b ${ms}>${text(wrong.word)}</b> · ${text(wrong.meaning)}</p></div>` : ""}
+    </div>${example(item)}`;
+  }
+
+  // A study deck is a snapshot of a list, independent of the saved dive.
+  let deck = all, position = 0, returnTo = "games";
+  function study(list, page) {
+    if (!list.length) return;
+    deck = list;
+    position = 0;
+    returnTo = page;
+    navigate("pictures");
+  }
+  function pictureCard() {
+    const item = words.get(deck[position]);
+    const clue = window.reefClues[item.word];
+    const end = position === deck.length - 1;
+    const back = { bank: "Word bank", games: "Reef Quest", results: "Results" }[returnTo];
+    host.innerHTML = `<section class="play study">
+      <div class="dive-bar"><a href="#${returnTo}">← ${back}</a><span>${position+1} / ${deck.length}</span></div>
+      <progress value="${position+1}" max="${deck.length}" aria-label="Picture cards"></progress>
+      <h1 tabindex="-1" ${ms}>${text(item.word)}</h1>
+      <button type="button" data-do="reveal" aria-expanded="false" aria-controls="meaning">
+        ${picture(item.word)}
+        <span class="hint">Tap for English</span>
+        <span id="meaning" hidden>${text(item.meaning)}${clue ? `<small>${text(clue)}</small>` : ""}</span>
+      </button>
+      ${example(item)}
+      <div class="card-nav">
+        ${position ? button("previous","← Back","alt") : ""}
+        ${button("forward",end ? "Done ✓" : "Next →")}
+      </div>
+    </section>`;
+  }
   function lobby() {
     host.innerHTML = `<section class="ocean">
       <div class="intro">${title("Reef Quest", "Vocabulary game")}
@@ -137,6 +182,10 @@
         ${button("play", active() ? "Resume dive →" : "Start dive →")}
         <div class="loot">${gem} ${state.pearls} pearls <span>·</span> ${state.rounds} dives</div>
       </div></section>
+      <button class="preview" data-do="study">
+        <span class="samples" aria-hidden="true">${picture("hujan")}${picture("payung")}</span>
+        <strong>Picture cards</strong><span aria-hidden="true">→</span>
+      </button>
       <div class="row"><h2>My word bank</h2><a href="#bank">All ${all.length} words →</a></div>
       ${summary()}
       ${treasure()}
@@ -150,7 +199,6 @@
     const hit = card.pick === item.word;
     const streak = stat(item.word).streak;
     const fruit = (i) => fruits[(i + d.index) % 3];
-    const filled = item.sentence.replace("___", item.word);
     host.innerHTML = `<section class="play">
       <div class="dive-bar"><a href="#games" aria-label="Pause dive">Ⅱ Pause</a>
         <div class="dots">${d.cards.map((c,i)=>`<i class="${c.pick ? c.pick === c.word ? "hit" : "miss" : i === d.index ? "now" : ""}"></i>`).join("")}</div>
@@ -166,12 +214,13 @@
         </button>`;
       }).join("")}</div>
       ${card.pick ? `<div class="feedback" role="status">
-        <div><strong>${hit ? streak === 3 ? "Mastered! +1 pearl" : "+1 pearl · " + streak + "/3" : "Practise again"}</strong>
-        <p><b ${ms}>${item.word}</b> · ${text(item.meaning)}</p>
-        <p ${ms}>${text(filled[0].toUpperCase()+filled.slice(1))}</p></div>
+        <div class="explanation"><strong>${hit ? streak === 3 ? "Mastered! +1 pearl" : "+1 pearl · " + streak + "/3" : "Compare the words"}</strong>
+        ${illustratedAnswer(item, hit ? null : words.get(card.pick))}</div>
         ${button("next", d.index + 1 === d.cards.length ? "Finish dive" : "Next →")}</div>` :
         '<p class="rule">Swipe through a fruit or tap your answer.</p>'}
       </section>`;
+    if (justPicked) host.querySelector(".feedback").scrollIntoView({block:"nearest"});
+    else if (!card.pick) window.scrollTo(0,0);
     host.querySelector(justPicked ? "[data-do=next]" : "h1")?.focus({preventScroll:true});
   }
   function results() {
@@ -183,7 +232,7 @@
       ${state.dive.unlocked ? `<p class="rule">🏆 New rank · ${text(state.dive.unlocked)}</p>` : ""}
       <ul>${cards.map(c=>`<li><span><b ${ms}>${c.word}</b> · ${text(words.get(c.word).meaning)}</span>
         <strong>${c.pick===c.word ? stat(c.word).streak + "/3 ✓" : "Retry"}</strong></li>`).join("")}</ul>
-      <div class="buttons">${button("play","Next dive →")}${hits < cards.length ? button("retry","Retry misses","alt") : ""}<a href="#bank">Word bank</a></div>
+      <div class="buttons">${button("play","Next dive →")}${hits < cards.length ? button("review","See missed words","alt") + button("retry","Retry misses","alt") : ""}<a href="#bank">Word bank</a></div>
     </section>`;
   }
   let filter = -1, session = 0, query = "";
@@ -202,7 +251,7 @@
         <select aria-label="Vocabulary list">${[0,1,2,3].map(n=>`<option value="${n}" ${session===n ? "selected" : ""}>${n ? "Session "+n : "All sessions"}</option>`).join("")}</select>
       </div>
       <div class="levels">${[-1,1,2,0].map(n => `<button data-level="${n}" aria-pressed="${filter===n}">${labels[n]||"All"}</button>`).join("")}</div>
-      <div class="row"><strong id="matches" role="status"></strong>${button("filtered",active() ? "Resume dive" : "Play this list")}</div>
+      <div class="row"><strong id="matches" role="status"></strong><div class="buttons">${button("study-list","Picture cards","alt")}${button("filtered",active() ? "Resume dive" : "Play this list")}</div></div>
       <div class="entries"></div>
       </section>`;
     entries();
@@ -210,16 +259,16 @@
   function entries() {
     const list = pool();
     host.querySelector("#matches").textContent = list.length + (list.length === 1 ? " word" : " words");
+    host.querySelector("[data-do=study-list]").disabled = !list.length;
     host.querySelector("[data-do=filtered]").disabled = !active() && !list.length;
     host.querySelector(".entries").innerHTML = list.map(word=>{
       const item = words.get(word);
       const s = stat(word);
-      const sentence = item.sentence.replace("___",word);
       const wrong = words.get(s.lastPick);
       return `<details class="level-${level(word)}">
-        <summary><span ${ms}>${word}</span><small>${labels[level(word)]} · ${s.streak}/3</small></summary>
+        <summary>${picture(word)}<span ${ms}>${word}</span><small>${labels[level(word)]} · ${s.streak}/3</small></summary>
         <strong>${text(item.meaning)}</strong>
-        <p ${ms}>${text(sentence[0].toUpperCase()+sentence.slice(1))}</p>
+        ${example(item)}
         <p>First tries · ${s.hits}/${s.tries}${s.date ? " · " + new Date(s.date).toLocaleDateString("en-MY") : ""}</p>
         ${wrong && wrong.word !== word ? `<p>Last choice · <b ${ms}>${wrong.word}</b> · ${text(wrong.meaning)}</p>` : ""}
         ${active() ? "" : button("single", "Practise word", "alt")}
@@ -236,12 +285,14 @@
       if (a.hash === (page === "bank" ? "#bank" : "#games")) a.setAttribute("aria-current","page");
       else a.removeAttribute("aria-current");
     });
-    document.querySelector("[data-homework]").classList.toggle("playing", page==="dive" && !!active());
-    if (page === "bank") bank();
+    document.querySelector("[data-homework]").classList.toggle("playing", page==="pictures" || (page==="dive" && !!active()));
+    if (page === "pictures") pictureCard();
+    else if (page === "bank") bank();
     else if (page === "dive" && active()) showCard();
     else if (page === "results" && state.dive?.complete) results();
     else lobby();
     window.scrollTo(0,0);
+    host.querySelector(".feedback")?.scrollIntoView({block:"nearest"});
     host.querySelector("h1")?.focus({preventScroll:true});
   }
   host.addEventListener("input", e=>{
@@ -260,6 +311,21 @@
     }
     if (b.dataset.pick !== undefined) answer(Number(b.dataset.pick));
     switch (b.dataset.do) {
+      case "study": study(all, "games"); break;
+      case "study-list": study(pool(), "bank"); break;
+      case "review": study(state.dive.cards.filter(c=>c.pick!==c.word).map(c=>c.word), "results"); break;
+      case "reveal": {
+        const reveal = b.getAttribute("aria-expanded") !== "true";
+        b.setAttribute("aria-expanded", String(reveal));
+        b.querySelector(".hint").hidden = reveal;
+        b.querySelector("#meaning").hidden = !reveal;
+        break;
+      }
+      case "previous": position--; render(); break;
+      case "forward":
+        if (position + 1 === deck.length) navigate(returnTo);
+        else { position++; render(); }
+        break;
       case "play": start(all); break;
       case "retry": start(state.dive.cards.filter(c=>c.pick!==c.word).map(c=>c.word)); break;
       case "filtered": start(pool()); break;
