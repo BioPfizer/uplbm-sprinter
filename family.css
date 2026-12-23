@@ -104,7 +104,14 @@ p { color: var(--muted); }
   text-decoration: none;
 }
 #games-link { color: #a1fff0; border-color: #82ffe45e; background-color: #0b4259; }
-.masthead:has(#back-to-plan:not([hidden])) #games-link { display: none; }
+#game-menu { position:relative; z-index:5; }
+#games-link { list-style:none; padding-block:0; cursor:pointer; }
+#games-link::-webkit-details-marker { display:none; }
+#game-menu nav { position:absolute; right:0; top:calc(100% + .5rem); width:min(17rem,84vw); padding:.5rem; background:#092241; border:1px solid var(--line); border-radius:1.25rem; box-shadow:0 14px 32px #030b21aa; }
+#game-menu a { display:flex; justify-content:space-between; align-items:center; color:white; padding:.8rem; text-decoration:none; background:#173656; border-radius:.85rem; font-weight:720; }
+#game-menu a+a { margin-top:.35rem; }
+#game-menu a:hover { background:#255386; }
+#game-menu small { color:#98ebff; font-weight:500; }
 .back-link span { color: var(--ice); flex: none; }
 .back-link:hover, .button-outline:hover:not(:disabled) {
   background-color: #23466a;

@@ -106,6 +106,7 @@ a { text-decoration:none; }
   .intro h1 { margin:.3rem 0; }
   .intro .rq-btn { margin:.8rem 0; }
   .intro p:not(.eyebrow) { font-size:.92rem; }
+  .tabs a { padding-inline:.54rem; }
   .stats,.fruit-row { gap:.4rem; }
   .stats button { padding:.8rem .55rem; }
   .stats span { font-size:.79rem; }
@@ -122,7 +123,7 @@ a { text-decoration:none; }
 @media(max-width:23rem) {
  .masthead .wordmark { display:none; }
  .levels button { padding:0 .22rem; }
- .tabs a { padding:0 1rem; }
+ .tabs a { padding:0 .35rem; font-size:.78rem; }
  .row { gap:.35rem; }
  .orb { width:3.9rem; }
  .play { padding:.75rem; }

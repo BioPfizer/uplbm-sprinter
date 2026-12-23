@@ -107,7 +107,7 @@
     d.complete = true;
     state.rounds++;
     save();
-    window.homework?.recordDive?.(d.id, d.cards.map(c => ({
+    window.homework?.recordRound?.(d.id, d.cards.map(c => ({
       word: c.word, question: modes[c.mode] + " · " + prompt(c),
       answer: choice(c, c.pick), correct: choice(c, c.word), score: Number(c.pick === c.word),
       points: 1, attempts: 1, skill: "vocabulary", streak: stat(c.word).streak

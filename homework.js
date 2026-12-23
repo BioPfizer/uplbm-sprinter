@@ -7,7 +7,7 @@
   if (!container) return;
   const prefix = "bm-sprinter.homework.";
   const root = "https://firestore.googleapis.com/v1/projects/" + project + "/databases/(default)/documents/";
-  const reef = !!document.getElementById("reef");
+  const game = document.querySelector("[data-game]")?.dataset.game;
   const field = selector => container.querySelector(selector);
   const storage = window.practiceStore;
   const role = storage.role;
@@ -227,19 +227,19 @@
     }
   }
   window.homework = {
-    recordDive(run, answers) {
-      enqueue({ activity: "reef-quest", run, answers, words: answers.filter(a => !a.score).map(a => a.word) });
+    recordRound(run, answers) {
+      if (game) enqueue({ activity: game, run, answers, words: [...new Set(answers.filter(a => !a.score).map(a => a.word))] });
     },
     keepCheck(result, run) { enqueue(checkSubmission(result, run)); }
   };
 
   function pending() {
-    const rows = reef ? [] : sessionWork();
+    const rows = game ? [] : sessionWork();
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       if (!key?.startsWith(prefix + "queue.")) continue;
       const data = JSON.parse(localStorage.getItem(key));
-      if (data && (!reef || data.activity === "reef-quest")) rows.push(data);
+      if (data && (!game || data.activity === game)) rows.push(data);
     }
     return rows;
   }
@@ -304,7 +304,7 @@
   });
   if (role === "coach") {
     container.innerHTML = '<button class="cloud-link" data-open-preview type="button">View as student</button> <button class="cloud-link" data-reports type="button">View student answers →</button>';
-  } else if (!reef) new MutationObserver(ready).observe(document.getElementById("home-screen"), {attributes:true, attributeFilter:["hidden"]});
+  } else if (!game) new MutationObserver(ready).observe(document.getElementById("home-screen"), {attributes:true, attributeFilter:["hidden"]});
   ready();
   window.startSprinterBackup?.({
     paired: () => !!read("device")?.paired, sessionToken, hash, access,

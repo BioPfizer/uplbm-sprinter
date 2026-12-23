@@ -29,7 +29,7 @@
     setItem: (key, value) => (preview ? sessionStorage : localStorage).setItem(prefix + key, value),
     removeItem: key => (preview ? sessionStorage : localStorage).removeItem(prefix + key)
   };
-  const allowed = /^bm-sprinter\.(last-page\.v1|family-practice\.v1|quick-check\.v3|pit-lane\.verb-cup\.v1|astronomy\.v1|reef\.v1|homework\.(queue\.[a-f0-9-]+|sent\.[a-z0-9.-]+))$/;
+  const allowed = /^bm-sprinter\.(last-page\.v1|family-practice\.v1|quick-check\.v3|pit-lane\.verb-cup\.v1|astronomy\.v1|reef\.v1|sky\.v1|homework\.(queue\.[a-f0-9-]+|sent\.[a-z0-9.-]+))$/;
   const baseKey = "bm-sprinter.cloud-base.v1";
 
   function snapshot() {
@@ -55,6 +55,8 @@
     const parts = [];
     if (records.length) parts.push(records.length + " sessions started · " + records.filter(r => r.complete).length + " complete");
     if (check?.result || check?.draft) parts.push("Quick check");
+    const sky = read("sky.v1");
+    if (sky) parts.push("Sky Trail · " + sky.xp + " XP");
     const reef = read("reef.v1");
     if (reef) parts.push("Reef Quest · " + (reef.rounds || 0) + " dives");
     if (read("pit-lane.verb-cup.v1") || read("astronomy.v1")) parts.push("Past activities");
@@ -81,7 +83,7 @@
     for (const row of rows) {
       const details = add(host, "details", "");
       const date = new Date(row.received).toLocaleString("en-MY", { dateStyle: "medium", timeStyle: "short" });
-      const name = row.activity === "reef-quest" ? "Reef Quest" : row.answers?.[0]?.plan === "verb-cup" ? "Verb Cup " + row.activity : row.activity;
+      const name = row.activity === "sky-trail" ? "Sky Trail" : row.activity === "reef-quest" ? "Reef Quest" : row.answers?.[0]?.plan === "verb-cup" ? "Verb Cup " + row.activity : row.activity;
       add(details, "summary", name + " · " + date);
       if (row.words?.length) add(details, "p", "Review · " + row.words.join(", "));
       for (const a of row.answers || []) {
@@ -100,6 +102,7 @@
   const pageKey = "bm-sprinter.last-page.v1";
   const site = new URL("./", document.currentScript.src);
   const currentPage = () => {
+    if (document.getElementById("sky")) return "sky";
     if (document.getElementById("reef")) return "reef";
     return document.getElementById("quick-check-dialog")?.open ? "quick" : "plan";
   };
@@ -111,9 +114,9 @@
       if (!key.startsWith("bm-sprinter.homework.")) sessionStorage.setItem(previewPrefix + key, value);
     }
     const lastPage = JSON.parse(values[pageKey] || '"plan"');
-    const screen = bank ? "reef" : ["quick", "reef"].includes(lastPage) ? lastPage : "plan";
+    const screen = bank ? "reef" : ["quick", "reef", "sky"].includes(lastPage) ? lastPage : "plan";
     sessionStorage.setItem(previewKey, JSON.stringify({ from: location.href, time: remote?.time, screen }));
-    const path = screen === "reef" ? "./reef-quest/?v=9" : "./?v=9";
+    const path = screen === "sky" ? "./sky-trail/?v=10" : screen === "reef" ? "./reef-quest/?v=10" : "./?v=10";
     location.assign(new URL(path + (bank ? "#bank" : ""), site));
   }
 

@@ -78,7 +78,7 @@ service cloud.firestore {
         && id.matches('[0-9a-f]{64}')
         && request.resource.data.keys().hasAll(['activity','answers','words','version'])
         && request.resource.data.keys().hasOnly(['activity','answers','words','version','run'])
-        && request.resource.data.activity.matches('([1-4]-[1-4](-legacy)?|quick-check|pit-lane|astronomy|reef-quest)')
+        && request.resource.data.activity.matches('([1-4]-[1-4](-legacy)?|quick-check|pit-lane|astronomy|reef-quest|sky-trail)')
         && request.resource.data.version == 1
         && request.resource.data.answers is list
         && request.resource.data.answers.size() > 0 && request.resource.data.answers.size() <= 60

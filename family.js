@@ -405,8 +405,20 @@ function renderSession() {
   });
 }
 
+const gameMenu = lookup("game-menu");
+document.addEventListener("click", event => {
+  if (!gameMenu.contains(event.target) || event.target.closest("a")) gameMenu.open = false;
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && gameMenu.open) {
+    gameMenu.open = false;
+    lookup("games-link").focus();
+  }
+});
+
 function showCurrent() {
   const hasSession = Boolean(state.active);
+  gameMenu.hidden = hasSession;
   homeScreen.hidden = hasSession;
   sessionScreen.hidden = !hasSession;
   lookup("back-to-plan").hidden = !hasSession;
