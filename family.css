@@ -288,6 +288,15 @@ p { color: var(--muted); }
 .paint-cyan { --swatch: #38c9e8; }
 .paint-purple { --swatch: #ad7dfc; }
 .paint-lime { --swatch: #b7dd61; }
+.solo-link {
+  display:flex; align-items:center; gap:.85rem; margin-top:.92rem; padding:.76rem 1.1rem;
+  border:1px solid #8bf5eb70; border-radius:1.2rem; font-size:1.1rem; font-weight:800;
+  color:#edfffd; text-decoration:none; box-shadow:var(--glass-edge);
+  background:linear-gradient(105deg,#174962 0%,#102541 77%,#17465a);
+}
+.solo-link small {display:block; color:#b6d9ee; font-size:.85rem; font-weight:550;}
+.solo-link svg,.solo-link strong {color:#90ffdd;}
+.solo-link strong {margin-left:auto; font-size:1.5rem;}
 .home-tools {
   display: grid;
   grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);

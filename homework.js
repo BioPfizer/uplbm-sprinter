@@ -216,17 +216,21 @@
     }
   }
   function enqueue(data) {
-    if (role === "coach") return;
+    if (role !== "student") return false;
     try {
       save("queue." + data.run, data);
       window.dispatchEvent(new Event("sprintersave"));
       ready();
+      return true;
     } catch {
       container.hidden = false;
       status.textContent = "Storage full. This result could not be saved.";
     }
   }
   window.homework = {
+    keepSprint(run, answers) {
+      return enqueue({ activity:"independent-check", run, answers, words:[] });
+    },
     recordRound(run, answers) {
       if (game) enqueue({ activity: game, run, answers, words: [...new Set(answers.filter(a => !a.score).map(a => a.word))] });
     },
@@ -285,6 +289,14 @@
         }
         done.add(id);
         if (item.run) localStorage.removeItem(prefix + "queue." + item.run);
+        if (item.activity === "independent-check") {
+          const sprint = JSON.parse(storage.getItem("bm-sprinter.solo.v1") || "null");
+          if (sprint?.id === item.run) {
+            sprint.phase = "submitted";
+            storage.setItem("bm-sprinter.solo.v1", JSON.stringify(sprint));
+            window.dispatchEvent(new CustomEvent("sprintsent", {detail:item.run}));
+          }
+        }
       }
       button.textContent = "Submit homework";
       status.textContent = sent ? "Submitted ✓" : "Already submitted ✓";

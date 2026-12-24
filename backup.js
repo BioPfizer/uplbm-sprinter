@@ -29,7 +29,7 @@
     setItem: (key, value) => (preview ? sessionStorage : localStorage).setItem(prefix + key, value),
     removeItem: key => (preview ? sessionStorage : localStorage).removeItem(prefix + key)
   };
-  const allowed = /^bm-sprinter\.(last-page\.v1|family-practice\.v1|quick-check\.v3|pit-lane\.verb-cup\.v1|astronomy\.v1|reef\.v1|sky\.v1|homework\.(queue\.[a-f0-9-]+|sent\.[a-z0-9.-]+))$/;
+  const allowed = /^bm-sprinter\.(last-page\.v1|family-practice\.v1|quick-check\.v3|pit-lane\.verb-cup\.v1|astronomy\.v1|reef\.v1|sky\.v1|solo\.v1|homework\.(queue\.[a-f0-9-]+|sent\.[a-z0-9.-]+))$/;
   const baseKey = "bm-sprinter.cloud-base.v1";
 
   function snapshot() {
@@ -55,6 +55,8 @@
     const parts = [];
     if (records.length) parts.push(records.length + " sessions started · " + records.filter(r => r.complete).length + " complete");
     if (check?.result || check?.draft) parts.push("Quick check");
+    const solo = read("solo.v1");
+    if (solo) parts.push("Solo sprint · " + solo.phase);
     const sky = read("sky.v1");
     if (sky) parts.push("Sky Trail · " + sky.xp + " XP");
     const reef = read("reef.v1");
@@ -71,6 +73,44 @@
     for (const key of Object.keys(current)) if (!Object.hasOwn(next, key)) store.removeItem(key);
   }
 
+  // Keep the timed attempt and any coached rewrite in different denominators.
+  function sprintCounts(answers, followUp = false) {
+    const groups = ["independent", "assisted", "guided"];
+    return groups.map(level => {
+      const list = answers.filter(a => followUp ? a.revision && a.support === level :
+        a.first && a.firstSupport === level);
+      const marked = list.filter(a => Number.isInteger(followUp ? a.score : a.firstScore));
+      const earned = marked.reduce((n,a) => n + (followUp ? a.score : a.firstScore), 0);
+      const possible = marked.reduce((n,a) => n + a.points, 0);
+      const name = level[0].toUpperCase() + level.slice(1);
+      return {name, count:list.length, marks:possible ? earned + "/" + possible : "—", pending:list.length-marked.length};
+    });
+  }
+  window.sprintCounts = sprintCounts;
+
+  function showSprint(details, answers, add) {
+    const first = answers[0];
+    add(details, "p", "Timed · " + (first.elapsedSeconds ?? 0) + " s · Blanks " + answers.filter(a=>!a.first).length);
+    for (const follow of [false,true]) {
+      const groups = sprintCounts(answers, follow).filter(g => !follow || g.count);
+      if (!groups.length) continue;
+      add(details, "strong", follow ? "After help" : "First answers");
+      for (const g of groups) {
+        add(details, "p", g.name + " · " + g.count + " answers · Marks " + g.marks +
+          (g.pending ? " · " + g.pending + " unmarked" : ""));
+      }
+    }
+    for (const a of answers) {
+      const block = add(details, "section", "");
+      add(block, "strong", a.number + ". " + a.question);
+      const line = (level, answer, score) => level + " · " + answer + " · " +
+        (Number.isInteger(score) ? score + "/" + a.points : "Unmarked");
+      add(block, "p", a.first ? line(a.firstSupport, a.first, a.firstScore) : "Left blank");
+      if (a.revision) add(block, "p", "After help · " + line(a.support, a.revision, a.score));
+      if (a.correct) add(block, "p", "Expected · " + a.correct);
+    }
+  }
+
   function showReports(host, rows) {
     host.replaceChildren();
     const add = (root, tag, text) => {
@@ -83,6 +123,11 @@
     for (const row of rows) {
       const details = add(host, "details", "");
       const date = new Date(row.received).toLocaleString("en-MY", { dateStyle: "medium", timeStyle: "short" });
+      if (row.activity === "independent-check" && row.answers?.length) {
+        add(details, "summary", "Solo sprint · " + date);
+        showSprint(details, row.answers, add);
+        continue;
+      }
       const name = row.activity === "sky-trail" ? "Sky Trail" : row.activity === "reef-quest" ? "Reef Quest" : row.answers?.[0]?.plan === "verb-cup" ? "Verb Cup " + row.activity : row.activity;
       add(details, "summary", name + " · " + date);
       if (row.words?.length) add(details, "p", "Review · " + row.words.join(", "));
@@ -102,6 +147,7 @@
   const pageKey = "bm-sprinter.last-page.v1";
   const site = new URL("./", document.currentScript.src);
   const currentPage = () => {
+    if (document.getElementById("solo")) return "solo";
     if (document.getElementById("sky")) return "sky";
     if (document.getElementById("reef")) return "reef";
     return document.getElementById("quick-check-dialog")?.open ? "quick" : "plan";
@@ -114,9 +160,9 @@
       if (!key.startsWith("bm-sprinter.homework.")) sessionStorage.setItem(previewPrefix + key, value);
     }
     const lastPage = JSON.parse(values[pageKey] || '"plan"');
-    const screen = bank ? "reef" : ["quick", "reef", "sky"].includes(lastPage) ? lastPage : "plan";
+    const screen = bank ? "reef" : ["quick", "reef", "sky", "solo"].includes(lastPage) ? lastPage : "plan";
     sessionStorage.setItem(previewKey, JSON.stringify({ from: location.href, time: remote?.time, screen }));
-    const path = screen === "sky" ? "./sky-trail/?v=11" : screen === "reef" ? "./reef-quest/?v=12" : "./?v=10";
+    const path = screen === "solo" ? "./solo/?v=13" : screen === "sky" ? "./sky-trail/?v=11" : screen === "reef" ? "./reef-quest/?v=12" : "./?v=13";
     location.assign(new URL(path + (bank ? "#bank" : ""), site));
   }
 
