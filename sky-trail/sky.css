@@ -2,15 +2,9 @@ body { background:radial-gradient(ellipse at 57% 0,#1f3968,transparent 55rem),#0
 #sky,.masthead { max-width:68rem; }
 #sky { padding-bottom:2rem; }
 a { text-decoration:none; }
-.game-tabs,.review,.hud,.tile-footer,.response,.log div,.xp,.sky-btn,.medals,.recap div {
+.review,.hud,.tile-footer,.response,.log div,.xp,.sky-btn,.medals,.recap div {
   display:flex; align-items:center; justify-content:space-between; gap:.8rem;
 }
-.game-tabs {
-  width:fit-content; margin:0 auto 1rem; padding:4px; background:#061735aa;
-  border:1px solid var(--line); border-radius:2rem; gap:.2rem;
-}
-.game-tabs a { padding:0 1.3rem; display:grid; place-items:center; min-height:44px; font-size:.9rem; font-weight:700; color:#c2d8ff; border-radius:2rem; }
-.game-tabs [aria-current] { background:linear-gradient(160deg,#326ca2,#214574); box-shadow:inset 0 1px 3px #c6f6ff72; color:white; }
 #flight { --gold:#ffdf77; --foam:#9be8ff; --mint:#80f8ce; }
 #flight h1 { outline:0; font-size:clamp(1.8rem,4.8vw,2.75rem); margin:.5rem auto; letter-spacing:-.04em; text-wrap:balance; }
 #flight button { transition:transform .14s,background-color .2s; }
@@ -140,7 +134,6 @@ a { text-decoration:none; }
   .stop:enabled:hover .island { transform:translateY(-5px) scale(1.06); }
 }
 @media (max-width:42rem) {
-  .game-tabs a { padding-inline:.72rem; font-size:.83rem; }
   .horizon { height:clamp(36rem,137vw,44rem); background-size:170% 100%; background-position:68% center; }
   .hero-copy { top:1.3rem; left:5%; text-shadow:0 2px 6px #041640; }
   .hero-copy .eyebrow { font-size:.65rem; }
@@ -190,7 +183,6 @@ a { text-decoration:none; }
   .recap small { grid-area:1/2/3/3; }
 }
 @media (max-width:23rem) {
-  .game-tabs a { padding-inline:.4rem; }
   .masthead .wordmark { display:none; }
   .next-name { max-width:9.3rem; }
   .sign { padding-inline:.35rem; }

@@ -198,6 +198,7 @@
   function render() {
     if (run?.phase==="timed" && Date.now()>=run.start+duration) { lock(); return; }
     const view=({timed:question,locked:handover,review:coaching,summary:results,queued:results,submitted:results})[run?.phase] || welcome;
+    document.querySelector(".game-tabs").hidden = !!run && run.phase !== "submitted";
     root.innerHTML=view();
     updateProgress();
     tick();

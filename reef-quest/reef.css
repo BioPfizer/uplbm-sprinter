@@ -8,13 +8,13 @@ a { text-decoration:none; }
 .treasure progress { flex:1; min-width:0; height:.52rem; }
 .treasure progress::-webkit-progress-value { background:linear-gradient(90deg,#20c8ff,#81ffe3); }
 #reef .eyebrow { color:#7fffe0; }
-.tabs,.row,.loot,.buttons,.dive-bar,.dive-bar span,.levels,.filters,.entries summary,.feedback,.results li {
+.row,.loot,.buttons,.dive-bar,.dive-bar span,.levels,.filters,.entries summary,.feedback,.results li {
   display:flex; align-items:center; gap:.75rem;
 }
-.tabs,.levels { width:fit-content; margin:0 auto 1rem; background:#031831a8; border:1px solid var(--line); border-radius:2rem; padding:4px; gap:3px; }
-.tabs a,.levels button,.dive-bar a,.buttons a,.row a { font-size:.9rem; font-weight:700; color:#a7eeff; min-height:44px; display:inline-grid; place-content:center; }
-.tabs a,.levels button { border-radius:2rem; padding:0 1.5rem; color:#bed6ed; background:none; border:0; }
-.tabs [aria-current],#reef [aria-pressed=true] { background:#22547b; box-shadow:inset 0 1px 3px #b9f7ff75; color:white; }
+.levels { width:fit-content; margin:0 auto 1rem; background:#031831a8; border:1px solid var(--line); border-radius:2rem; padding:4px; gap:3px; }
+.levels button,.dive-bar a,.buttons a,.row a { font-size:.9rem; font-weight:700; color:#a7eeff; min-height:44px; display:inline-grid; place-content:center; }
+.levels button { border-radius:2rem; padding:0 1.5rem; color:#bed6ed; background:none; border:0; }
+#reef [aria-pressed=true] { background:#22547b; box-shadow:inset 0 1px 3px #b9f7ff75; color:white; }
 #warning { color:#ffdc99; }
 .ocean,.play,.bank,.results,.stats button {
   position:relative; border:1px solid #79e6ff50; border-radius:1.65rem; box-shadow:inset 0 1px 0 #beffff33,0 16px 40px #020d222b;
@@ -106,7 +106,6 @@ a { text-decoration:none; }
   .intro h1 { margin:.3rem 0; }
   .intro .rq-btn { margin:.8rem 0; }
   .intro p:not(.eyebrow) { font-size:.92rem; }
-  .tabs a { padding-inline:.54rem; }
   .stats,.fruit-row { gap:.4rem; }
   .stats button { padding:.8rem .55rem; }
   .stats span { font-size:.79rem; }
@@ -123,7 +122,6 @@ a { text-decoration:none; }
 @media(max-width:23rem) {
  .masthead .wordmark { display:none; }
  .levels button { padding:0 .22rem; }
- .tabs a { padding:0 .35rem; font-size:.78rem; }
  .row { gap:.35rem; }
  .orb { width:3.9rem; }
  .play { padding:.75rem; }

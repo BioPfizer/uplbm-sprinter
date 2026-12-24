@@ -162,7 +162,7 @@
     const lastPage = JSON.parse(values[pageKey] || '"plan"');
     const screen = bank ? "reef" : ["quick", "reef", "sky", "solo"].includes(lastPage) ? lastPage : "plan";
     sessionStorage.setItem(previewKey, JSON.stringify({ from: location.href, time: remote?.time, screen }));
-    const path = screen === "solo" ? "./solo/?v=13" : screen === "sky" ? "./sky-trail/?v=11" : screen === "reef" ? "./reef-quest/?v=12" : "./?v=13";
+    const path = screen === "solo" ? "./solo/?v=14" : screen === "sky" ? "./sky-trail/?v=14" : screen === "reef" ? "./reef-quest/?v=14" : "./?v=14";
     location.assign(new URL(path + (bank ? "#bank" : ""), site));
   }
 
