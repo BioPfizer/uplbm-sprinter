@@ -57,11 +57,7 @@
     if (check?.result || check?.draft) parts.push("Quick check");
     const solo = read("solo.v1");
     if (solo) parts.push("Solo sprint · " + solo.phase);
-    const sky = read("sky.v1");
-    if (sky) parts.push("Sky Trail · " + sky.xp + " XP");
-    const reef = read("reef.v1");
-    if (reef) parts.push("Reef Quest · " + (reef.rounds || 0) + " dives");
-    if (read("pit-lane.verb-cup.v1") || read("astronomy.v1")) parts.push("Past activities");
+    if (read("sky.v1") || read("reef.v1") || read("pit-lane.verb-cup.v1") || read("astronomy.v1")) parts.push("Past activities");
     if (Object.keys(values).some(k => k.includes(".queue."))) parts.push("Unsent homework");
     return parts.join(" · ");
   }
@@ -148,8 +144,7 @@
   const site = new URL("./", document.currentScript.src);
   const currentPage = () => {
     if (document.getElementById("solo")) return "solo";
-    if (document.getElementById("sky")) return "sky";
-    if (document.getElementById("reef")) return "reef";
+    if (document.getElementById("bank")) return "bank";
     return document.getElementById("quick-check-dialog")?.open ? "quick" : "plan";
   };
 
@@ -160,10 +155,10 @@
       if (!key.startsWith("bm-sprinter.homework.")) sessionStorage.setItem(previewPrefix + key, value);
     }
     const lastPage = JSON.parse(values[pageKey] || '"plan"');
-    const screen = bank ? "reef" : ["quick", "reef", "sky", "solo"].includes(lastPage) ? lastPage : "plan";
+    const screen = bank || lastPage === "reef" ? "bank" : ["quick", "solo", "bank"].includes(lastPage) ? lastPage : "plan";
     sessionStorage.setItem(previewKey, JSON.stringify({ from: location.href, time: remote?.time, screen }));
-    const path = screen === "solo" ? "./solo/?v=14" : screen === "sky" ? "./sky-trail/?v=14" : screen === "reef" ? "./reef-quest/?v=14" : "./?v=14";
-    location.assign(new URL(path + (bank ? "#bank" : ""), site));
+    const path = screen === "solo" ? "./solo/?v=15" : screen === "bank" ? "./word-bank/?v=15" : "./?v=15";
+    location.assign(new URL(path, site));
   }
 
   window.startSprinterBackup = api => {

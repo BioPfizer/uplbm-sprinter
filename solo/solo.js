@@ -64,13 +64,43 @@
     persist();
     render();
   }
+  const paths = {
+    words: '<rect x="4" y="5" width="23" height="22" rx="5"/><path d="m10 22 5-13 5 13m-8-4h6"/>',
+    tiles: '<rect x="3" y="4" width="11" height="10" rx="2"/><rect x="18" y="4" width="11" height="10" rx="2"/><rect x="3" y="18" width="11" height="10" rx="2"/><path d="M23 19v8m-4-4h8"/>',
+    pencil: '<path d="m5 20 16-16q2-2 4 0l3 3q2 2 0 4L12 27l-9 2zM18 7l7 7M6 20l6 6M18 28h10"/>',
+    book: '<path d="M16 8Q10 3 2 6v20q8-3 14 2 6-5 14-2V6q-8-3-14 2v20M6 12l5 1m-5 5 5 1m10-6 5-1m-5 7 5-1"/>',
+    clock: '<circle cx="16" cy="18" r="11"/><path d="M13 3h6m-3 0v4m7 2 3-3M16 12v6l4 2"/>',
+    flag: '<path d="M6 29V5c7-6 14 6 22 0v14c-7 6-15-6-22 0M13 4v13m8-10v13M6 12c7-6 14 6 22 0"/>',
+    arrow: '<path d="M4 16h23m-10-10 10 10-10 10"/>',
+  };
+  const icon = id => `<svg class="symbol" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${paths[id]}</svg>`;
+  const stages = [
+    ["words","Words",5], ["tiles","Word order",3], ["pencil","Bina ayat",3], ["book","Karangan",1]
+  ];
+  const car = `<svg class="racer" aria-hidden="true" viewBox="0 0 84 32">
+    <path d="M2 19h17M9 13h10M5 24h15" stroke="#62eaff" stroke-width="2" stroke-linecap="round"/>
+    <path d="M21 10h-5V6h11v5l10-7h16l14 10 12 3 4 9H18l-2-8Z" fill="#ff8125" stroke="#602e19"/>
+    <path d="M32 14l8-8h12l11 8Z" fill="#19385d"/><path d="M41 7h10l7 5H38Z" fill="#92deff"/>
+    <path d="M39 19h21l-6 4H38Z" fill="#963516"/><path d="M72 18h6l2 3h-6Z" fill="white"/>
+    <g fill="#a6d4e7" stroke="#061429" stroke-width="5"><circle cx="29" cy="24" r="5.5"/><circle cx="68" cy="24" r="5.5"/></g></svg>`;
   function welcome() {
-    return `<div class="panel intro">
-      <div class="car"><p class="eyebrow">10 minutes · 12 questions</p><h1 tabindex="-1">Solo sprint</h1></div>
-      <div class="route">${["5 Words","3 Puzzles","3 Sentences","1 Story"].map(x=>`<b>${x}</b>`).join("")}</div>
-      <p>Try on your own. Skip anything tricky and come back.</p>
-      <p>The clock keeps running if you leave. Hand over to your coach at the finish.</p>
-      ${button("start","Start 10 minutes →")}
+    return `<div class="start-grid">
+      <section class="circuit">
+        <div class="livery" aria-hidden="true"></div>
+        <img src="../practice-art/sprinter.webp" width="1400" height="933" alt="" fetchpriority="high">
+        <div class="race-copy">
+          <div class="series"><i></i> BM Sprinter</div>
+          <h1 tabindex="-1">Solo <em>Sprint</em></h1>
+          <div class="spec">${icon("clock")} 10 min <i></i> 12 questions</div>
+        </div>
+        <button type="button" class="launch" data-action="start">Start sprint ${icon("arrow")}</button>
+      </section>
+      <section class="lineup">
+        <h2>Your race</h2>
+        <div class="stages">${stages.map(([glyph,s,n])=>`<div>${icon(glyph)}<b>${n}</b><span>${s}</span></div>`).join("")}</div>
+        <p>Try on your own. You can return to skipped questions.</p>
+        <small>Leaving the page won’t pause the timer.</small>
+      </section>
     </div>`;
   }
   function prompt(t) {
@@ -80,26 +110,54 @@
     const tile = (id,chosen) => `<button type="button" data-tile="${id}" ${ms} aria-label="${chosen ? "Remove" : "Add"} ${t.tiles[id]}">${t.tiles[id]}</button>`;
     return `<div class="tiles picked">${a.chosen.map(i=>tile(i,true)).join("") || '<p>Tap words in order</p>'}</div>
       <div class="tiles">${a.tiles.filter(i=>!a.chosen.includes(i)).map(i=>tile(i,false)).join("")}</div>
-      <p>Tap a chosen word to put it back.</p>`;
+      <p>Tap a word again to remove it.</p>`;
   }
   function question() {
     const i=run.index, t=tasks[i], a=run.items[i];
-    return `<div class="panel drive">
-      <header><p class="eyebrow">${t.skill} · ${i+1} / 12</p><b role="timer" id="timer"></b></header>
-      <nav aria-label="Jump to question">${run.items.map((item,j)=>`<button data-jump="${j}" aria-label="Question ${j+1}" ${j===i?'aria-current="step"':""}>${j+1}</button>`).join("")}</nav>
-      <h1 tabindex="-1">${prompt(t)}</h1>
-      ${t.tiles ? tiles(t,a) : `<textarea id="response" ${ms} ${field} aria-label="Your answer" rows="${t.cue?1:t.points?5:3}" maxlength="${t.cue?70:t.points?900:350}" placeholder="Type in Malay…">${esc(a.first)}</textarea>`}
-      <footer>${i ? button("back","← Back",true) : ""}${button("next", i===11 ? "Finish →" : "Next →")}</footer>
-      <div class="under"><span id="answered"></span><button data-action="finish">Finish early</button></div>
+    const stage=i<5?0:i<8?1:i<11?2:3;
+    const [glyph,name]=stages[stage];
+    return `<div class="drive">
+      <div class="dash">
+        <header>
+          <div class="skill">${icon(glyph)}<span><small>Stage ${stage+1} of 4</small><b>${name}</b></span></div>
+          <div class="clock">${icon("clock")}<b role="timer" id="timer"></b></div>
+        </header>
+        <div class="road" aria-hidden="true"><div class="lane"><i></i>${car}</div><div class="finish-line"></div></div>
+        <nav aria-label="Jump to question">${run.items.map((item,j)=>`<button data-jump="${j}" ${j===i?'aria-current="step"':""}>${j+1}</button>`).join("")}</nav>
+      </div>
+      <section class="panel task">
+        <div class="task-top"><span class="eyebrow">Question ${i+1} / 12</span><span id="answered"></span></div>
+        <h1 tabindex="-1">${prompt(t)}</h1>
+        ${t.tiles ? tiles(t,a) : `<textarea id="response" ${ms} ${field} aria-label="Your answer" rows="${t.cue?1:t.points?5:3}" maxlength="${t.cue?70:t.points?900:350}" placeholder="${t.cue?"Type the Malay word…":t.points?"Write three sentences…":"Write a sentence…"}">${esc(a.first)}</textarea>`}
+        <footer>${i ? button("back","← Back",true) : ""}
+          ${button("next", i===11 ? "Finish →" : "Next →")}
+        </footer>
+      </section>
+      <div class="under"><button data-action="skipped" hidden>Review skipped</button>${i!==11?'<button data-action="finish">Finish early</button>':""}</div>
+      <dialog id="finish" aria-labelledby="finish-title">
+        <h2 id="finish-title">Finish sprint?</h2>
+        <p id="finish-text"></p>
+        ${button("skipped","Review blanks",true)}
+        ${button("keep","Keep going",true)}
+        ${button("lock","Lock answers")}
+      </dialog>
     </div>`;
   }
   function updateProgress() {
     const answered=root.querySelector("#answered");
     if (!answered) return;
-    answered.textContent=count() + " answered";
+    const n=count();
+    answered.textContent=n+" answered";
+    root.querySelector(".lane").style.setProperty("--distance",100*n/tasks.length+"%");
+    root.querySelector(".under [data-action=skipped]").hidden=!run.items.some((a,j)=>j<run.index && !a.first.trim());
     root.querySelectorAll("[data-jump]").forEach((b,j)=>{
-      b.classList.toggle("filled",!!run.items[j].first.trim());
+      const done=!!run.items[j].first.trim();
+      b.classList.toggle("filled",done);
+      b.classList.toggle("skipped",!done && j<run.index);
+      b.setAttribute("aria-label","Question "+(j+1)+(done?", answered":", blank"));
     });
+    const next=root.querySelector("[data-action=next]");
+    if (run.index!==11) next.textContent=run.items[run.index].first.trim()?"Next →":"Skip →";
   }
   function lock() {
     run.end=Math.min(Date.now(),run.start+duration);
@@ -116,14 +174,18 @@
     const remaining=Math.ceil((run.start+duration-Date.now())/1000);
     if (remaining<=0) { lock(); return true; }
     const timer=root.querySelector("#timer");
-    if (timer) timer.textContent=clock(remaining);
+    if (timer) {
+      timer.textContent=clock(remaining);
+      timer.parentElement.classList.toggle("last-minute",remaining<=60);
+    }
     return false;
   }
   function handover() {
-    return `<div class="panel intro">
-      <p class="eyebrow">First answers locked · ${clock(Math.floor((run.end-run.start)/1000))}</p>
-      <h1 tabindex="-1">Time to review</h1>
-      <p>${count()} answered · ${12-count()} blank</p>
+    return `<div class="panel handover">
+      <div class="flag">${icon("flag")}</div>
+      <p class="eyebrow">Answers locked · ${clock(Math.floor((run.end-run.start)/1000))}</p>
+      <h1 tabindex="-1">Sprint complete!</h1>
+      <div class="counts"><span><b>${count()}</b> answered</span><span><b>${12-count()}</b> blank</span></div>
       <p>Pass the screen to your coach.</p>
       ${button("review","Coach review →")}
     </div>`;
@@ -142,7 +204,7 @@
     const review=a.help ? `<label>Answer after help<textarea ${ms} ${field} rows="2" maxlength="900" data-key="revision" data-id="${i}">${esc(a.revision||"")}</textarea></label>
       ${marks(i,"revisionMark",a.revisionMark)}` : "";
     return `<article data-item="${i}">
-      <p class="eyebrow">${i+1} · ${t.skill}</p>
+      <p class="eyebrow">First answer</p>
       <div class="prompt">${prompt(t)}</div>
       <div class="first" ${ms}>${esc(a.first)||"—"}</div>
       ${a.first ? `<div class="pair">${select(i,"support","First try",help,a.support)}${marks(i,"mark",a.mark)}</div>` : "<p>Left blank</p>"}
@@ -152,14 +214,24 @@
       ${review}
     </article>`;
   }
+  function reviewLabel(i) {
+    const a=run.items[i];
+    const mark=Number.isInteger(a.mark) ? a.mark+"/"+(tasks[i].points||1) : "Unmarked";
+    return (a.first ? label(a.support)+" · "+mark : "Blank")+(a.help ? " + retry" : "");
+  }
   function coaching() {
     return `<div class="panel coach">
       <p class="eyebrow">Coach review · ${count()} / 12 answered</p>
-      <h1 tabindex="-1">How much help?</h1>
-      <p>First tries default to independent. Change any that had help.</p>
-      <p><b>Assisted</b> · A hint or word meaning<br><b>Guided</b> · You worked it out together</p>
-      <p>Check the automatic marks. You can leave writing unmarked. Use Try again to save a separate answer after help.</p>
-      ${tasks.map((t,i)=>row(i)).join("")}
+      <h1 tabindex="-1">Check the first tries</h1>
+      <p>Change any support labels and mark the writing. Tap a row to edit.</p>
+      <div class="key"><span><b>Independent</b>On his own</span><span><b>Assisted</b>One or more hints</span><span><b>Guided</b>Worked together</span></div>
+      ${tasks.map((t,i)=>{
+        const a=run.items[i];
+        return `<details ${(a.first && a.mark==null) || a.help?"open":""}>
+          <summary><b>${i+1}</b><span>${t.cue||t.skill}<small>${reviewLabel(i)}</small></span></summary>
+          ${row(i)}
+        </details>`;
+      }).join("")}
       ${button("summary","Check results →")}
     </div>`;
   }
@@ -189,9 +261,11 @@
       : run.phase==="queued" ? '<p class="notice">Ready to send. Tap Submit homework below.</p>'
       : `<p class="notice">${student?"Submitted ✓":"Practice complete"}</p>${button("again","New sprint",true)}`;
     return `<div class="panel results">
+      <div class="flag">${icon("flag")}</div>
       <p class="eyebrow">Solo sprint · ${clock(Math.floor((run.end-run.start)/1000))}</p>
       <h1 tabindex="-1">Sprint report</h1>
-      <p>${12-count()} blank · ${pending} unmarked · Only marked work counts towards points.</p>
+      <div class="counts"><span><b>${count()}</b> answered</span><span><b>${12-count()}</b> blank</span><span><b>${pending}</b> unmarked</span></div>
+      <p>Only marked work counts towards points.</p>
       ${totals(false)}${totals(true)}${next}
     </div>`;
   }
@@ -229,6 +303,7 @@
     if (run?.phase!=="review" || !e.target.matches("select")) return;
     const el=e.target, k=el.dataset.key, i=Number(el.dataset.id), a=run.items[i];
     a[k]=k==="mark" || k==="revisionMark" ? JSON.parse(el.value) : el.value;
+    el.closest("details").querySelector("summary small").textContent=reviewLabel(i);
     if (k==="help") {
       el.closest("article").outerHTML=row(i);
       const target=root.querySelector(`[data-item="${i}"] [data-key="${a.help?"revision":"help"}"]`);
@@ -260,9 +335,19 @@
         render();
         return;
       }
+      const dialog=root.querySelector("#finish");
+      if (action==="keep") { dialog.close(); return; }
+      if (action==="lock") { lock(); return; }
+      if (action==="skipped") {
+        const blank=run.items.findIndex(a=>!a.first.trim());
+        if (blank>=0) {run.index=blank; persist(); render();}
+        return;
+      }
       if (action==="finish" || (action==="next" && i===11)) {
-        if (confirm(`Lock your answers now? ${12-count()} blank. You can’t change first answers afterwards.`)) lock();
-        else tick();
+        const blanks=tasks.length-count();
+        dialog.querySelector("#finish-text").textContent=count()+" answered · "+blanks+" blank. Locking ends your first try.";
+        dialog.querySelector("[data-action=skipped]").hidden=!blanks;
+        dialog.showModal();
         return;
       }
       run.index=b.dataset.jump!==undefined ? Number(b.dataset.jump) : i+(action==="back"?-1:1);
@@ -273,6 +358,7 @@
       const missing=run.items.findIndex(a=>a.help && !a.revision?.trim());
       if (missing>=0) {
         const input=root.querySelector(`[data-item="${missing}"] textarea`);
+        input.closest("details").open=true;
         input.focus();
         input.setCustomValidity("Add the answer or choose No rewrite.");
         input.reportValidity();

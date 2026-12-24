@@ -1,7 +1,7 @@
 "use strict";
 
 // Malay, English, missing-word sentence, two distractors, first session.
-window.reefBank = new Map([
+window.wordBank = new Map([
   ["kotor","dirty","Baju itu ___ kerana terkena lumpur.","bersih","tebal",1],
   ["hujan","rain","Kami membuka payung apabila ___ turun.","warna","roda",1],
   ["ambil","take","Tolong ___ buku itu dari rak dan bawa ke sini.","tolak","tulis",1],

@@ -1,0 +1,60 @@
+#bank {max-width:56rem;padding-bottom:3rem;}
+#bank h1 {outline:none; font-size:clamp(1.95rem,5vw,2.7rem); margin:.5rem 0 1.2rem;}
+.bank,.study {padding:clamp(.85rem,3vw,1.8rem); background:var(--glass); border:1px solid var(--line); border-radius:1.5rem; box-shadow:var(--glass-edge);}
+.study {text-align:center;}
+.filters,.row,.levels,.deck-bar {display:flex; gap:.6rem; align-items:center; justify-content:space-between;}
+.row {margin-bottom:.85rem;}
+.deck-bar a {color:var(--ice); text-decoration:none; padding-block:.65rem; font-weight:700;}
+.levels {gap:.2rem; border-radius:2rem; padding:.27rem; border:1px solid var(--line); background:#061631;}
+.levels button {flex:1; border:none; border-radius:2rem; background:none; padding:0 .22rem; font-size:clamp(.77rem,2vw,.95rem); font-weight:700; color:#ccedff; min-height:44px;}
+.levels [aria-pressed=true] {background:#235784; color:white;}
+.rq-btn {border:1px solid #d9fff5; min-height:48px; border-radius:2rem; font-weight:780; background:linear-gradient(165deg,#afffed,#3feada); color:#062841;}
+.rq-btn:disabled {opacity:.5;}
+.rq-btn.alt {color:#c7e4ff; border-color:var(--line); background:#112e4c;}
+.entries {display:grid;}
+.entries summary {align-items:center;}
+.level-0 {--tone:#b3cfff;}
+.level-1 {--tone:#ffd192;}
+.level-2 {--tone:var(--green);}
+.word-picture {display:block; width:100%; height:auto; pointer-events:none;}
+#bank mark {color:#ffe285; background:#ffce4e1a; border-radius:.3em; padding:0 .14em; font-weight:800;}
+.filters input,.filters select { background:#081d39; color:white; font:inherit; min-width:0; padding:.6rem .85rem; border:1px solid #a1e4ff59; border-radius:14px; min-height:46px; }
+.filters input { flex:1; }
+.filters input::placeholder { color:#bdcfe7; }
+.levels { margin:1rem 0; }
+.entries { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; gap:.45rem; }
+.entries details { border-radius:1rem; background:#041830a8; border:1px solid var(--line); padding:0 1rem; }
+.entries summary { padding:.84rem 0; cursor:pointer; text-align:left; font-weight:650; }
+.entries summary::-webkit-details-marker { display:none; }
+.entries summary small { color:var(--tone); white-space:nowrap; font-size:.8rem; }
+.entries strong { color:var(--green); }
+.entries details[open] { padding-bottom:1rem; }
+.entries p { margin:.35rem 0; font-size:.92rem; }
+.entries .rule { grid-column:1/-1; }
+.study { max-width:38rem; margin:auto; }
+.study progress { display:block; width:100%; height:.42rem; accent-color:#54f0d3; margin:.35rem 0 1rem; }
+.study progress::-webkit-progress-value { background:#54f0d3; }
+#bank .study h1 { font-size:clamp(1.8rem,5vw,2.8rem); overflow-wrap:anywhere; }
+.study [data-do=reveal] {
+  display:grid; width:100%; justify-items:center; align-content:center; gap:.75rem;
+  margin:1.1rem auto; padding:1.3rem .75rem; border-radius:1.5rem; border:1px solid #b3fbff54;
+  background:radial-gradient(ellipse at 50% 34%,#2793af,#09518499 70%),#0b315a;
+  box-shadow:inset 0 1px 3px #ebffff5e,0 8px 18px #0218364f;
+}
+.study svg { width:min(88%,34vh,19rem); filter:drop-shadow(0 10px 9px #04173745); }
+.study .hint,.study #meaning { line-height:1.35; padding:.45rem 1rem; font-weight:750; font-size:1.12rem; border-radius:1rem; }
+.study .hint { background:#052345a6; color:#ccf7ff; }
+.study #meaning { color:#052b40; background:#8cffe3; }
+.study #meaning small { display:block; margin-top:.25rem; font-size:.95rem; font-weight:550; text-wrap:balance; }
+.study p { font-size:clamp(1.05rem,2.7vw,1.3rem); line-height:1.5; min-height:3em; text-wrap:balance; }
+.card-nav { display:flex; gap:.8rem; margin-top:1rem; }
+.card-nav button { flex:1; }
+.bank .row { flex-wrap:wrap; }
+#bank .bank .row .rq-btn { padding:.7rem 1rem; }
+.entries summary { display:grid; grid-template-columns:4.6rem 1fr; gap:.05rem .6rem; padding:.55rem 0; }
+.entries summary span { overflow-wrap:anywhere; }
+.entries .word-picture { grid-row:1/3; border-radius:.7rem; background:#10446b; padding:.15rem; }
+.entries [open] .word-picture { grid-column:1/-1; grid-row:auto; width:min(14rem,100%); justify-self:center; padding:.45rem; margin-bottom:.7rem; }
+.entries [open] summary { grid-template-columns:1fr auto; }
+.entries [open] summary small { white-space:normal; }
+@media(max-width:43rem){.entries{grid-template-columns:1fr}.filters{gap:.35rem}.filters input,.filters select{padding-inline:.5rem}}

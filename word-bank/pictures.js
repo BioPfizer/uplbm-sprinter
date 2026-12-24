@@ -178,7 +178,7 @@
   };
 
   // Explain the sense used in the drawing only after the learner asks.
-  window.reefClues = {
+  window.wordClues = {
     manakah: "Pick one of the two shirts.",
     apakah: "Name the colour of the flag.",
     mengapakah: "Give a reason. Why open the umbrella?",
@@ -206,6 +206,6 @@
     lengkap: "Ali tells us who. Berlari tells us what he does."
   };
 
-  window.reefPicture = word => `<svg class="reef-picture notranslate" lang="ms" translate="no" viewBox="0 0 160 108" aria-hidden="true"
+  window.wordPicture = word => `<svg class="word-picture notranslate" lang="ms" translate="no" viewBox="0 0 160 108" aria-hidden="true"
     focusable="false" stroke-linejoin="round" stroke-linecap="round">${scenes[word]}</svg>`;
 })();
