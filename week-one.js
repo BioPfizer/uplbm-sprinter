@@ -41,8 +41,8 @@
     if (answer.checkedChoice === item.correct)
       return `<span>✓ ${escapeText(item.why)}</span>${item.example ? "<br>" + inMalay(item.example) : ""}`;
     if (answer.attempts >= 2)
-      return `<span>The answer is “${inMalay(item.choices[item.correct])}”. ${escapeText(item.why)}</span>`;
-    return `<span>Not yet. ${escapeText(item.hint)}</span>${item.clue ? "<br>" + inMalay(item.clue) : ""}`;
+      return `<span class="w1-answer">The answer is “${inMalay(item.choices[item.correct])}”. ${escapeText(item.why)}</span>`;
+    return `<span class="w1-retry">Not yet. ${escapeText(item.hint)}</span>${item.clue ? "<br>" + inMalay(item.clue) : ""}`;
   }
 
   function renderChoices(item, answer) {
@@ -139,10 +139,13 @@
 
     function renderSteps() {
       const { count, total, label } = window.raceCount(session, progress);
-      field(".cup-road").style.setProperty("--distance", count / total);
-      field(".cup-hud output").textContent = (count === total ? "🏆 " : "") + label;
+      field(".ride-line").style.setProperty("--distance", count / total);
+      player.querySelectorAll(".ride-bulb").forEach((bulb, number) => bulb.classList.toggle("lit", (number + 1) / 4 <= count / total));
+      field(".cup-hud output").textContent = (count === total ? "⭐ " : "") + label;
       field(".cup-xp").textContent = count * 10 + " XP";
       const open = firstOpen();
+      field("[data-w1-steps]").style.setProperty("--n", session.stages.length);
+      field("[data-w1-steps]").style.setProperty("--i", progress.stage);
       field("[data-w1-steps]").innerHTML = session.stages.map((stage, number) => `
         <button type="button" data-w1-stage="${number}" ${number === progress.stage ? 'aria-current="step"' : ""}
           ${open !== -1 && number > open ? "disabled" : ""} ${progress.done[number] ? 'data-w1-done' : ""}>

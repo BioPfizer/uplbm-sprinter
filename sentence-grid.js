@@ -22,7 +22,7 @@ window.sentenceGrid = function (host, tiles, answer, save, tip) {
     host.innerHTML = `<div class="tile-tray" lang="ms" translate="no"></div>
       <div class="tile-bank" lang="ms" translate="no"></div>
       <button class="tile-check" type="button" ${won || lastTry || selected.length !== tiles.length ? "disabled" : ""}>Check order</button>
-      <p role="status" translate="no">${won ? "✓ Sentence complete!" : lastTry ? "Not yet. " + hint : "Tap to build · Tap again to undo"}</p>`;
+      <p role="status" translate="no"${!won && lastTry ? ' class="tile-retry"' : ""}>${won ? "✓ Sentence complete!" : lastTry ? "Not yet. " + hint : "Tap to build · Tap again to undo"}</p>`;
     for (const [selector, order] of [[".tile-tray", selected], [".tile-bank", answer.bank]]) {
       const area = host.querySelector(selector);
       order.forEach(i => {

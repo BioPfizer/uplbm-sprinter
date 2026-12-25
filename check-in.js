@@ -130,8 +130,21 @@
 
   function show(title, contents, prefix = "") {
     panel.innerHTML = `${prefix}<h2 id="quick-check-title" tabindex="-1" autofocus>${title}</h2>${contents}`;
+    glide();
     dialog.scrollTop = 0;
     if (dialog.open) panel.querySelector("h2").focus({ preventScroll: true });
+  }
+
+  // Night scene with the sleigh: in the sky at the start, home at the house at the end.
+  function scene(arrived) {
+    const { christmas } = window;
+    return `<div class="qc-illustration${arrived ? " qc-arrived" : ""}">
+        ${arrived ? "" : '<div class="qc-time">3 min</div>'}
+        ${christmas.flakes()}
+        ${christmas.lightString(9)}
+        <span class="qc-sleigh">${christmas.sleigh()}</span>
+        ${arrived ? `<span class="qc-home">${christmas.house()}</span>` : ""}
+      </div>`;
   }
 
   function showWelcome() {
@@ -141,11 +154,7 @@
         ${button("start", 'Quick check <span class="qc-arrow" aria-hidden="true">→</span>', "primary")}
         ${button("practice", "Go to plan")}
       </div>
-      <button type="button" class="qc-button qc-text" data-cloud>Sign in &amp; restore</button>`, `
-      <div class="qc-illustration">
-        <div class="qc-time"><span aria-hidden="true"></span>3 min</div>
-        <img src="./practice-art/sprinter.webp" alt="" width="1400" height="933" fetchpriority="high">
-      </div>`);
+      <button type="button" class="qc-button qc-text" data-cloud>Sign in &amp; restore</button>`, scene(false));
   }
 
   function showStep() {
@@ -153,10 +162,7 @@
     const answer = draft[step - 1];
     const previousStep = panel.querySelector(".qc-route")?.dataset.step ?? step;
     const progress = `<div class="qc-progress">
-      <div class="qc-route" aria-hidden="true" data-step="${step}" data-from-step="${previousStep}">
-        <span class="qc-checkpoint"></span><span class="qc-checkpoint"></span><span class="qc-checkpoint"></span>
-        <img src="./practice-art/sprinter.webp" alt="" width="1400" height="933">
-      </div>
+      <div class="qc-route" data-step="${step}">${window.christmas.ride(step - 1, tasks.length, tasks.length, previousStep - 1)}</div>
       <p>Task ${step} of 3</p>
     </div>`;
     const navigation = step > 1 || result ? `<div class="qc-navigation">
@@ -203,6 +209,12 @@
     panel.querySelector("textarea").value = answer.response;
   }
 
+  // Let the sleigh glide from where it was to the current task.
+  function glide() {
+    const line = panel.querySelector(".qc-route .ride-line");
+    if (line) requestAnimationFrame(() => requestAnimationFrame(() => line.style.setProperty("--distance", (step - 1) / tasks.length)));
+  }
+
   function showResult() {
     const [id, explanation] = recommend(result);
     const sessionButton = typeof sessions !== "undefined" && sessions.has(id)
@@ -213,7 +225,7 @@
     show("Where to start", `
       <p>${explanation}</p>
       <div class="qc-actions">${sessionButton}${button("review", "Review your answers")}</div>
-      <div class="qc-navigation">${draft ? button("resume", "Resume retake", "text") : button("retake", "Retake quick check", "text")}</div>`);
+      <div class="qc-navigation">${draft ? button("resume", "Resume retake", "text") : button("retake", "Retake quick check", "text")}</div>`, scene(true));
   }
 
   function showReview() {

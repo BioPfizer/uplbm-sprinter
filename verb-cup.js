@@ -33,26 +33,15 @@
 
   function track(index) {
     return `<div class="cup-hud">
-      <strong>RACE 0${index + 1}</strong>
-      <div class="cup-road" aria-hidden="true">
-        <svg viewBox="0 0 108 40">
-          <path d="M3 6h17v5H3zM7 10l5 17h7L16 9Z" fill="#9be4ff"/>
-          <path d="M42 17q4-19 18-10l9 13" fill="#061329" stroke="#dcf9ff" stroke-width="3"/>
-          <path d="M5 29l9-16 25-6 9 11h15l5 4 33 5 4 6H8Z" fill="#19ceff"/>
-          <path d="M5 29h65l4-5 32 7v3H5z" fill="#e4fcff"/>
-          <path d="M34 23h24l-8 5H37Z" fill="#174994"/>
-          <g stroke="#080f1e" stroke-width="6" fill="#afcada">
-            <circle cx="23" cy="28" r="9"/><circle cx="83" cy="28" r="8"/>
-          </g>
-        </svg>
-      </div>
+      <strong>Ride 0${index + 1}</strong>
+      ${window.christmas.ride(0, 1, 4)}
       <output></output>
       <strong class="cup-xp"></strong>
     </div>`;
   }
 
   function garage() {
-    return `<details class="cup-garage"><summary>Verb garage · 28 cards</summary>
+    return `<details class="cup-garage"><summary>Verb cards · 28</summary>
       <div ${ms}>${window.VERBS.map(([root, verb, example], i) =>
         `<details><summary>${i < 12 ? "★ " : ""}${root} → ${verb}</summary><p>${example}</p></details>`).join("")}</div>
     </details>`;

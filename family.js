@@ -15,45 +15,43 @@ const checkItems = ["Person", "Description", "Reason"];
 const baselineId = "1-1";
 const finalCheckId = "4-4";
 const sessions = new Map();
-const paintStorageKey = "bm-sprinter.paint.v1";
-const paintHues = [0, 170, 240, 65];
+const { christmas } = window;
 const paintPicker = lookup("sprinter-paint");
 let currentPaint = 0;
 
-function setSprinterPaint(index) {
-  if (!Number.isInteger(index) || !Object.hasOwn(paintHues, index)) return;
+function setTreeLights(index) {
+  if (!Number.isInteger(index) || !christmas.lights[index]) return;
   const changed = index !== currentPaint;
   currentPaint = index;
-  document.documentElement.style.setProperty("--car-paint", `hue-rotate(${paintHues[index]}deg)`);
+  christmas.setLights(index);
   paintPicker.querySelectorAll("[data-paint]").forEach((button) => {
     button.setAttribute("aria-pressed", String(Number(button.dataset.paint) === index));
   });
   if (!changed) return;
   try {
-    window.practiceStore.setItem(paintStorageKey, String(index));
+    window.practiceStore.setItem(christmas.lightKey, String(index));
   } catch {
-    // The selected paint still applies for the current visit.
+    // The chosen colour still applies for the current visit.
   }
 }
 
-try {
-  setSprinterPaint(Number(window.practiceStore.getItem(paintStorageKey)));
-} catch {
-  // Use the default paint when browser storage is unavailable.
-}
+setTreeLights(christmas.savedLights());
 
 paintPicker.addEventListener("click", (event) => {
   const swatch = event.target.closest("button[data-paint]");
-  if (swatch) setSprinterPaint(Number(swatch.dataset.paint));
+  if (swatch) setTreeLights(Number(swatch.dataset.paint));
 });
 
-const car = lookup("sprinter-car");
-car.addEventListener("click", () => {
+lookup("scene-sky").innerHTML = christmas.lightString() + christmas.flakes();
+const treeButton = lookup("hero-tree");
+treeButton.addEventListener("click", () => {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  car.classList.remove("is-revving");
-  requestAnimationFrame(() => requestAnimationFrame(() => car.classList.add("is-revving")));
+  treeButton.classList.remove("is-twinkling");
+  requestAnimationFrame(() => requestAnimationFrame(() => treeButton.classList.add("is-twinkling")));
 });
-car.addEventListener("animationend", () => car.classList.remove("is-revving"));
+treeButton.addEventListener("animationend", () => {
+  if (!treeButton.getAnimations({ subtree: true }).some((animation) => animation.playState === "running")) treeButton.classList.remove("is-twinkling");
+});
 
 const routeIcons = [
   ["M4 21V10l8-6 8 6v11M7 21v-7h10v7M4 21h16m-13-4h10", "M2 12s3-6 10-6 10 6 10 6-3 6-10 6-10-6-10-6Zm13 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z", "M8 12a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm-6 8v-1a6 6 0 0 1 12 0v1m2-14h6m-6 4h4m-4 4h2", "M4 10h16m-14 0v6a4 4 0 0 0 4 4h4a4 4 0 0 0 4-4v-6M4 13H2m18 0h2M9 7c0-1 1-1 1-3m4 3c0-1 1-1 1-3"],
@@ -66,7 +64,7 @@ const weekOneIcons = [
   "M12 6c-2-3-6-3-10-2v15c4-1 8-1 10 2 2-3 6-3 10-2V4c-4-1-8-1-10 2Zm0 0v15",
   routeIcons[0][1],
   routeIcons[3][2],
-  "M5 22V3m0 1c4-3 8 3 14 0v10c-6 3-10-3-14 0"
+  "M12 3l2.7 5.6 6.100.800-4.500 4.200 1.100 6.100L12 16.800l-5.400 2.900 1.100-6.100-4.500-4.200 6.100-.800z"
 ];
 
 function routeIcon(week, index) {
@@ -186,7 +184,7 @@ function renderPlan() {
   const nextNewSession = nextSession && newPlanSession(nextSession.weekIndex, nextSession.index);
   const nextStarted = nextNewSession ? hasWork(newPlanProgress(nextSession.index)) : state.records[nextId];
   lookup("hero-action").innerHTML = nextSession ? `
-    <p class="hero-next-label eyebrow"><span class="status-light" aria-hidden="true"></span> Week ${nextSession.weekIndex + 1} · Session ${nextSession.index + 1} <span class="hero-time">${practiceMinutes(nextNewSession)}</span></p>
+    <p class="hero-next-label eyebrow"><span>Week ${nextSession.weekIndex + 1} · Session ${nextSession.index + 1}</span> <span class="hero-time">${practiceMinutes(nextNewSession)}</span></p>
     <h1 class="hero-next-title" id="hero-next-title">${escapeText(nextNewSession?.title ?? nextSession.session.title)}</h1>
     <button type="button" class="button button-primary" id="hero-next-session" data-open-session="${nextId}" aria-describedby="hero-next-title">
       ${nextStarted ? "Resume" : "Start"} session <span aria-hidden="true">→</span>
@@ -198,9 +196,11 @@ function renderPlan() {
     <button type="button" data-week="${index}" ${index === state.week ? 'aria-current="true"' : ""}>
       Week ${index + 1}
     </button>`).join("");
+  weekPicker.style.setProperty("--n", weeks.length);
+  weekPicker.style.setProperty("--i", state.week);
   lookup("week-plan").hidden = false;
   const isNewWeek = state.week === 0 && weekOne.length;
-  lookup("week-title").textContent = isNewWeek ? "Verb Cup · 4 races" : week.theme;
+  lookup("week-title").textContent = isNewWeek ? "Verb Cup · 4 rides" : week.theme;
   reportButton.hidden = state.week > 1 || !weekOne.length || !window.showWeekOneReport;
   reportButton.textContent = state.week === 1 ? "Plan Week 2" : "Week 1 report";
 
@@ -321,7 +321,7 @@ function renderActivity(activity, work, key, goal) {
           <span class="notranslate" lang="ms" translate="no">${escapeText(option)}</span></label>`).join("")}
       </fieldset>
       <button type="button" class="button button-outline check-choice" data-check="${key}" ${Number.isInteger(work.choice) && !checked ? "" : "disabled"}>Check answer</button>
-      <p class="answer-feedback" id="feedback-${key}" role="status"${checked ? "" : " hidden"}>${checked ? choiceFeedback(activity, work) : ""}</p>` : `
+      <p class="answer-feedback${checked && work.choice !== activity.correct ? " is-retry" : ""}" id="feedback-${key}" role="status"${checked ? "" : " hidden"}>${checked ? choiceFeedback(activity, work) : ""}</p>` : `
       <label class="draft-label" for="draft-${key}">Write in Malay</label>
       <textarea class="notranslate" id="draft-${key}" lang="ms" translate="no" data-draft="${key}"
         maxlength="6000" rows="5" aria-describedby="prompt-${key}"></textarea>
@@ -400,7 +400,7 @@ function renderSession() {
       ${legacyMode ? '<button type="button" class="button button-outline legacy-return" data-new-week-one>Back to current session</button>' : ""}
       ${complete ? '<p class="finished-note" id="finished-note" tabindex="-1">Session complete</p>' : ""}
     </header>
-    <nav class="stage-picker" id="stage-picker" aria-label="Session stages">
+    <nav class="stage-picker" id="stage-picker" aria-label="Session stages" style="--n:${session.stages.length};--i:${entry.stage}">
       ${session.stages.map((item, number) => `
         <button type="button" data-stage="${number}" ${number === entry.stage ? 'aria-current="step"' : ""}>
           <span class="stage-number" aria-hidden="true">${number + 1}</span>
@@ -556,6 +556,7 @@ sessionScreen.addEventListener("click", (event) => {
     const feedback = lookup(`feedback-${key}`);
     feedback.hidden = false;
     feedback.innerHTML = choiceFeedback(activity, work);
+    feedback.classList.toggle("is-retry", work.choice !== activity.correct);
     button.disabled = true;
     markSteps();
     save();

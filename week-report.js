@@ -90,7 +90,7 @@
     });
     const essay = reports[3].progress?.answers?.["3-0"];
     return `<section class="wr-panel wr-paper">
-      <h3>Verb Cup · ${clears} / ${total} checkpoints</h3>
+      <h3>Verb Cup · ${clears} / ${total} done</h3>
       <p>First try · ${first} / ${tries} correct on choices and sentence builds</p>
       <p>Karangan · ${Number.isInteger(essay?.score) ? essay.score + " / 4" : essay?.attempted && essay.ok !== false ? "Awaiting coach" : "Pending"} · ${pending} written answers to mark</p>
     </section>`;

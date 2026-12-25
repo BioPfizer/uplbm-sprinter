@@ -15,10 +15,10 @@
   const esc = s => String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
   const levels = ["independent","assisted","guided"];
   const label = s => s[0].toUpperCase() + s.slice(1);
-  const lapNames = ["Words","Missing word","Sentences"];
-  const upgrades = ["Snow tyres","Roof lights","Gold star"];
-  const praise = ["Nice driving!","You got it!","Smooth move!","Great!"];
-  const festive = () => new Date() < new Date(2027,0,7);
+  const stopNames = ["Words","Missing word","Sentences"];
+  const gifts = ["Tree lights","Baubles","Gold star"];
+  const praise = ["Nice flying!","You got it!","Lovely work!","Great!"];
+  const { christmas } = window;
   const normalize = s => s.trim().toLowerCase().replace(/[.!?]+$/,"").replace(/\s+/g," ");
   const auto = (q,s) => s.trim() && q.accept ? Number(q.accept.some(v => normalize(v) === normalize(s))) : null;
   const wordCount = s => s.trim().split(/\s+/).filter(w => /\p{L}/u.test(w)).length;
@@ -38,30 +38,12 @@
   const button = (action, name, style = "go", extra = "") =>
     `<button type="button" class="${style}" data-action="${action}" ${extra}>${name}</button>`;
 
-  // Side view of the number 12 sprinter. up = [snow tyres, roof lights, gold star].
-  function car(up = []) {
-    const wheel = x => up[0]
-      ? `<g transform="translate(${x} 76)"><circle r="19" fill="#141c2b"/><circle r="18.5" fill="none" stroke="#f2fbff" stroke-width="5" stroke-dasharray="6 5.6"/><circle r="10" fill="#9fe2ff" stroke="#fff" stroke-width="2"/><path d="M-8 0H8M0-8V8M-6-6 6 6M-6 6 6-6" stroke="#1d5b88" stroke-width="2"/></g>`
-      : `<g transform="translate(${x} 77)"><circle r="17" fill="#141c2b"/><circle r="9" fill="#b4c9db"/><path d="M-8 0H8M0-8V8" stroke="#3b5269" stroke-width="2.5"/></g>`;
-    return `<svg class="racer" viewBox="0 0 220 100" aria-hidden="true">
-      <path d="M7 40h22v-6H4zM16 40l8 14" fill="#19304f" stroke="#c6f25c" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M14 75 11 57Q13 49 26 48L58 44Q80 23 105 23H130Q148 26 164 44L197 50Q213 55 209 70L207 76H16Z" fill="#ff8125" stroke="#8c3b12" stroke-width="2.5" stroke-linejoin="round"/>
-      <path d="M70 44Q84 29 104 29H113V44ZM120 29H129Q142 31 153 44H120Z" fill="#163257" stroke="#9fe2ff" stroke-width="2"/>
-      <path d="M16 66H206" stroke="#fdf0d5" stroke-width="5"/>
-      <path d="M150 76h56l4 4h-56z" fill="#c6f25c"/>
-      <path d="m194 54 13 4-2 5-12-3z" fill="#e8fbff"/>
-      <circle cx="112" cy="59" r="12" fill="#fdf0d5"/><text x="112" y="64" text-anchor="middle" font-size="14" font-weight="900" font-family="system-ui,sans-serif" fill="#14284d">12</text>
-      ${up[1] ? `<g class="up-lights"><path d="M92 23v-5h42v5" fill="none" stroke="#20344f" stroke-width="4"/><g fill="#fff3a8" stroke="#8a6a12" stroke-width="1.5"><circle cx="96" cy="14" r="5.5"/><circle cx="108" cy="14" r="5.5"/><circle cx="120" cy="14" r="5.5"/><circle cx="132" cy="14" r="5.5"/></g><path d="M96 4V1M108 4V0M120 4V0M132 4V1M140 10l5-2M88 10l-5-2" stroke="#fff3a8" stroke-width="2.5" stroke-linecap="round"/></g>` : ""}
-      ${up[2] ? `<path class="up-star" d="m74 43 4 8.600 9.400 1.100-7 6.400 1.900 9.300-8.300-4.700-8.300 4.700 1.900-9.300-7-6.400 9.400-1.100z" fill="#ffd83d" stroke="#8a5a00" stroke-width="2" stroke-linejoin="round"/>` : ""}
-      ${wheel(52)}${wheel(170)}</svg>`;
-  }
-  const gift = `<svg viewBox="0 0 120 120" aria-hidden="true">
-    <rect x="22" y="54" width="76" height="56" rx="8" fill="#e9483f"/><rect x="52" y="54" width="16" height="56" fill="#ffd45e"/>
-    <g class="lid"><rect x="15" y="38" width="90" height="22" rx="7" fill="#ff6a58"/><rect x="52" y="38" width="16" height="22" fill="#ffd45e"/>
-    <path d="M60 38C30 40 30 10 46 14Q56 18 60 38Q64 18 74 14C90 10 90 40 60 38Z" fill="none" stroke="#ffd45e" stroke-width="8" stroke-linejoin="round"/></g></svg>`;
+  // His tree with the gifts opened so far. worn = [tree lights, baubles, gold star].
+  const tree = (worn, finished) => christmas.tree({lights: worn[0] ? 2 : 0, baubles: worn[1], star: worn[2], presents: finished,
+    label: finished ? "Your finished Christmas tree" : "Your Christmas tree"});
 
   let run, lastRaw, since = null, atStart = false, checking = false, lastPit = false;
-  let carAt = {lap:-1,pos:0}, shown = "", opening = false;
+  let sleighAt = {lap:-1,pos:0}, shown = "", opening = false;
 
   function warn(message) { warning.hidden = false; warning.textContent = message; }
   function announce(message) {
@@ -153,7 +135,7 @@
     run = {v:2, id:crypto.randomUUID(), phase:"driving", start:Date.now(), index:0, active:0, past,
       items:content.build(past,wordStats()).map(newItem), gifts:[false,false,false]};
     atStart = checking = lastPit = false;
-    carAt = {lap:-1,pos:0};
+    sleighAt = {lap:-1,pos:0};
     persist();
     render();
   }
@@ -202,38 +184,38 @@
     const open = isOpen();
     const lap = open ? lapOf(run.index) : 0;
     const resting = open && run.phase === "pit stop";
-    const name = !open ? "Start" : resting && !run.gifts[run.lap] ? "Open your gift" : "Continue lap " + (lap+1);
-    const dots = (n, cls) => `<div class="${cls}" aria-hidden="true">${"<i></i>".repeat(n)}</div>`;
+    const name = !open ? "Start" : resting && !run.gifts[run.lap] ? "Open your gift" : "Continue stop " + (lap+1);
     return `<div class="start">
-      <section class="circuit">
-        ${festive() ? dots(18,"snow") + dots(16,"lights") : ""}
-        <img src="../practice-art/sprinter.webp" width="1400" height="933" alt="" fetchpriority="high">
-        <div class="race-copy">
-          <p class="chip">${festive() ? "Christmas homework" : "BM Sprinter"}</p>
-          <h1 tabindex="-1">Solo <em>Sprint</em></h1>
-          <p class="promise">3 short laps. Rest whenever you like.</p>
+      <section class="sky">
+        ${christmas.flakes()}${christmas.lightString(13)}
+        <div class="sky-copy">
+          <p class="chip">${christmas.festive() ? "Christmas homework" : "BM Sprinter"}</p>
+          <h1 tabindex="-1">Solo Sprint</h1>
+          <p class="promise">3 short stops. Rest whenever you like.</p>
         </div>
-        ${button(open ? "resume" : "start", name + " " + icon("arrow"), "go launch")}
+        <span class="sky-sleigh">${christmas.sleigh()}</span>
       </section>
-      <ol class="path" aria-label="Your three laps">${lapNames.map((s,i) => {
-        const done = open && i < lap;
-        return `<li class="${done ? "done" : i === lap ? "now" : ""}" ${i === lap ? 'aria-current="step"' : ""}>
-          <span class="node" aria-hidden="true">${done ? icon("check") : i+1}</span>
-          <span><b>Lap ${i+1}</b>${s}<small>${done ? "Done" : "4 questions"}</small></span></li>`;
-      }).join("")}</ol>
+      <div class="start-side">
+        <ol class="path" aria-label="Your three stops">${stopNames.map((name,i) => {
+          const done = open && i < lap;
+          return `<li class="${done ? "done" : i === lap ? "now" : ""}" ${i === lap ? 'aria-current="step"' : ""}>
+            <span class="node" aria-hidden="true">${done ? icon("check") : i+1}</span>
+            <span class="stop-text"><b>Stop ${i+1}</b>${name}<small>${done ? "Done" : "4 questions"}</small></span>
+            <span class="stop-gift">${christmas.giftIcons[i]()}<small>${gifts[i]}</small></span></li>`;
+        }).join("")}</ol>
+        ${button(open ? "resume" : "start", name + " " + icon("arrow"), "go launch")}
+      </div>
     </div>`;
   }
 
-  function track(lap) {
-    const pos = run.items.slice(lap*4,lap*4+4).filter(a => a.done).length;
-    if (carAt.lap !== lap) carAt = {lap,pos};
+  const answered = lap => run.items.slice(lap*4,lap*4+4).filter(a => a.done).length;
+  function trip(lap) {
+    const pos = answered(lap);
+    if (sleighAt.lap !== lap) sleighAt = {lap,pos};
     const at = run.index - lap*4;
-    return `<div class="track">
-      <p class="lap"><b>Lap ${lap+1} of 3</b><span>${run.items[0].q.startsWith("old-") ? "Saved sprint" : lapNames[lap]}</span></p>
-      <div class="road" aria-hidden="true"><div class="lane">
-        ${[1,2,3,4].map(k => `<i class="post${k <= pos ? " passed" : ""}${k === 4 ? " flag" : ""}" style="left:${k*25}%"></i>`).join("")}
-        <div class="runner" style="left:${carAt.pos*25}%" data-to="${pos*25}">${car(run.gifts)}</div>
-      </div></div>
+    return `<div class="trip">
+      <p class="stop"><b>Stop ${lap+1} of 3</b><span>${run.items[0].q.startsWith("old-") ? "Saved sprint" : stopNames[lap]}</span></p>
+      ${christmas.ride(pos, 4, 4, sleighAt.pos)}
       <p class="sr-only">Question ${at+1} of 4</p>
     </div>`;
   }
@@ -337,7 +319,7 @@
       `<h1 tabindex="-1" class="sentence" ${ms}>${esc(q.prompt)}</h1>${q.cue ? `<p class="meaning">${esc(q.cue)}</p>` : ""}`];
     return ["Tap the words in order", '<h1 tabindex="-1" class="sentence">Build the sentence</h1>'];
   }
-  function driving() {
+  function card() {
     const a = run.items[run.index], q = def(a);
     const [instruction,prompt] = ask(q,a);
     const answer = q.type === "choice" ? choices(q,a) + feedback(q,a)
@@ -346,19 +328,18 @@
       : writing(q,a);
     const last = run.items.findIndex((item,i) => i > run.index && !item.done);
     const lapEnd = last < 0 || lapOf(last) > lapOf(run.index);
-    const primary = a.done ? button("next", (lapEnd ? "Finish lap " : "Next ") + icon("arrow"))
+    const primary = a.done ? button("next", (lapEnd ? "Finish stop " : "Next ") + icon("arrow"))
       : q.type !== "write" ? button("check", "Check", "go", canCheck(q,a) ? "" : "disabled")
       : a.improve ? button("keep","Keep mine","go alt") + button("better","Save better answer")
       : button("save","Save answer");
-    return `<div class="drive">${track(lapOf(run.index))}
-      <section class="card q-${q.kind}">
-        <p class="eyebrow">${instruction}</p>
-        <div class="split"><div class="prompt">${prompt}</div><div class="answer">${answer}</div></div>
-        <div class="actions">
-          <div class="quiet">${a.done || a.improve ? "" : (q.hint ? button("hint", icon("bulb") + (a.hint ? "Hint shown" : "Hint"), "quietbtn", a.hint || a.tries && q.type !== "write" ? "disabled" : "") : "") + button("skip","Skip","quietbtn")}</div>
-          <div class="primary">${primary}</div>
-        </div>
+    return `<div class="play">${trip(lapOf(run.index))}
+      <section class="card q-${q.kind || q.type}">
+        <div class="split"><div class="prompt"><p class="eyebrow">${instruction}</p>${prompt}</div><div class="answer">${answer}</div></div>
       </section>
+      <div class="actions">
+        <div class="quiet">${a.done || a.improve ? "" : (q.hint ? button("hint", icon("bulb") + (a.hint ? "Hint shown" : "Hint"), "quietbtn", a.hint || a.tries && q.type !== "write" ? "disabled" : "") : "") + button("skip","Skip","quietbtn")}</div>
+        <div class="primary">${primary}</div>
+      </div>
     </div>`;
   }
 
@@ -368,17 +349,20 @@
     const own = items.filter(a => a.first && a.support === "independent" && (def(a).type === "write" || a.mark === 1)).length;
     const opened = run.gifts[lap] || (lastPit && run.gifts[2]);
     const worn = [0,1,2].map(i => i < lap || i === lap && opened);
-    return `<div class="pit card${opening ? " opening" : ""}">
-      <p class="eyebrow">Pit stop</p>
-      <h1 tabindex="-1">Lap ${lap+1} done</h1>
-      <p class="big">${own ? `You did ${own} on your own!` : "You kept going. Nice work!"}</p>
-      <div class="garage">${car(worn)}
-        ${opened ? `<p class="prize">New: <b>${upgrades[lap]}</b></p>`
-          : `<button type="button" class="gift" data-action="gift">${gift}<span>Tap to open your gift</span></button>`}
+    return `<div class="cocoa">
+      <div class="card break${opening ? " opening new-" + lap : ""}">
+        <div class="break-copy">
+          <p class="eyebrow"><span class="mug">${christmas.cocoa()}</span>Cocoa break</p>
+          <h1 tabindex="-1">Stop ${lap+1} done</h1>
+          <p class="big">${own ? `You did ${own} on your own!` : "You kept going. Nice work!"}</p>
+          ${opened ? `<p class="prize">${christmas.giftIcons[lap]()}<span>New: <b>${gifts[lap]}</b></span></p>`
+            : `<button type="button" class="gift" data-action="gift">${christmas.gift()}<span>Tap to open your gift</span></button>`}
+        </div>
+        <div class="break-tree">${tree(worn)}</div>
       </div>
       <div class="actions">
         <div class="quiet">${lastPit ? "" : button("rest","Rest now","quietbtn")}</div>
-        <div class="primary">${button(lastPit ? "finish" : "nextlap", (lastPit ? "Finish line " : "Next lap ") + icon("arrow"))}</div>
+        <div class="primary">${button(lastPit ? "finish" : "nextstop", (lastPit ? "See my tree " : "Next stop ") + icon("arrow"))}</div>
       </div>
     </div>`;
   }
@@ -391,16 +375,17 @@
       : run.phase === "submitted" ? `<p class="sent ok">${icon("check")} Sent to your coach</p>`
       : run.phase === "queued" ? `<p class="laststep">${icon("send")} Last step: send it to your coach</p><div id="send-slot"></div>`
       : button("retry","Save for sending");
-    return `<div class="finish card${cards ? " with-words" : ""}">
+    return `<div class="finish${cards ? " with-words" : ""}">
       <div class="trophy">
-        <p class="eyebrow">Finish line</p>
-        <h1 tabindex="-1">You finished!</h1>
-        <div class="garage winner">${car([true,true,true])}<i aria-hidden="true"></i></div>
-        <p class="score">${own ? `On your own: <b>${own} of ${scored.length}</b>` : "You kept going to the end!"}</p>
-        ${state}
-        ${run.phase === "submitted" || !student ? button("again","New sprint") : ""}
+        <div class="winner">${christmas.flakes()}${christmas.lightString()}<div class="winner-tree">${tree([true,true,true], true)}</div></div>
+        <div class="card result">
+          <h1 tabindex="-1">You finished!</h1>
+          <p class="score">${own ? `On your own: <b>${own} of ${scored.length}</b>` : "You kept going to the end!"}</p>
+          ${state}
+          ${run.phase === "submitted" || !student ? button("again","New sprint") : ""}
+        </div>
       </div>
-      ${cards ? `<div class="meet"><h2>Words to meet again</h2><ul>${cards}</ul></div>` : ""}
+      ${cards ? `<div class="meet card"><h2>Words to meet again</h2><ul>${cards}</ul></div>` : ""}
       <p class="coachlink">${button("coach","Coach here? Check together","linkbtn")}</p>
     </div>`;
   }
@@ -463,7 +448,7 @@
     </div>`;
   }
 
-  const views = {start, question:driving, pit, finish, check:coach};
+  const views = {start, question:card, pit, finish, check:coach};
   // Focus the heading on a new screen; otherwise keep focus where the next action is.
   function render(focus) {
     const view = screen();
@@ -482,11 +467,11 @@
       window.scrollTo(0,0);
       root.querySelector("h1")?.focus({preventScroll:true});
     } else if (focus) root.querySelector(focus)?.focus({preventScroll:true});
-    const runner = root.querySelector(".runner");
-    if (runner) {
-      const lap = lapOf(run.index);
-      requestAnimationFrame(() => requestAnimationFrame(() => { runner.style.left = runner.dataset.to + "%"; }));
-      carAt = {lap, pos:Number(runner.dataset.to)/25};
+    const line = root.querySelector(".trip .ride-line");
+    if (line) {
+      const lap = lapOf(run.index), pos = answered(lap);
+      requestAnimationFrame(() => requestAnimationFrame(() => line.style.setProperty("--distance", pos/4)));
+      sleighAt = {lap, pos};
     }
   }
   const speak = () => {
@@ -500,7 +485,7 @@
     while (next < 12 && run.items[next].done) next++;
     const lap = lapOf(run.index);
     if (next >= 12) {
-      // The last lap saves the result straight away; the pit stop is only a celebration.
+      // The last stop saves the result straight away; the cocoa break is only a celebration.
       run.index = 11;
       run.phase = "finished";
       run.end = Date.now();
@@ -596,9 +581,9 @@
       opening = true;
       render(".actions .primary button");
       opening = false;
-      return announce("New: " + upgrades[lastPit ? 2 : run.lap]);
+      return announce("New: " + gifts[lastPit ? 2 : run.lap]);
     }
-    if (action === "nextlap" || action === "rest") {
+    if (action === "nextstop" || action === "rest") {
       run.gifts[run.lap] = true;
       run.phase = "driving";
       atStart = action === "rest";

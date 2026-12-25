@@ -89,7 +89,7 @@
       }
       return item;
     }), { deck: true, words: [...group.map(v => v[1]), ...words],
-      coach: "Match the root to its action. Open the garage for examples. Tap tricky words to save them." });
+      coach: "Match the root to its action. Open the verb cards for examples. Tap tricky words to save them." });
   }
   window.WEEK_ONE = [
     {

@@ -2,30 +2,37 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: .4rem;
-  min-height: 4rem;
-  padding: .55rem;
-  margin-block: .65rem;
+  gap: var(--s3);
+  min-height: 4.5rem;
+  padding: var(--s2);
+  margin-block: var(--s3);
 }
 .tile-tray {
-  background: #031228cc;
-  border: 2px dashed #70cdf4a6;
-  border-radius: 1rem;
+  background: var(--card-sunk);
+  border: 2px dashed #85a9e3a6;
+  border-radius: var(--r-m);
 }
-.tile-tray:empty::before { content: "＋"; color: #8adcf7; margin: auto; }
+.tile-tray:empty::before { content: "＋"; color: var(--ice); margin: auto; }
 .tile-tray button, .tile-bank button, .tile-check {
   cursor: pointer;
-  padding: .55rem .8rem;
-  min-height: 46px;
-  background: #153659;
-  color: #fff;
-  border: 1px solid #8adcf780;
-  border-radius: .8rem;
-  font: 600 1rem/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  padding: .55rem 1rem;
+  min-height: 56px;
+  background: var(--card-2);
+  color: var(--ink);
+  border: 1px solid #a9c4f280;
+  border-radius: var(--r-m);
+  font-family: var(--font-round);
+  font-weight: 700;
+  font-size: 1.1rem;
+  line-height: 1.4;
   text-align: left;
+  transition: var(--press);
 }
-.tile-tray button { background: #95e7ff; color: #04213b; }
-.tile-check { background: #87f7c4; color: #07293b; }
-.tile-bank button:disabled, .tile-check:disabled { opacity: .4; }
+.tile-tray button:active:not(:disabled), .tile-bank button:active:not(:disabled), .tile-check:active:not(:disabled) { transform: scale(.96); filter: brightness(1.14); }
+.tile-tray button { background: #d7ecff; color: #0c1b45; border-color: #fff; }
+.tile-check { border-color: #fff0c4; border-radius: var(--r-capsule); background: var(--glass-tint-primary); color: var(--on-primary); inline-size: 100%; text-align: center; }
+.tile-check:disabled { border-color: var(--card-line); background: #ffffff0a; color: var(--faint); cursor: default; }
+.tile-bank button:disabled { opacity: .4; }
 .tile-tray button:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
-.tile-check + p, .tile-tray + p { margin-top: .6rem; color: #b2ecff; }
+.tile-check + p, .tile-tray + p { margin-top: var(--s2); color: var(--ice); }
+.tile-check + p.tile-retry { padding: var(--s2) var(--s3); border: 1px solid #ffcf8599; border-radius: var(--r-s); background: #3f3524; color: #ffdda0; }

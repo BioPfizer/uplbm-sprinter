@@ -2,28 +2,29 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <script src="./backup.js?v=16" defer></script>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#061329">
+  <script src="./backup.js?v=17" defer></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a1030">
   <title>BM Sprinter · Family Malay practice</title>
-  <link rel="stylesheet" href="./family.css?v=16">
-  <link rel="stylesheet" href="./learning-visuals.css">
-  <link rel="stylesheet" href="./check-in.css?v=7">
-  <link rel="stylesheet" href="./week-one.css?v=7">
-  <link rel="stylesheet" href="./sentence-grid.css?v=3">
-  <link rel="stylesheet" href="./week-report.css?v=7">
+  <link rel="stylesheet" href="./family.css?v=17">
+  <link rel="stylesheet" href="./learning-visuals.css?v=17">
+  <link rel="stylesheet" href="./check-in.css?v=17">
+  <link rel="stylesheet" href="./week-one.css?v=17">
+  <link rel="stylesheet" href="./sentence-grid.css?v=17">
+  <link rel="stylesheet" href="./week-report.css?v=17">
+  <script src="./christmas.js?v=17" defer></script>
   <script src="./family-content.js?v=2" defer></script>
-  <script src="./learning-visuals.js" defer></script>
+  <script src="./learning-visuals.js?v=17" defer></script>
   <script src="./week-one-previous.js?v=3" defer></script>
-  <script src="./sentence-grid.js?v=4" defer></script>
-  <script src="./week-one-content.js?v=9" defer></script>
-  <script src="./verb-cup.js?v=9" defer></script>
-  <script src="./week-one.js?v=9" defer></script>
-  <script src="./week-report.js?v=4" defer></script>
-  <script src="./family.js?v=11" defer></script>
-  <script src="./check-in.js?v=7" defer></script>
-  <link rel="stylesheet" href="./homework.css?v=7">
-  <script src="./solo/card.js?v=1" defer></script>
+  <script src="./sentence-grid.js?v=17" defer></script>
+  <script src="./week-one-content.js?v=17" defer></script>
+  <script src="./verb-cup.js?v=17" defer></script>
+  <script src="./week-one.js?v=17" defer></script>
+  <script src="./week-report.js?v=17" defer></script>
+  <script src="./family.js?v=17" defer></script>
+  <script src="./check-in.js?v=17" defer></script>
+  <link rel="stylesheet" href="./homework.css?v=17">
+  <script src="./solo/card.js?v=17" defer></script>
   <script src="./student-access.js?v=6" defer></script>
   <script src="./homework.js?v=15" defer></script>
 </head>
@@ -31,7 +32,7 @@
   <a class="skip-link" href="#main-content">Skip to content</a>
   <header class="site-header">
     <div class="shell masthead">
-      <span class="wordmark"><span class="brand-mark" aria-hidden="true"><span class="checker"></span></span> BM Sprinter</span>
+      <span class="wordmark"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 5 23 14h-4l6 7h-5l6 6H6l6-6H7l6-7H9z" fill="#3fae86"/><path d="M16 5 23 14h-4l6 7h-5l6 6H16z" fill="#62d3aa"/><path d="M14 27h4v4h-4z" fill="#a8744c"/><path d="M16 0l1.7 3.4 3.800.6-2.700 2.700.6 3.800L16 8.700l-3.400 1.800.6-3.800L10.500 4l3.800-.6z" fill="#ffd66e"/></svg></span><span class="brand-name">BM Sprinter</span></span>
       <button type="button" class="cloud-link" data-cloud>Save &amp; restore</button>
       <details id="game-menu">
         <summary id="games-link" class="back-link">
@@ -39,8 +40,8 @@
           Games
         </summary>
         <nav aria-label="Games">
-          <a href="./solo/?v=16">Solo Sprint <small>3 short laps</small></a>
-          <a href="./word-bank/?v=16">Word bank <small>Picture cards</small></a>
+          <a href="./solo/?v=17">Solo Sprint <small>3 short stops</small></a>
+          <a href="./word-bank/?v=17">Word bank <small>Picture cards</small></a>
         </nav>
       </details>
       <button type="button" class="back-link" id="back-to-plan" hidden><span aria-hidden="true">←</span> Practice plan</button>
@@ -49,57 +50,59 @@
   <main id="main-content" tabindex="-1">
     <p class="shell" id="storage-warning" role="alert" hidden>Storage unavailable. Keep this page open to retain your work.</p>
     <div id="home-screen">
-      <div class="shell home-intro">
-        <section class="hero" aria-labelledby="hero-next-title">
-          <div class="hero-action" id="hero-action"></div>
-          <div class="paddock">
-            <button type="button" class="car-button" id="sprinter-car" aria-label="Rev the sprinter">
-              <img src="./practice-art/sprinter.webp" alt="" width="1400" height="933" fetchpriority="high">
-            </button>
-            <div class="paint-picker" id="sprinter-paint" role="group" aria-label="Car paint">
-              <button type="button" class="paint-swatch paint-orange" data-paint="0" aria-label="Orange" aria-pressed="true"></button>
-              <button type="button" class="paint-swatch paint-cyan" data-paint="1" aria-label="Cyan" aria-pressed="false"></button>
-              <button type="button" class="paint-swatch paint-purple" data-paint="2" aria-label="Purple" aria-pressed="false"></button>
-              <button type="button" class="paint-swatch paint-lime" data-paint="3" aria-label="Lime" aria-pressed="false"></button>
-            </div>
+      <div class="shell home">
+        <section class="scene" aria-label="Your Christmas tree">
+          <div id="scene-sky" aria-hidden="true"></div>
+          <button type="button" class="tree-button" id="hero-tree" aria-label="Twinkle the tree lights"></button>
+          <div class="paint-picker" id="sprinter-paint" role="group" aria-label="Tree lights">
+            <span aria-hidden="true">Tree lights</span>
+            <button type="button" class="paint-swatch paint-orange" data-paint="0" aria-label="Warm gold" aria-pressed="true"></button>
+            <button type="button" class="paint-swatch paint-cyan" data-paint="1" aria-label="Ice blue" aria-pressed="false"></button>
+            <button type="button" class="paint-swatch paint-purple" data-paint="2" aria-label="Berry" aria-pressed="false"></button>
+            <button type="button" class="paint-swatch paint-lime" data-paint="3" aria-label="Green" aria-pressed="false"></button>
           </div>
         </section>
-        <a class="solo-card" id="solo-card" href="./solo/?v=16">
-          <svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 14h22v14H5zM3 9h26v5H3zM16 9v19M16 9C9 10 8 3 12 4q3 1 4 5Zm0 0c7 1 8-6 4-5q-3 1-4 5Z"/></svg>
-          <span><b>Solo Sprint</b><small>Not started</small></span>
-          <span aria-hidden="true">→</span>
-        </a>
-        <div class="home-tools">
-          <section class="quick-check-card" aria-label="Quick check">
-            <button type="button" id="quick-check" class="button quick-check-button">
-              <span class="quick-check-mark" aria-hidden="true">✓</span>
-              Quick check <span aria-hidden="true">→</span>
-            </button>
-            <div class="quick-check-copy">
-              <p class="quick-check-note">3 min</p>
-              <p id="check-summary" aria-live="polite"></p>
-            </div>
+        <div class="home-side">
+          <section class="next-card" aria-labelledby="hero-next-title">
+            <div class="hero-action" id="hero-action"></div>
           </section>
-          <div class="completion" id="completion" hidden>
-            <div class="completion-label"><span>Progress</span><strong id="completion-count"></strong></div>
-            <progress id="completion-bar" max="16" value="0" aria-label="Overall practice progress"></progress>
+          <a class="solo-card" id="solo-card" href="./solo/?v=17">
+            <svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 14h22v14H5zM3 9h26v5H3zM16 9v19M16 9C9 10 8 3 12 4q3 1 4 5Zm0 0c7 1 8-6 4-5q-3 1-4 5Z"/></svg>
+            <span><b>Solo Sprint</b><small>Not started</small></span>
+            <span aria-hidden="true">→</span>
+          </a>
+          <div class="home-tools">
+            <section class="quick-check-card" aria-label="Quick check">
+              <button type="button" id="quick-check" class="button quick-check-button">
+                <span class="quick-check-mark" aria-hidden="true">✓</span>
+                Quick check <span aria-hidden="true">→</span>
+              </button>
+              <div class="quick-check-copy">
+                <p class="quick-check-note">3 min</p>
+                <p id="check-summary" aria-live="polite"></p>
+              </div>
+            </section>
+            <div class="completion" id="completion" hidden>
+              <div class="completion-label"><span>Progress</span><strong id="completion-count"></strong></div>
+              <progress id="completion-bar" max="16" value="0" aria-label="Overall practice progress"></progress>
+            </div>
+          </div>
+          <div class="plan-layout">
+            <section aria-labelledby="plan-title">
+              <h2 id="plan-title" tabindex="-1">Practice plan</h2>
+              <nav class="week-picker" id="week-picker" aria-label="Practice weeks"></nav>
+              <section class="week" aria-labelledby="week-title" id="week-plan" hidden>
+                <div class="week-heading">
+                  <h3 id="week-title"></h3>
+                  <button type="button" class="button button-outline" id="week-report-open" aria-haspopup="dialog" hidden>Week 1 report</button>
+                </div>
+                <ol id="session-list" class="session-list" role="list"></ol>
+              </section>
+              <p id="plan-message" role="status"></p>
+            </section>
+            <section data-homework aria-label="Homework"></section>
           </div>
         </div>
-      </div>
-      <div class="shell plan-layout">
-        <section aria-labelledby="plan-title">
-          <h2 id="plan-title" tabindex="-1">Practice plan</h2>
-          <nav class="week-picker" id="week-picker" aria-label="Practice weeks"></nav>
-          <section class="week" aria-labelledby="week-title" id="week-plan" hidden>
-            <div class="week-heading">
-              <h3 id="week-title"></h3>
-              <button type="button" class="button button-outline" id="week-report-open" aria-haspopup="dialog" hidden>Week 1 report</button>
-            </div>
-            <ol id="session-list" class="session-list" role="list"></ol>
-          </section>
-          <p id="plan-message" role="status"></p>
-        </section>
-        <section data-homework aria-label="Homework"></section>
       </div>
     </div>
     <section id="session-screen" class="session-screen shell" hidden></section>

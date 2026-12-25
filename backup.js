@@ -56,7 +56,9 @@
     if (records.length) parts.push(records.length + " sessions started · " + records.filter(r => r.complete).length + " complete");
     if (check?.result || check?.draft) parts.push("Quick check");
     const solo = read("solo.v1");
-    if (solo) parts.push("Solo sprint · " + solo.phase);
+    // Saved phase names stay as they are; people see friendly words.
+    const phases = { driving: "In progress", "pit stop": "Cocoa break", timed: "In progress", finished: "Finished", queued: "Ready to send", submitted: "Sent" };
+    if (solo) parts.push("Solo sprint · " + (phases[solo.phase] || "Saved"));
     if (read("sky.v1") || read("reef.v1") || read("pit-lane.verb-cup.v1") || read("astronomy.v1")) parts.push("Past activities");
     if (Object.keys(values).some(k => k.includes(".queue."))) parts.push("Unsent homework");
     return parts.join(" · ");
@@ -159,7 +161,7 @@
     const lastPage = JSON.parse(values[pageKey] || '"plan"');
     const screen = bank || lastPage === "reef" ? "bank" : ["quick", "solo", "bank"].includes(lastPage) ? lastPage : "plan";
     sessionStorage.setItem(previewKey, JSON.stringify({ from: location.href, time: remote?.time, screen }));
-    const path = screen === "solo" ? "./solo/?v=16" : screen === "bank" ? "./word-bank/?v=16" : "./?v=16";
+    const path = screen === "solo" ? "./solo/?v=17" : screen === "bank" ? "./word-bank/?v=17" : "./?v=17";
     location.assign(new URL(path, site));
   }
 

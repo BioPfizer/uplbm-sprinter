@@ -15,6 +15,14 @@
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   }[character]));
 
+  const toyCar = `<svg viewBox="0 0 120 62" focusable="false">
+    <path d="M10 46q-6-22 14-24l12-13q4-5 12-5h24q8 0 14 6l12 12q18 2 16 24-1 5-8 5H16q-5 0-6-5z" fill="#8fc4f2"/>
+    <path d="M39 22 48 12h12v10zM66 12h6q5 0 9 4l6 6H66z" fill="#17244b"/>
+    <path d="M10 40h104q1 5-1 7-2 4-8 4H16q-5 0-6-5z" fill="#5f9bd1"/>
+    <circle cx="32" cy="50" r="11" fill="#16203f"/><circle cx="32" cy="50" r="4.500" fill="#dbe8ff"/>
+    <circle cx="90" cy="50" r="11" fill="#16203f"/><circle cx="90" cy="50" r="4.500" fill="#dbe8ff"/>
+  </svg>`;
+
   function raceLane(letter, clue, distance) {
     return `<div class="learn-lane learn-lane-${letter.toLowerCase()}">
       <strong class="learn-lane-label">Kereta ${letter}</strong>
@@ -22,7 +30,7 @@
       <div class="learn-track" aria-hidden="true">
         <div class="learn-tiles"><span>1</span><span>2</span><span>3</span></div>
         <span class="learn-race-car" style="--learn-travel: ${distance * 100}%">
-          <img src="./practice-art/sprinter.webp" alt="" width="1400" height="932">
+          ${toyCar}
         </span>
       </div>
       <div class="learn-distance" aria-hidden="true"><span>${distance} jubin</span></div>
@@ -36,7 +44,7 @@
         ${raceLane("B", "Lumpur melekat pada badan kereta.", 3)}
       </div>
       <div class="learn-race-footer">
-        <button class="learn-button learn-primary" type="button" data-learn-race lang="en">Start race</button>
+        <button class="learn-button learn-primary" type="button" data-learn-race lang="en">Start</button>
         <span class="learn-clock notranslate" ${malay} aria-hidden="true"><span data-learn-clock>0.0</span> / 5 saat</span>
       </div>
       <span class="learn-screen-reader notranslate" ${malay} data-learn-race-result role="status"></span>
@@ -110,7 +118,7 @@
     const result = race.querySelector("[data-learn-race-result]");
     const duration = 5000;
     race.dataset.state = "running";
-    button.textContent = "Racing…";
+    button.textContent = "Moving…";
     button.setAttribute("aria-disabled", "true");
     result.textContent = "Kedua-dua kereta bergerak selama lima saat.";
     clock.textContent = "0.0";
@@ -126,7 +134,7 @@
         return;
       }
       race.dataset.state = "done";
-      button.textContent = "Replay race";
+      button.textContent = "Watch again";
       button.removeAttribute("aria-disabled");
       result.textContent = "Dalam lima saat, Kereta A bergerak sejauh satu jubin. Kereta B bergerak sejauh tiga jubin.";
     }

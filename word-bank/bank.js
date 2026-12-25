@@ -52,6 +52,8 @@
     </section>`;
   }
   let filter = -1, session = 0, query = "";
+  const tabs = [-1,1,2,0];
+  let shownTab = 0; // where the selected capsule was, so it can slide
   function pool() {
     return all.filter(w => {
       const item = words.get(w);
@@ -66,11 +68,14 @@
         <input type="search" aria-label="Find a word" placeholder="Find a word…" value="${text(query)}">
         <select aria-label="Vocabulary list">${[0,1,2,3].map(n=>`<option value="${n}" ${session===n ? "selected" : ""}>${n ? "Session "+n : "All sessions"}</option>`).join("")}</select>
       </div>
-      <div class="levels">${[-1,1,2,0].map(n => `<button data-level="${n}" aria-pressed="${filter===n}">${labels[n]||"All"}</button>`).join("")}</div>
+      <div class="levels segmented" style="--n:4;--i:${shownTab}">${tabs.map(n => `<button data-level="${n}" aria-pressed="${filter===n}">${labels[n]||"All"}</button>`).join("")}</div>
       <div class="row"><strong id="matches" role="status"></strong><div class="buttons">${button("study-list","Picture cards","alt")}</div></div>
       <div class="entries"></div>
       </section>`;
     entries();
+    shownTab = tabs.indexOf(filter);
+    const levels = host.querySelector(".levels");
+    requestAnimationFrame(() => requestAnimationFrame(() => levels.style.setProperty("--i", shownTab)));
   }
   function entries() {
     const list = pool();
@@ -112,6 +117,7 @@
     if (b.dataset.level !== undefined) {
       filter = Number(b.dataset.level);
       bank();
+      host.querySelector(`[data-level="${filter}"]`).focus({preventScroll:true});
     }
     switch (b.dataset.do) {
       case "study-list": study(pool()); break;
