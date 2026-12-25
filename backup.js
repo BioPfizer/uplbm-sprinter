@@ -86,7 +86,8 @@
 
   function showSprint(details, answers, add) {
     const first = answers[0];
-    add(details, "p", "Timed · " + (first.elapsedSeconds ?? 0) + " s · Blanks " + answers.filter(a=>!a.first).length);
+    const seconds = first.elapsedSeconds ?? 0;
+    add(details, "p", "Time · " + Math.floor(seconds / 60) + " min " + seconds % 60 + " s · Blanks " + answers.filter(a=>!a.first).length);
     for (const follow of [false,true]) {
       const groups = sprintCounts(answers, follow).filter(g => !follow || g.count);
       if (!groups.length) continue;
@@ -121,6 +122,7 @@
       const date = new Date(row.received).toLocaleString("en-MY", { dateStyle: "medium", timeStyle: "short" });
       if (row.activity === "independent-check" && row.answers?.length) {
         add(details, "summary", "Solo sprint · " + date);
+        if (row.words?.length) add(details, "p", "Words to meet again · " + row.words.join(", "));
         showSprint(details, row.answers, add);
         continue;
       }
@@ -157,7 +159,7 @@
     const lastPage = JSON.parse(values[pageKey] || '"plan"');
     const screen = bank || lastPage === "reef" ? "bank" : ["quick", "solo", "bank"].includes(lastPage) ? lastPage : "plan";
     sessionStorage.setItem(previewKey, JSON.stringify({ from: location.href, time: remote?.time, screen }));
-    const path = screen === "solo" ? "./solo/?v=15" : screen === "bank" ? "./word-bank/?v=15" : "./?v=15";
+    const path = screen === "solo" ? "./solo/?v=16" : screen === "bank" ? "./word-bank/?v=16" : "./?v=16";
     location.assign(new URL(path, site));
   }
 

@@ -717,6 +717,11 @@ summary:hover { color: var(--ink); }
   .hero-time { padding-inline: 0.45rem; font-size: 0.69rem; }
   .paint-picker { gap: 0; }
 }
+.solo-card { display:flex; align-items:center; gap:.85rem; min-block-size:56px; margin-block-start:.92rem; padding:.6rem 1.1rem; border:1px solid #ffd45e59; border-radius:1.2rem; background:linear-gradient(100deg,#3d2a2399,#0c1c34b8 65%); box-shadow:var(--glass-edge); text-decoration:none; color:var(--ink); }
+.solo-card svg { flex:none; color:#ffd45e; }
+.solo-card > span:nth-of-type(1) { flex:1; min-width:0; display:flex; flex-wrap:wrap; justify-content:space-between; gap:.15rem .8rem; }
+.solo-card small { color:#98ebff; font-size:.88rem; font-weight:650; }
+.solo-card:hover { border-color:#ffd45eb3; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; scroll-behavior: auto !important; transition: none !important; }
 }

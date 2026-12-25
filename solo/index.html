@@ -5,28 +5,32 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#061329">
   <title>Solo Sprint · BM Sprinter</title>
-  <link rel="stylesheet" href="../family.css?v=15">
+  <link rel="stylesheet" href="../family.css?v=16">
   <link rel="stylesheet" href="../homework.css?v=7">
-  <link rel="stylesheet" href="solo.css?v=15">
-  <script src="../backup.js?v=15" defer></script>
+  <link rel="stylesheet" href="solo.css?v=16">
+  <script src="../backup.js?v=16" defer></script>
   <script src="../student-access.js?v=6" defer></script>
-  <script src="../homework.js?v=14" defer></script>
-  <script src="solo.js?v=15" defer></script>
+  <script src="../homework.js?v=15" defer></script>
+  <script src="../word-bank/words.js?v=15" defer></script>
+  <script src="../word-bank/pictures.js?v=15" defer></script>
+  <script src="questions.js?v=1" defer></script>
+  <script src="solo.js?v=16" defer></script>
 </head>
 <body>
   <header class="shell masthead">
-    <a class="back-link" href="../?v=15">← Practice plan</a>
+    <a class="back-link" href="../?v=16">← Practice plan</a>
     <button class="cloud-link" type="button" data-cloud>Save &amp; restore</button>
   </header>
   <main class="shell" id="solo" data-game="independent-check">
     <nav class="game-tabs" aria-label="Games">
-      <a href="./?v=15" aria-current="page">Solo Sprint</a>
-      <a href="../word-bank/?v=15">Word bank</a>
+      <a href="./?v=16" aria-current="page">Solo Sprint</a>
+      <a href="../word-bank/?v=16">Word bank</a>
     </nav>
     <p role="alert" id="warning" hidden></p>
     <p id="practice" hidden>Practice only · This won’t affect student results.</p>
-    <section id="sprint"></section>
+    <div id="sprint"></div>
     <section data-homework aria-label="Homework"></section>
+    <p id="announce" class="sr-only" role="status"></p>
     <noscript>Turn on JavaScript to start.</noscript>
   </main>
 </body>

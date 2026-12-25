@@ -229,8 +229,8 @@
     }
   }
   window.homework = {
-    keepSprint(run, answers) {
-      return enqueue({ activity:"independent-check", run, answers, words:[] });
+    keepSprint(run, answers, words = []) {
+      return enqueue({ activity:"independent-check", run, answers, words });
     },
     recordRound(run, answers) {
       if (game) enqueue({ activity: game, run, answers, words: [...new Set(answers.filter(a => !a.score).map(a => a.word))] });
