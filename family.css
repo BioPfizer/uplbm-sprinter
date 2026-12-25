@@ -297,7 +297,7 @@ body > .masthead { inline-size: min(100%, 76rem); }
 }
 
 /* Progress strip: sleigh, bulbs and the cosy house. */
-.ride-line { --sleigh: 104px; position: relative; flex: 1; min-inline-size: 0; block-size: 48px; }
+.ride-line { --sleigh: 104px; position: relative; flex: 1; min-inline-size: 0; block-size: 48px; overflow-x: clip; }
 .ride-line > .house-art { position: absolute; inset: auto 0 1px auto; inline-size: 44px; }
 .ride-wire { position: absolute; inset: auto 46px 8px 2px; block-size: 2px; background: #3f8a74; }
 .ride-bulb {
