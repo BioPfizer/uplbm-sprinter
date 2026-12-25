@@ -139,8 +139,9 @@
       for (const [session, progress, plan] of plans) {
         if (!session || !progress?.complete) continue;
         const answers = [];
-        session.stages.forEach((stage, j) => stage.items.forEach((item, k) => {
+        session.stages.forEach((stage, j) => stage.items.forEach((current, k) => {
           const a = progress.answers[j + "-" + k];
+          const item = window.itemFor(current, a);
           if (!a || !(a.attempted || a.firstBuild || Number.isInteger(a.firstChoice))) return;
           const choices = item.choices;
           answers.push({ plan, stage: stage.title, number: k+1, skill: item.skill, question: item.prompt,
@@ -156,10 +157,10 @@
       const answers = [];
       for (const [key, a] of Object.entries(work)) {
         const item = key === "extra" ? lesson.extension : lesson.stages[key];
-        if (!item?.prompt || !a || !(a.draft?.trim() || a.checked || Number.isInteger(a.checkedChoice))) continue;
+        if (!item?.prompt || !a || !(a.draft?.trim() || a.paper || a.checked || Number.isInteger(a.checkedChoice))) continue;
         answers.push({ stage: item.title || key, question: item.prompt,
           first: item.choices?.[a.firstChoice], attempts: a.attempts,
-          answer: item.choices ? item.choices[a.checkedChoice ?? a.choice] : a.draft,
+          answer: item.choices ? item.choices[a.checkedChoice ?? a.choice] : a.draft, paper: a.paper || undefined,
           correct: item.choices?.[item.correct], example: item.model, support: record.independence || undefined });
       }
       if (answers.length) all.push({ activity: current ? id + "-legacy" : id, answers });

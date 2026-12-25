@@ -268,11 +268,48 @@ function renderVisual(visual, weekIndex, sessionIndex, firstCardOnly) {
     </aside>`;
 }
 
+function choiceFeedback(activity, work) {
+  if (work.choice === activity.correct) return escapeText(activity.feedback || "That’s right.");
+  const hint = "Not yet. " + escapeText(activity.hint || "Read the question again, then try another choice.");
+  if (!(work.attempts >= 2)) return hint;
+  return `${hint}<br>The answer is <span class="notranslate" lang="ms" translate="no">${escapeText(activity.choices[activity.correct])}</span><br>${escapeText(activity.feedback || "")}`;
+}
+
+// "Tried" means checked once, three words written, or done on paper.
+function tried(activity, work = {}) {
+  if (Array.isArray(activity.choices)) return Boolean(work.checked || work.previousCheck) ||
+    [work.checkedChoice, work.firstChoice].some(Number.isInteger);
+  return Boolean(work.paper) || window.verbCup.words(work.draft).length >= 3;
+}
+
+function stepsLeft() {
+  const { stages } = sessions.get(state.active).session;
+  const work = state.records[state.active].work;
+  return stages.map((stage, number) => ({ stage, number })).filter(({ stage, number }) => !tried(stage, work[number]));
+}
+
+function showStepsLeft() {
+  const left = stepsLeft();
+  const box = lookup("steps-left");
+  box.hidden = !left.length;
+  box.innerHTML = `<p>${left.length} step${left.length > 1 ? "s" : ""} left. Try ${left.length > 1 ? "them" : "it"}, then finish.</p>
+    ${left.map(({ stage, number }) => `<button type="button" class="button button-outline" data-stage="${number}">Step ${number + 1} · ${escapeText(stage.title)}</button>`).join(" ")}`;
+}
+
+function markSteps() {
+  const left = new Set(stepsLeft().map(({ number }) => number));
+  sessionScreen.querySelectorAll("#stage-picker [data-stage]").forEach((button) => {
+    const number = Number(button.dataset.stage);
+    button.querySelector(".stage-number").textContent = left.has(number) ? number + 1 : "✓";
+    button.querySelector("[data-tried]").textContent = left.has(number) ? "" : " tried";
+  });
+  if (!lookup("steps-left")?.hidden) showStepsLeft();
+}
+
 function renderActivity(activity, work, key, goal) {
   const isChoice = Array.isArray(activity.choices);
   const hasModel = Boolean(activity.model);
   const checked = isChoice && work.checked && Number.isInteger(work.choice);
-  const correct = checked && work.choice === activity.correct;
   return `
     ${renderCoach(activity.coach, goal)}
     <p class="bm-prompt notranslate" lang="ms" translate="no" id="prompt-${key}">${escapeText(activity.prompt)}</p>
@@ -283,13 +320,12 @@ function renderActivity(activity, work, key, goal) {
           data-choice="${key}" value="${index}" ${work.choice === index ? "checked" : ""}>
           <span class="notranslate" lang="ms" translate="no">${escapeText(option)}</span></label>`).join("")}
       </fieldset>
-      <button type="button" class="button button-outline check-choice" data-check="${key}" ${Number.isInteger(work.choice) ? "" : "disabled"}>Check answer</button>
-      <p class="answer-feedback" id="feedback-${key}" role="status"${checked ? "" : " hidden"}>${checked
-        ? escapeText(correct ? activity.feedback || "That’s right." : "Try another choice or talk it through with your coach.")
-        : ""}</p>` : `
+      <button type="button" class="button button-outline check-choice" data-check="${key}" ${Number.isInteger(work.choice) && !checked ? "" : "disabled"}>Check answer</button>
+      <p class="answer-feedback" id="feedback-${key}" role="status"${checked ? "" : " hidden"}>${checked ? choiceFeedback(activity, work) : ""}</p>` : `
       <label class="draft-label" for="draft-${key}">Write in Malay</label>
       <textarea class="notranslate" id="draft-${key}" lang="ms" translate="no" data-draft="${key}"
-        maxlength="6000" rows="5" aria-describedby="prompt-${key}"></textarea>`}
+        maxlength="6000" rows="5" aria-describedby="prompt-${key}"></textarea>
+      <label class="w1-offscreen"><input type="checkbox" data-paper="${key}" ${work.paper ? "checked" : ""}> Written on paper</label>`}
     ${hasModel ? `
       <details class="model" data-model="${key}" ${work.revealed ? "open" : ""}>
         <summary><span class="model-closed">Example</span><span class="model-open">Hide example</span></summary>
@@ -369,6 +405,7 @@ function renderSession() {
         <button type="button" data-stage="${number}" ${number === entry.stage ? 'aria-current="step"' : ""}>
           <span class="stage-number" aria-hidden="true">${number + 1}</span>
           <span><strong>${escapeText(item.title)}</strong><small>${item.minutes} min</small></span>
+          <span class="w1-visually-hidden" data-tried></span>
         </button>`).join("")}
     </nav>
     <div class="session-layout${checkpoint ? " session-layout-checkpoint" : ""}">
@@ -385,6 +422,7 @@ function renderSession() {
             ${noteOptions.map((option) => `<label><input type="radio" name="independence" value="${option}"
               ${entry.independence === option ? "checked" : ""}> ${option}</label>`).join("")}
           </fieldset>` : ""}
+          <div id="steps-left" role="status" hidden></div>
           <div class="stage-navigation">
             ${entry.stage > 0 ? '<button type="button" class="button button-outline" id="previous-stage">← Back a step</button>' : ""}
             ${last ? (complete
@@ -403,6 +441,7 @@ function renderSession() {
   sessionScreen.querySelectorAll("[data-draft]").forEach((field) => {
     field.value = entry.work[field.dataset.draft]?.draft ?? "";
   });
+  markSteps();
 }
 
 const gameMenu = lookup("game-menu");
@@ -512,14 +551,19 @@ sessionScreen.addEventListener("click", (event) => {
     if (Number.isInteger(work.attempts)) work.attempts++;
     work.checkedChoice = work.choice;
     work.checked = true;
-    const activity = sessions.get(state.active).session.stages[Number(key)];
+    const session = sessions.get(state.active).session;
+    const activity = key === "extra" ? session.extension : session.stages[Number(key)];
     const feedback = lookup(`feedback-${key}`);
     feedback.hidden = false;
-    feedback.textContent = work.choice === activity.correct
-      ? activity.feedback || "That’s right."
-      : "Try another choice or talk it through with your coach.";
+    feedback.innerHTML = choiceFeedback(activity, work);
+    button.disabled = true;
+    markSteps();
     save();
   } else if (button.id === "finish-session") {
+    if (stepsLeft().length) {
+      showStepsLeft();
+      return;
+    }
     record.complete = true;
     if (legacyMode) record.work.legacyComplete = true;
     renderSession();
@@ -532,6 +576,7 @@ sessionScreen.addEventListener("input", (event) => {
   const field = event.target;
   if (!legacyPlayerActive() || !field.hasAttribute("data-draft")) return;
   workFor(field.dataset.draft).draft = field.value;
+  markSteps();
   save();
 });
 sessionScreen.addEventListener("change", (event) => {
@@ -545,6 +590,12 @@ sessionScreen.addEventListener("change", (event) => {
     work.checked = false;
     lookup(`feedback-${key}`).hidden = true;
     sessionScreen.querySelector(`[data-check="${key}"]`).disabled = false;
+    markSteps();
+  } else if (field.hasAttribute("data-paper")) {
+    const work = workFor(field.dataset.paper);
+    if (field.checked) work.paper = true;
+    else delete work.paper;
+    markSteps();
   } else if (field.name === "independence") {
     state.records[state.active].independence = field.value;
   } else if (field.hasAttribute("data-checkpoint-note")) {

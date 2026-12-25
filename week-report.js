@@ -85,14 +85,14 @@
         if ((q.tiles || q.choices) && Number.isInteger(a?.score)) {
           tries++;
           first += a.score;
-        } else if (!q.note && a?.attempted && !Number.isInteger(a.score)) pending++;
+        } else if (!q.note && a?.attempted && a.ok !== false && !Number.isInteger(a.score)) pending++;
       }));
     });
     const essay = reports[3].progress?.answers?.["3-0"];
     return `<section class="wr-panel wr-paper">
       <h3>Verb Cup · ${clears} / ${total} checkpoints</h3>
       <p>First try · ${first} / ${tries} correct on choices and sentence builds</p>
-      <p>Karangan · ${Number.isInteger(essay?.score) ? essay.score + " / 4" : essay?.attempted ? "Awaiting coach" : "Pending"} · ${pending} written answers to mark</p>
+      <p>Karangan · ${Number.isInteger(essay?.score) ? essay.score + " / 4" : essay?.attempted && essay.ok !== false ? "Awaiting coach" : "Pending"} · ${pending} written answers to mark</p>
     </section>`;
   }
 

@@ -1,7 +1,7 @@
 "use strict";
 
 // The bank is shuffled once per question. Save indices so a reload keeps the same layout.
-window.sentenceGrid = function (host, tiles, answer, save) {
+window.sentenceGrid = function (host, tiles, answer, save, tip) {
   const solution = tiles.join(" ");
   if (!answer.bank) {
     const order = tiles.map((_, index) => index);
@@ -18,11 +18,11 @@ window.sentenceGrid = function (host, tiles, answer, save) {
     const won = answer.checkedBuild === solution;
     const selected = answer.build;
     const lastTry = answer.checkedBuild === selected.map(i => tiles[i]).join(" ");
-    const hint = answer.attempts >= 2 ? solution : "Start with “" + tiles[0] + "”.";
+    const hint = answer.attempts >= 2 ? `Try this order: <span lang="ms">${solution}</span>` : tip || "Who does it comes first.";
     host.innerHTML = `<div class="tile-tray" lang="ms" translate="no"></div>
       <div class="tile-bank" lang="ms" translate="no"></div>
       <button class="tile-check" type="button" ${won || lastTry || selected.length !== tiles.length ? "disabled" : ""}>Check order</button>
-      <p role="status" translate="no">${won ? "✓ Sentence complete!" : lastTry ? "Try again. " + hint : "Tap to build · Tap again to undo"}</p>`;
+      <p role="status" translate="no">${won ? "✓ Sentence complete!" : lastTry ? "Not yet. " + hint : "Tap to build · Tap again to undo"}</p>`;
     for (const [selector, order] of [[".tile-tray", selected], [".tile-bank", answer.bank]]) {
       const area = host.querySelector(selector);
       order.forEach(i => {

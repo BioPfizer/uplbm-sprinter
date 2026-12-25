@@ -3,11 +3,24 @@
 (() => {
   const ms = 'class="notranslate" lang="ms" translate="no"';
   const safe = value => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+  const words = text => String(text ?? "").match(/\p{L}+(?:-\p{L}+)*/gu) || [];
+  const needed = item => item.essay ? 15 : 3 * item.sentences;
+  // A light "did you try" check. Spelling, grammar and punctuation are for the coach.
+  function enough(item, a) {
+    if (a.offscreen) return true;
+    const found = words(a.draft);
+    return item.note ? found.some(word => word.length >= 2) : found.length >= needed(item);
+  }
+  function missing(item, a) {
+    if (item.note) return "Good start. Write one word for your idea.";
+    const more = Math.max(1, needed(item) - words(a.draft).length);
+    return "Good start. Add who, the action and what. " + more + " more word" + (more > 1 ? "s" : "") + " to go.";
+  }
   function cleared(item, a) {
     if (!a) return false;
     if (item.choices) return a.checkedChoice === item.correct;
     if (item.tiles) return a.checkedBuild === item.tiles.join(" ");
-    return !!(a.attempted && (a.draft?.trim() || a.offscreen));
+    return !!(a.attempted && a.ok !== false && (a.draft?.trim() || a.offscreen));
   }
   function raceCount(session, progress) {
     let total = 0, count = 0;
@@ -82,5 +95,5 @@
       }).join("")).join("")}</div><p>${safe(old.reviewWords?.join(" · "))}</p><p>${safe(old.note)}</p></details>`;
   }
   window.raceCount = raceCount;
-  window.verbCup = { cleared, track, garage, notes, meter, previous };
+  window.verbCup = { cleared, words, enough, missing, track, garage, notes, meter, previous };
 })();

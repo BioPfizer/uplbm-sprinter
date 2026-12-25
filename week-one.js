@@ -35,14 +35,20 @@
     </aside>`;
   }
 
+  function choiceFeedback(item, answer) {
+    if (!Number.isInteger(answer.checkedChoice) || answer.choice !== answer.checkedChoice) return "";
+    const inMalay = text => `<span class="notranslate" ${malay}>${escapeText(text)}</span>`;
+    if (answer.checkedChoice === item.correct)
+      return `<span>✓ ${escapeText(item.why)}</span>${item.example ? "<br>" + inMalay(item.example) : ""}`;
+    if (answer.attempts >= 2)
+      return `<span>The answer is “${inMalay(item.choices[item.correct])}”. ${escapeText(item.why)}</span>`;
+    return `<span>Not yet. ${escapeText(item.hint)}</span>${item.clue ? "<br>" + inMalay(item.clue) : ""}`;
+  }
+
   function renderChoices(item, answer) {
     const checked = Number.isInteger(answer.score);
     const choiceChecked = answer.choice === answer.checkedChoice;
     const won = answer.checkedChoice === item.correct;
-    const message = !checked || !choiceChecked ? "" : won
-      ? "✓ " + (item.example || "Checkpoint cleared!")
-      : answer.attempts >= 2 ? "Try “" + escapeText(item.choices[item.correct]) + "”." : (item.clue || "Try another lane.");
-    const malayFeedback = won ? item.example : item.clue || answer.attempts >= 2;
     const disabled = !Number.isInteger(answer.choice) || choiceChecked;
 
     return `<fieldset class="choices" aria-labelledby="w1-prompt">
@@ -54,7 +60,7 @@
       </label>`).join("")}
     </fieldset>
     <button type="button" class="button button-outline" data-w1-check ${won ? "hidden" : ""} ${disabled ? "disabled" : ""}>${checked ? "Check again" : "Check"}</button>
-    <p class="w1-feedback" data-w1-feedback ${malayFeedback ? malay : ""}>${message}</p>
+    <div class="w1-feedback" data-w1-feedback>${choiceFeedback(item, answer)}</div>
     ${won && answer.attempts === 1 ? '<p class="w1-mark-note">★ First try</p>' : ""}`;
   }
 
@@ -65,6 +71,7 @@
       <textarea class="notranslate" ${malay} id="w1-draft" maxlength="${item.essay ? 3000 : 800}" data-w1-draft ${item.essay ? "data-essay" : ""} aria-describedby="w1-prompt"></textarea>
       <div class="cup-meter" data-meter>${cup.meter(item, answer)}</div>
       <label class="w1-offscreen"><input type="checkbox" data-w1-offscreen ${answer.offscreen ? "checked" : ""}> Written on paper</label>
+      <p class="w1-mark-note" data-nudge role="status">${answer.ok === false ? escapeText(cup.missing(item, answer)) : ""}</p>
       ${answer.attempted ? `<p class="w1-mark-note" data-edit-note>${!hasManualResponse(answer) ? "Add your answer to continue." : "Saved"}</p>` : `<button type="button" class="button button-outline" data-w1-submit ${hasManualResponse(answer) ? "" : "disabled"}>Save answer</button>`}
       ${reviewReady && answer.attempted && !item.note ? `<details class="w1-coach" data-w1-coach ${coachOpen ? "open" : ""}>
         <summary>Coach</summary>
@@ -119,7 +126,7 @@
     const field = (selector) => player.querySelector(selector);
     const step = () => session.stages[progress.stage];
     const itemIndex = () => progress.items[progress.stage] ?? 0;
-    const currentItem = () => step().items[itemIndex()];
+    const currentItem = () => window.itemFor(step().items[itemIndex()], progress.answers[`${progress.stage}-${itemIndex()}`]);
     const keyAt = (position) => `${progress.stage}-${position}`;
     const currentAnswer = () => progress.answers[keyAt(itemIndex())] ??= {};
     const readAnswer = (position) => progress.answers[keyAt(position)] ?? {};
@@ -155,6 +162,8 @@
       const coachOpen = field("[data-w1-coach]")?.open ?? false;
       const position = itemIndex();
       const answer = readAnswer(position);
+      // A choice picked on the old wording but never checked must not move to a new word.
+      if (step().items[position].was && !answer.rev && item === step().items[position]) delete answer.choice;
       const firstUnanswered = step().items.findIndex((question, number) => !attempted(question, number));
       const ready = reviewReady();
       const unmarked = ready ? step().items.filter(needsMark).length : 0;
@@ -183,9 +192,9 @@
           <select data-w1-checkpoint>${selectOptions(supportLevels, progress.checkpoint[item.checkpoint], "Choose if observed")}</select>
         </label>` : ""}`;
       if (item.tiles) window.sentenceGrid(field("[data-tiles]"), item.tiles, currentAnswer(), checked => {
-        if (checked) saveAttempt(attempted(item, position) ? "Sentence complete!" : "Try again.");
+        if (checked) saveAttempt(attempted(item, position) ? "Sentence complete!" : "Not yet.");
         else hooks.save();
-      });
+      }, item.hint);
       const draft = field("[data-w1-draft]");
       if (draft) draft.value = answer.draft ?? "";
     }
@@ -311,6 +320,8 @@
       const score = field("[data-w1-score]");
       if (submit) submit.disabled = !hasManualResponse(answer);
       if (score) score.disabled = !hasManualResponse(answer);
+      if (answer.attempted) answer.ok = cup.enough(currentItem(), answer);
+      field("[data-nudge]").textContent = answer.attempted && !answer.ok ? cup.missing(currentItem(), answer) : "";
       if (Number.isInteger(answer.score)) {
         delete answer.score;
         if (score) score.value = "";
@@ -320,8 +331,11 @@
       }
       if (answer.attempted) {
         const done = attemptsComplete();
-        progress.done[progress.stage] = done;
-        if (!done) progress.complete = false;
+        // A finished session stays finished while there is still something written.
+        if (done || !progress.complete || !hasManualResponse(answer)) {
+          progress.done[progress.stage] = done;
+          if (!done) progress.complete = false;
+        }
         renderSteps();
         renderNavigation();
       }
@@ -373,11 +387,17 @@
           answer.score = correct ? item.points : 0;
         }
         answer.checkedChoice = answer.choice;
-        saveAttempt(correct ? "Checkpoint cleared!" : "Try another lane.");
+        saveAttempt(correct ? "Correct." : "Not yet.");
       } else if (button.hasAttribute("data-w1-submit")) {
         const answer = currentAnswer();
         if (!hasManualResponse(answer)) return;
+        if (!cup.enough(currentItem(), answer)) {
+          field("[data-nudge]").textContent = cup.missing(currentItem(), answer);
+          hooks.save();
+          return;
+        }
         answer.attempted = true;
+        answer.ok = true;
         answer.firstDraft = answer.draft ?? "";
         answer.firstOffscreen = Boolean(answer.offscreen);
         saveAttempt("Answer saved.");
@@ -406,13 +426,10 @@
       if (input.hasAttribute("data-w1-choice")) {
         const answer = currentAnswer();
         answer.choice = Number(input.value);
-        if (answer.choice === answer.checkedChoice) {
-          field("[data-w1-check]").disabled = true;
-          field("[data-w1-feedback]").textContent = answer.choice === currentItem().correct ? "Correct." : "Try another choice, then check again.";
-        } else {
-          field("[data-w1-check]").disabled = false;
-          field("[data-w1-feedback]").textContent = "";
-        }
+        const item = currentItem();
+        if (item.rev && item === step().items[itemIndex()]) answer.rev = item.rev;
+        field("[data-w1-check]").disabled = answer.choice === answer.checkedChoice;
+        field("[data-w1-feedback]").innerHTML = choiceFeedback(item, answer);
       } else if (input.hasAttribute("data-w1-score")) {
         const answer = currentAnswer();
         if (input.value === "") delete answer.score;
