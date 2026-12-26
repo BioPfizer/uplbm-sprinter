@@ -16,9 +16,10 @@
   const levels = ["independent","assisted","guided"];
   const label = s => s[0].toUpperCase() + s.slice(1);
   const stopNames = ["Words","Missing word","Sentences"];
-  const gifts = ["Tree lights","Baubles","Gold star"];
-  const praise = ["Nice flying!","You got it!","Lovely work!","Great!"];
-  const { christmas } = window;
+  const praise = ["Direct hit!","You got it!","Great throw!","Lovely work!"];
+  const friends = window.snowFriends.list;
+  const sound = window.snowSound;
+  const hud = document.querySelector("#hud");
   const normalize = s => s.trim().toLowerCase().replace(/[.!?]+$/,"").replace(/\s+/g," ");
   const auto = (q,s) => s.trim() && q.accept ? Number(q.accept.some(v => normalize(v) === normalize(s))) : null;
   const wordCount = s => s.trim().split(/\s+/).filter(w => /\p{L}/u.test(w)).length;
@@ -32,18 +33,26 @@
     cross: '<path d="m8 8 16 16M24 8 8 24"/>',
     again: '<path d="M7 12a10 10 0 1 1-1 8M7 4v8h8"/>',
     bulb: '<path d="M11 22c0-4-4-5-4-11a9 9 0 0 1 18 0c0 6-4 7-4 11zm1 5h8m-6 4h4"/>',
+    star: '<path d="M16 3.500l3.900 8 8.700 1.200-6.300 6.100 1.500 8.700L16 23.400l-7.800 4.100 1.500-8.700-6.300-6.100 8.700-1.200z" fill="currentColor" stroke-width="1.500"/>',
+    ball: '<circle cx="16" cy="16" r="11" fill="currentColor" stroke="none"/><path d="M10 13q3-5 8-4" stroke="#fff" stroke-width="2.500" opacity=".7"/>',
+    loud: '<path d="M5 12v8h6l7 6V6l-7 6zM22 12q3 4 0 8M25.500 8q6 8 0 16"/>',
+    quiet: '<path d="M5 12v8h6l7 6V6l-7 6zM22 12l7 8M29 12l-7 8"/>',
     send: '<path d="M28 4 3 14l10 5 5 10zM13 19 28 4"/>'
   };
   const icon = id => `<svg class="symbol" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${paths[id]}</svg>`;
   const button = (action, name, style = "go", extra = "") =>
     `<button type="button" class="${style}" data-action="${action}" ${extra}>${name}</button>`;
 
-  // His tree with the gifts opened so far. worn = [tree lights, baubles, gold star].
-  const tree = (worn, finished) => christmas.tree({lights: worn[0] ? 2 : 0, baubles: worn[1], star: worn[2], presents: finished,
-    label: finished ? "Your finished Christmas tree" : "Your Christmas tree"});
+  // The 3D world behind the page. Without WebGL 2 it stays null and still pictures are used.
+  const canvas = document.querySelector("#world");
+  const world = window.snowWorld.create(canvas, root);
+  if (!world) document.body.classList.add("flat");
+  const pictures = new Map();
+  const wearList = window.snowFriends.wear;
+  const tapsNeeded = 3;
 
   let run, lastRaw, since = null, atStart = false, checking = false, lastPit = false;
-  let sleighAt = {lap:-1,pos:0}, shown = "", opening = false;
+  let shown = "", busy = false, taps = 0, streak = 0, drag = null, dragged = false;
 
   function warn(message) { warning.hidden = false; warning.textContent = message; }
   function announce(message) {
@@ -132,10 +141,12 @@
   function startRun() {
     since = null;
     const past = nextPast();
-    run = {v:2, id:crypto.randomUUID(), phase:"driving", start:Date.now(), index:0, active:0, past,
+    // Each new sprint brings the friends back in other colours.
+    const round = run && !isOpen() ? (run.round || 0)+1 : run?.round || 0;
+    run = {v:2, round, wear:[null,null,null], id:crypto.randomUUID(), phase:"driving", start:Date.now(), index:0, active:0, past,
       items:content.build(past,wordStats()).map(newItem), gifts:[false,false,false]};
     atStart = checking = lastPit = false;
-    sleighAt = {lap:-1,pos:0};
+    taps = streak = 0;
     persist();
     render();
   }
@@ -180,44 +191,86 @@
     return "finish";
   }
 
+  // ---------- Telling the world what is true ----------
+  const answered = lap => run.items.slice(lap*4,lap*4+4).filter(a => a.done).length;
+  // A star is an answer he got right (or wrote) on his own at the first try.
+  const starred = a => !!a.first && a.support === "independent" && (def(a).type === "write" || a.mark === 1);
+  const starCount = () => run ? run.items.filter(starred).length : 0;
+  const isFree = lap => !!run && (!!run.gifts?.[lap] || !isOpen() && !(lastPit && lap === 2));
+  const nowLap = () => !run ? 0 : lastPit ? 2 : run.phase === "pit stop" ? run.lap : isOpen() ? lapOf(run.index) : 2;
+  function loadedSize() {
+    if (screen() !== "question") return 0;
+    const a = run.items[run.index], q = def(a);
+    if (a.done || a.improve) return 0;
+    if (q.type === "choice") return a.pick === null ? 0 : .55;
+    if (q.type === "tiles") return a.tries && picked(q,a) === a.last ? 0 : a.chosen.length/q.tiles.length*.8;
+    const text = q.kind === "story" ? a.boxes.join(" ") : a.draft;
+    return a.paper ? 1 : Math.min(1,wordCount(text)/(q.points > 1 ? 14 : 7));
+  }
+  function showWorld() {
+    if (!world) return;
+    const view = screen(), area = root.querySelector(".window")?.getBoundingClientRect();
+    const freed = [0,1,2].map(isFree), lap = nowLap();
+    world.show({view:view === "question" || view === "pit" ? "one" : "all", lap, freed, party:view === "finish",
+      cracks:[0,1,2].map(i => run ? answered(i) : 0), wear:run?.wear || [null,null,null], variant:(run?.round || 0) % 3,
+      tree:freed.filter(Boolean).length, loaded:busy ? 0 : loadedSize()},
+      area && {left:area.left, top:area.top+(view === "question" || view === "pit" ? 0 : scrollY), width:area.width, height:area.height});
+  }
+  const still = name => `art/${name}.webp?v=18`;
+  // Pictures of friends and presents come from the 3D world once it is ready.
+  function photo(kind, which, opt = {}) {
+    const id = [kind,which,opt.variant || 0,opt.wear || "",opt.joy ? 1 : 0].join(":");
+    if (!pictures.has(id) && world?.ready) pictures.set(id,world.snap(kind,which,opt));
+    return pictures.get(id) || still(kind === "friend" ? friends[which].id : which);
+  }
+  const portrait = (i, opt) => `<img alt="" width="160" height="160" src="${photo("friend",i,{variant:(run?.round || 0) % 3,wear:run?.wear?.[i],...opt})}">`;
+
+  function pop(text, kind, lap) {
+    const p = world?.place(lap), box = root.querySelector(".window");
+    if (!box) return;
+    const r = box.getBoundingClientRect(), el = document.createElement("p");
+    el.className = "pop " + kind;
+    el.setAttribute("aria-hidden","true");
+    el.innerHTML = text;
+    el.style.left = Math.min(r.width-90,Math.max(90,(p ? p.x : r.left+r.width/2)-r.left)) + "px";
+    el.style.top = Math.max(70,(p ? p.y : r.top+90)-r.top) + "px";
+    box.append(el);
+    setTimeout(() => el.remove(),1700);
+  }
+
   function start() {
     const open = isOpen();
     const lap = open ? lapOf(run.index) : 0;
     const resting = open && run.phase === "pit stop";
-    const name = !open ? "Start" : resting && !run.gifts[run.lap] ? "Open your gift" : "Continue stop " + (lap+1);
+    const name = !open ? "Start the rescue" : resting && !run.gifts[run.lap] ? "Break the ice" : "Continue stop " + (lap+1);
     return `<div class="start">
-      <section class="sky">
-        ${christmas.flakes()}${christmas.lightString(13)}
-        <div class="sky-copy">
-          <p class="chip">${christmas.festive() ? "Christmas homework" : "BM Sprinter"}</p>
-          <h1 tabindex="-1">Solo Sprint</h1>
-          <p class="promise">3 short stops. Rest whenever you like.</p>
-        </div>
-        <span class="sky-sleigh">${christmas.sleigh()}</span>
-      </section>
-      <div class="start-side">
-        <ol class="path" aria-label="Your three stops">${stopNames.map((name,i) => {
-          const done = open && i < lap;
-          return `<li class="${done ? "done" : i === lap ? "now" : ""}" ${i === lap ? 'aria-current="step"' : ""}>
-            <span class="node" aria-hidden="true">${done ? icon("check") : i+1}</span>
-            <span class="stop-text"><b>Stop ${i+1}</b>${name}<small>${done ? "Done" : "4 questions"}</small></span>
-            <span class="stop-gift">${christmas.giftIcons[i]()}<small>${gifts[i]}</small></span></li>`;
+      <div class="title">
+        <h1 tabindex="-1">Snow Rescue</h1>
+        <p>${open ? "Welcome back. Your friends are waiting." : "Three friends are frozen. Your answers break the ice."}</p>
+      </div>
+      <div class="window" data-scene></div>
+      <div class="dock">
+        <ol class="stops" aria-label="Your three stops">${stopNames.map((label,i) => {
+          const free = isFree(i), done = open ? answered(i) : 0;
+          return `<li class="${free ? "free" : i === lap ? "now" : ""}" ${i === lap ? 'aria-current="step"' : ""}>
+            <span class="face${free ? "" : " frozen"}">${portrait(i,{wear:free ? run?.wear?.[i] : null})}</span>
+            <span class="stop-text"><b>Stop ${i+1}</b><span>${label}</span><small>${free ? friends[i].name + " is free!" : done ? done + " of 4 done" : "4 questions"}</small></span></li>`;
         }).join("")}</ol>
         ${button(open ? "resume" : "start", name + " " + icon("arrow"), "go launch")}
+        <p class="calm">Rest whenever you like. Your game is saved.</p>
       </div>
     </div>`;
   }
 
-  const answered = lap => run.items.slice(lap*4,lap*4+4).filter(a => a.done).length;
-  function trip(lap) {
-    const pos = answered(lap);
-    if (sleighAt.lap !== lap) sleighAt = {lap,pos};
-    const at = run.index - lap*4;
-    return `<div class="trip">
-      <p class="stop"><b>Stop ${lap+1} of 3</b><span>${run.items[0].q.startsWith("old-") ? "Saved sprint" : stopNames[lap]}</span></p>
-      ${christmas.ride(pos, 4, 4, sleighAt.pos)}
-      <p class="sr-only">Question ${at+1} of 4</p>
-    </div>`;
+  // Stop name, one mark for each question, and stars so far.
+  function drawHud() {
+    const view = screen(), play = view === "question" || view === "pit";
+    hud.hidden = !play;
+    if (!play) return;
+    const lap = nowLap(), items = run.items.slice(lap*4,lap*4+4), stars = starCount();
+    hud.innerHTML = `<p class="where"><b>Stop ${lap+1}</b><span>${run.items[0].q.startsWith("old-") ? "Saved sprint" : stopNames[lap]}</span></p>
+      <ol class="marks" aria-label="Question ${Math.min(4,run.index-lap*4+1)} of 4">${items.map((a,i) => `<li class="${a.done ? starred(a) ? "star" : a.first ? "done" : "" : i+lap*4 === run.index && view === "question" ? "here" : ""}">${a.done ? a.first ? icon(starred(a) ? "star" : "check") : "–" : i+1}</li>`).join("")}</ol>
+      <p class="stars" aria-label="${stars} ${stars === 1 ? "star" : "stars"}">${icon("star")}<b>${stars}</b></p>`;
   }
 
   // Wrong picture words and tried choices are taken off the board.
@@ -236,7 +289,7 @@
   }
   function choices(q,a) {
     const off = gone(q,a);
-    return `<div class="opts">${a.o.map(i => {
+    return `<div class="opts${a.done ? "" : " live"}">${a.o.map(i => {
       const word = q.options[i];
       const right = a.done && word === q.accept[0];
       const wrong = a.tries && !right && (word === a.first && a.mark !== 1 || a.done && word === a.last && auto(q,a.last) !== 1);
@@ -304,12 +357,12 @@
   }
 
   function ask(q,a) {
-    if (q.kind === "word") return ["Tap the Malay word", `<div class="picture">${window.wordPicture(q.word)}</div>
+    if (q.kind === "word") return ["Throw the right Malay word", `<div class="picture">${window.wordPicture(q.word)}</div>
       <h1 tabindex="-1" class="meaning">${esc(q.meaning)}</h1>`];
     if (q.kind === "cloze") {
       const [before,after] = q.text.split("____");
       const fill = a.done ? q.accept[0] : picked(q,a);
-      return ["Choose the missing word", `<h1 tabindex="-1" class="sentence" ${ms}>${esc(before)}<span class="blank" data-blank>${fill ? esc(fill) : '<span class="sr-only">blank</span>'}</span>${esc(after)}</h1>`];
+      return ["Throw the missing word", `<h1 tabindex="-1" class="sentence" ${ms}>${esc(before)}<span class="blank" data-blank>${fill ? esc(fill) : '<span class="sr-only">blank</span>'}</span>${esc(after)}</h1>`];
     }
     if (q.kind === "why") return ["Answer in Malay", `<p class="facts" ${ms}>${esc(q.facts)}</p><h1 tabindex="-1" class="sentence" ${ms}>${esc(q.ask)}</h1>`];
     if (q.kind === "story") return ["Tell a little story", `<h1 tabindex="-1" class="sentence" ${ms}>${esc(q.title)}</h1>
@@ -317,7 +370,7 @@
       <p class="helpers">Words to use: ${q.helpers.map(w => `<b ${ms}>${w}</b>`).join(" ")}</p>`];
     if (q.kind === "old") return [q.type === "tiles" ? "Tap the words in order" : "Answer in Malay",
       `<h1 tabindex="-1" class="sentence" ${ms}>${esc(q.prompt)}</h1>${q.cue ? `<p class="meaning">${esc(q.cue)}</p>` : ""}`];
-    return ["Tap the words in order", '<h1 tabindex="-1" class="sentence">Build the sentence</h1>'];
+    return ["Tap the words in order, then throw", '<h1 tabindex="-1" class="sentence">Build the sentence</h1>'];
   }
   function card() {
     const a = run.items[run.index], q = def(a);
@@ -328,65 +381,74 @@
       : writing(q,a);
     const last = run.items.findIndex((item,i) => i > run.index && !item.done);
     const lapEnd = last < 0 || lapOf(last) > lapOf(run.index);
-    const primary = a.done ? button("next", (lapEnd ? "Finish stop " : "Next ") + icon("arrow"))
-      : q.type !== "write" ? button("check", "Check", "go", canCheck(q,a) ? "" : "disabled")
+    const throwIt = icon("ball") + "Throw!";
+    const primary = a.done ? button("next", (lapEnd ? "Break the ice " : "Next ") + icon("arrow"))
+      : q.type !== "write" ? button("check", throwIt, "go", canCheck(q,a) ? "" : "disabled")
       : a.improve ? button("keep","Keep mine","go alt") + button("better","Save better answer")
-      : button("save","Save answer");
-    return `<div class="play">${trip(lapOf(run.index))}
-      <section class="card q-${q.kind || q.type}">
-        <div class="split"><div class="prompt"><p class="eyebrow">${instruction}</p>${prompt}</div><div class="answer">${answer}</div></div>
+      : button("save", throwIt);
+    const tip = !a.done && !a.tries && q.type === "choice" && run.index % 4 === 0 ? '<p class="tip">Drag a word onto the ice, or tap it and press Throw.</p>'
+      : !a.done && !a.improve && q.type === "write" ? '<p class="tip">Your snowball grows as you write.</p>' : "";
+    return `<div class="play">
+      <div class="window" data-scene></div>
+      <section class="sheet q-${q.kind || q.type}">
+        <div class="body"><div class="prompt"><p class="eyebrow">${instruction}</p>${prompt}</div><div class="answer">${answer}${tip}</div></div>
+        <div class="actions">
+          <div class="quiet">${a.done || a.improve ? "" : (q.hint ? button("hint", icon("bulb") + (a.hint ? "Hint shown" : "Hint"), "quietbtn", a.hint || a.tries && q.type !== "write" ? "disabled" : "") : "") + button("skip","Skip","quietbtn")}</div>
+          <div class="primary">${primary}</div>
+        </div>
       </section>
-      <div class="actions">
-        <div class="quiet">${a.done || a.improve ? "" : (q.hint ? button("hint", icon("bulb") + (a.hint ? "Hint shown" : "Hint"), "quietbtn", a.hint || a.tries && q.type !== "write" ? "disabled" : "") : "") + button("skip","Skip","quietbtn")}</div>
-        <div class="primary">${primary}</div>
-      </div>
     </div>`;
   }
 
   function pit() {
-    const lap = lastPit ? 2 : run.lap;
-    const items = run.items.slice(lap*4,lap*4+4);
-    const own = items.filter(a => a.first && a.support === "independent" && (def(a).type === "write" || a.mark === 1)).length;
-    const opened = run.gifts[lap] || (lastPit && run.gifts[2]);
-    const worn = [0,1,2].map(i => i < lap || i === lap && opened);
-    return `<div class="cocoa">
-      <div class="card break${opening ? " opening new-" + lap : ""}">
-        <div class="break-copy">
-          <p class="eyebrow"><span class="mug">${christmas.cocoa()}</span>Cocoa break</p>
-          <h1 tabindex="-1">Stop ${lap+1} done</h1>
-          <p class="big">${own ? `You did ${own} on your own!` : "You kept going. Nice work!"}</p>
-          ${opened ? `<p class="prize">${christmas.giftIcons[lap]()}<span>New: <b>${gifts[lap]}</b></span></p>`
-            : `<button type="button" class="gift" data-action="gift">${christmas.gift()}<span>Tap to open your gift</span></button>`}
-        </div>
-        <div class="break-tree">${tree(worn)}</div>
-      </div>
-      <div class="actions">
-        <div class="quiet">${lastPit ? "" : button("rest","Rest now","quietbtn")}</div>
-        <div class="primary">${button(lastPit ? "finish" : "nextstop", (lastPit ? "See my tree " : "Next stop ") + icon("arrow"))}</div>
-      </div>
+    const lap = nowLap(), friend = friends[lap];
+    const own = run.items.slice(lap*4,lap*4+4).filter(starred).length;
+    const left = tapsNeeded-taps;
+    const inside = run.gifts[lap] ? `
+          <p class="eyebrow">New friend</p>
+          <div class="friend-card">
+            <span class="face">${portrait(lap,{joy:true})}</span>
+            <div><h1 tabindex="-1">${friend.name}</h1><p>${friend.kind}</p><p class="means"><b ${ms}>${friend.id}</b> means <b>${friend.means}</b></p></div>
+          </div>
+          <p class="earned">${own ? `${icon("star").repeat(own)}<span>You did ${own} on your own!</span>` : "<span>You kept going. Nice work!</span>"}</p>
+          <h2>Give ${friend.name} a present</h2>
+          <div class="presents">${wearList.map(w => `<button type="button" data-action="wear" data-wear="${w.id}" aria-pressed="${run.wear?.[lap] === w.id}"><img alt="" width="96" height="96" src="${photo("wear",w.id)}"><span>${w.name}</span></button>`).join("")}</div>`
+      : `<p class="eyebrow">All 4 answers thrown</p>
+          <h1 tabindex="-1">The ice is cracking!</h1>
+          <p class="big">Tap the ice to set your friend free.</p>
+          ${button("smash", icon("ball") + (left === 1 ? "One more tap!" : `Tap ${left} times`), "go smash")}`;
+    return `<div class="play">
+      <div class="window" data-scene></div>
+      <section class="sheet pit${run.gifts[lap] ? " free" : ""}">
+        <div class="body">${inside}</div>
+        ${run.gifts[lap] ? `<div class="actions">
+          <div class="quiet">${lastPit ? "" : button("rest","Rest now","quietbtn")}</div>
+          <div class="primary">${button(lastPit ? "finish" : "nextstop", (lastPit ? "See everyone " : "Next friend ") + icon("arrow"))}</div>
+        </div>` : ""}
+      </section>
     </div>`;
   }
 
   function finish() {
-    const scored = run.items.filter(a => def(a).accept);
-    const own = scored.filter(a => a.first && a.support === "independent" && a.mark === 1).length;
+    const stars = starCount();
     const cards = missedWords().slice(0,4).map(word => `<li>${window.wordPicture(word)}<b ${ms}>${word}</b><small>${esc(window.wordBank.get(word).meaning)}</small></li>`).join("");
     const state = !student ? '<p class="sent">Practice only. Nothing is sent.</p>'
       : run.phase === "submitted" ? `<p class="sent ok">${icon("check")} Sent to your coach</p>`
       : run.phase === "queued" ? `<p class="laststep">${icon("send")} Last step: send it to your coach</p><div id="send-slot"></div>`
       : button("retry","Save for sending");
     return `<div class="finish${cards ? " with-words" : ""}">
-      <div class="trophy">
-        <div class="winner">${christmas.flakes()}${christmas.lightString()}<div class="winner-tree">${tree([true,true,true], true)}</div></div>
-        <div class="card result">
-          <h1 tabindex="-1">You finished!</h1>
-          <p class="score">${own ? `On your own: <b>${own} of ${scored.length}</b>` : "You kept going to the end!"}</p>
+      <div class="title"><h1 tabindex="-1">Everyone is free!</h1><p>Tap a friend to make them jump.</p></div>
+      <div class="window" data-scene></div>
+      <div class="dock">
+        <div class="result">
+          <p class="score">${icon("star")}<b>${stars}</b> of 12 stars</p>
+          <p class="calm">${stars ? "Each star is an answer you did on your own." : "You kept going to the end. Well done!"}</p>
           ${state}
-          ${run.phase === "submitted" || !student ? button("again","New sprint") : ""}
+          ${run.phase === "submitted" || !student ? button("again","New rescue") : ""}
         </div>
+        ${cards ? `<div class="meet"><h2>Words to meet again</h2><ul>${cards}</ul></div>` : ""}
+        <p class="coachlink">${button("coach","Coach here? Check together","linkbtn")}</p>
       </div>
-      ${cards ? `<div class="meet card"><h2>Words to meet again</h2><ul>${cards}</ul></div>` : ""}
-      <p class="coachlink">${button("coach","Coach here? Check together","linkbtn")}</p>
     </div>`;
   }
 
@@ -432,7 +494,7 @@
   }
   function coach() {
     const seconds = Math.round(run.active/1000);
-    return `<div class="coach card">
+    return `<div class="coach">
       <p class="eyebrow">Coach · ${Math.floor(seconds/60)} min ${seconds % 60} s of answering</p>
       <h1 tabindex="-1">Check together</h1>
       <p>Change support labels and mark the writing. Tap a row to open it.</p>
@@ -457,7 +519,7 @@
     if (view === "finish") queue();
     main.dataset.view = view;
     main.dataset.sent = String(run?.phase === "submitted");
-    document.querySelector(".game-tabs").hidden = view === "question" || view === "pit" || view === "check";
+    document.body.dataset.view = view;
     root.after(send);
     root.innerHTML = views[view]();
     root.querySelector("#send-slot")?.append(send);
@@ -467,18 +529,14 @@
       window.scrollTo(0,0);
       root.querySelector("h1")?.focus({preventScroll:true});
     } else if (focus) root.querySelector(focus)?.focus({preventScroll:true});
-    const line = root.querySelector(".trip .ride-line");
-    if (line) {
-      const lap = lapOf(run.index), pos = answered(lap);
-      requestAnimationFrame(() => requestAnimationFrame(() => line.style.setProperty("--distance", pos/4)));
-      sleighAt = {lap, pos};
-    }
+    drawHud();
+    showWorld();
   }
   const speak = () => {
     const el = root.querySelector(".note");
     if (el) announce([...el.querySelectorAll("b,p")].map(n => n.textContent).join(" "));
   };
-  const showResult = () => (root.querySelector(".note") || root.querySelector(".actions .primary"))?.scrollIntoView({block:"nearest"});
+  const showResult = () => (root.querySelector(".note") || root.querySelector(".actions .primary"))?.scrollIntoView({block:"nearest",behavior:"smooth"});
 
   function advance() {
     let next = run.index + 1;
@@ -500,8 +558,29 @@
     render();
   }
 
-  function check(q,a) {
-    if (!canCheck(q,a)) return;
+  // The answer is already saved when the snowball flies; the screen changes when it lands.
+  async function launch(a, from, after) {
+    const mine = run, lap = lapOf(run.index), index = a.done ? answered(lap)-1 : answered(lap), solved = !!a.done;
+    if (world) {
+      busy = true;
+      document.body.classList.add("throwing");
+      world.show({loaded:0});
+      sound.play("whoosh");
+      await world.throwAt(from,index,solved);
+      busy = false;
+      document.body.classList.remove("throwing");
+      if (run !== mine || screen() !== "question") return render();
+    }
+    sound.play(solved ? "crack" : "puff");
+    after();
+    const own = solved && starred(a);
+    streak = own ? streak+1 : 0;
+    if (own) sound.play("star");
+    pop(own ? icon("star") + (streak > 1 ? streak + " in a row!" : "On your own!") : solved ? "Crack!" : "Not yet", own ? "gold" : solved ? "ice" : "soft", lap);
+  }
+
+  function check(q,a,from) {
+    if (busy || !canCheck(q,a)) return;
     const value = picked(q,a), right = auto(q,value);
     if (!a.tries) {
       a.first = value;
@@ -517,9 +596,11 @@
     a.pick = null;
     a.done = right === 1 || a.tries > 1;
     persist();
-    render(a.done ? "[data-action=next]" : q.type === "choice" ? ".opt:enabled" : q.type === "tiles" ? ".tile" : "[data-field]");
-    speak();
-    showResult();
+    launch(a,from,() => {
+      render(a.done ? "[data-action=next]" : q.type === "choice" ? ".opt:enabled" : q.type === "tiles" ? ".tile" : "[data-field]");
+      speak();
+      showResult();
+    });
   }
 
   function nudge(message, selector) {
@@ -546,13 +627,67 @@
     if (q.kind === "why" && !a.paper && /^kerana\b/i.test(text)) a.improve = true;
     else a.done = true;
     persist();
-    render(a.done ? "[data-action=next]" : "[data-action=starter]");
-    if (a.done) speak();
-    else announce("Good reason. Now start with who and the action.");
-    showResult();
+    const after = () => {
+      render(a.done ? "[data-action=next]" : "[data-action=starter]");
+      if (a.done) speak();
+      else announce("Good reason. Now start with who and the action.");
+      showResult();
+    };
+    if (a.done) launch(a,null,after);
+    else after();
+  }
+
+  function smash() {
+    const lap = nowLap();
+    if (busy || run.gifts[lap]) return;
+    taps++;
+    const last = taps >= tapsNeeded;
+    world?.smash(lap,last);
+    sound.play(last ? "shatter" : "crack");
+    navigator.vibrate?.(last ? 60 : 20);
+    if (!last) {
+      const b = root.querySelector("[data-action=smash]");
+      b.innerHTML = icon("ball") + (taps === tapsNeeded-1 ? "One more tap!" : `Tap ${tapsNeeded-taps} times`);
+      return;
+    }
+    taps = 0;
+    run.gifts[lap] = true;
+    persist();
+    sound.voice(lap);
+    sound.play("song");
+    render("h1");
+    announce(friends[lap].name + " is free!");
+  }
+  function dress(id) {
+    const lap = nowLap();
+    run.wear ||= [null,null,null];
+    run.wear[lap] = run.wear[lap] === id ? null : id;
+    persist();
+    sound.play("tap");
+    sound.voice(lap);
+    root.querySelectorAll("[data-wear]").forEach(b => b.setAttribute("aria-pressed",String(b.dataset.wear === run.wear[lap])));
+    showWorld();
+    world?.cheer(lap);
+    const face = root.querySelector(".friend-card img");
+    if (face) face.src = photo("friend",lap,{variant:(run.round || 0) % 3,wear:run.wear[lap],joy:true});
+    announce(run.wear[lap] ? friends[lap].name + " is wearing it" : "Taken off");
+  }
+  // Taps on the 3D scene: throw, crack, or make a friend jump.
+  function touchScene(x,y) {
+    const view = screen();
+    if (busy) return;
+    if (view === "pit" && !run.gifts[nowLap()]) return smash();
+    if (view === "question") {
+      const a = run.items[run.index], q = def(a);
+      if (!a.done && q.type !== "write" && canCheck(q,a)) return check(q,a);
+      return void world?.poke(nowLap());
+    }
+    const i = view === "pit" ? nowLap() : world ? world.pick(x,y) : -1;
+    if (i >= 0 && world.poke(i)) sound.voice(i);
   }
 
   function act(action) {
+    if (busy) return;
     if (action === "start" || action === "again") {
       document.querySelector("#hw-hint")?.replaceChildren();
       if (action === "again" && student) send.hidden = true;
@@ -575,16 +710,11 @@
       checking = false;
       return render();
     }
-    if (action === "gift") {
-      run.gifts[lastPit ? 2 : run.lap] = true;
-      persist();
-      opening = true;
-      render(".actions .primary button");
-      opening = false;
-      return announce("New: " + gifts[lastPit ? 2 : run.lap]);
-    }
+    if (action === "smash") return smash();
+    if (action === "wear") return;
     if (action === "nextstop" || action === "rest") {
       run.gifts[run.lap] = true;
+      taps = 0;
       run.phase = "driving";
       atStart = action === "rest";
       persist();
@@ -637,23 +767,83 @@
     }
   }
 
+  function choose(q,a,b) {
+    a.pick = Number(b.dataset.pick);
+    persist();
+    root.querySelectorAll(".opt").forEach(el => el.setAttribute("aria-pressed", String(el === b)));
+    const blank = root.querySelector("[data-blank]");
+    if (blank) blank.textContent = q.options[a.pick];
+    root.querySelector("[data-action=check]").disabled = !canCheck(q,a);
+    showWorld();
+  }
+
+  // Drag a word with a finger, a pencil or a mouse and let go over the ice.
+  const overIce = (x,y) => {
+    const r = root.querySelector(".window")?.getBoundingClientRect();
+    return !!r && x > r.left-20 && x < r.right+20 && y > r.top-20 && y < r.bottom+20;
+  };
+  function endDrag() {
+    drag?.ghost?.remove();
+    drag?.b.classList.remove("lifted");
+    document.body.classList.remove("aiming");
+    drag = null;
+  }
+  root.addEventListener("pointerdown", e => {
+    dragged = false;
+    const b = e.target.closest(".opts.live .opt:enabled");
+    if (!b || busy || drag || e.button) return;
+    drag = {b, id:e.pointerId, x:e.clientX, y:e.clientY, ghost:null};
+  });
+  window.addEventListener("pointermove", e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (!drag.ghost) {
+      if (Math.hypot(e.clientX-drag.x,e.clientY-drag.y) < 12) return;
+      const g = drag.ghost = document.createElement("div");
+      g.className = "ghost";
+      g.setAttribute("aria-hidden","true");
+      g.textContent = drag.b.querySelector("span").textContent;
+      document.body.append(g);
+      drag.b.classList.add("lifted");
+      document.body.classList.add("aiming");
+      sound.play("tap");
+    }
+    drag.ghost.style.transform = `translate(${e.clientX}px,${e.clientY}px) translate(-50%,-60%)`;
+    drag.ghost.classList.toggle("ready",overIce(e.clientX,e.clientY));
+  });
+  window.addEventListener("pointerup", e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const {b, ghost} = drag, hit = ghost && overIce(e.clientX,e.clientY);
+    endDrag();
+    if (!ghost) return;
+    // The click that follows a drag must not count as a tap.
+    dragged = true;
+    setTimeout(() => { dragged = false; },60);
+    if (!hit || !b.isConnected || busy || screen() !== "question") return;
+    const a = run.items[run.index], q = def(a);
+    if (a.done) return;
+    choose(q,a,b);
+    check(q,a,{x:e.clientX,y:e.clientY});
+  });
+  window.addEventListener("pointercancel", endDrag);
+
   root.addEventListener("click", e => {
+    if (dragged) { dragged = false; return; }
+    if (e.target.closest("[data-scene]")) return touchScene(e.clientX,e.clientY);
     const b = e.target.closest("button");
     // Buttons of the homework form also sit inside this area on the finish screen.
     if (!b || b.disabled || b.closest("[data-homework]")) return;
-    if (b.dataset.action) return act(b.dataset.action);
+    if (b.dataset.wear) return dress(b.dataset.wear);
+    if (b.dataset.action) {
+      if (!["check","save","smash"].includes(b.dataset.action)) sound.play("tap");
+      return act(b.dataset.action);
+    }
+    if (busy) return;
     if (b.dataset.pick === undefined && b.dataset.tile === undefined) return;
     const a = run.items[run.index], q = def(a);
     if (a.done) return;
-    if (b.dataset.pick !== undefined) {
-      a.pick = Number(b.dataset.pick);
-      persist();
-      root.querySelectorAll(".opt").forEach(el => el.setAttribute("aria-pressed", String(el === b)));
-      const blank = root.querySelector("[data-blank]");
-      if (blank) blank.textContent = q.options[a.pick];
-      root.querySelector("[data-action=check]").disabled = !canCheck(q,a);
-      showResult();
-    } else {
+    sound.play("tap");
+    if (b.dataset.pick !== undefined) choose(q,a,b);
+    else {
       const id = Number(b.dataset.tile);
       a.chosen = a.chosen.includes(id) ? a.chosen.filter(i => i !== id) : [...a.chosen,id];
       persist();
@@ -672,6 +862,7 @@
       persist();
       const button = root.querySelector("[data-action=check]");
       if (button) button.disabled = !canCheck(def(a),a);
+      world?.show({loaded:loadedSize()});
       const nudged = root.querySelector("[data-nudge]");
       if (nudged) nudged.textContent = "";
     } else if (el.dataset.key === "revision" && checking) {
@@ -695,6 +886,7 @@
     if (el.matches("[data-paper]")) {
       run.items[run.index].paper = el.checked;
       persist();
+      world?.show({loaded:loadedSize()});
     } else if (checking && el.matches("select")) {
       const k = el.dataset.key, i = Number(el.dataset.id), a = run.items[i];
       a[k] = k === "mark" || k === "revisionMark" ? JSON.parse(el.value) : el.value;
@@ -725,6 +917,19 @@
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) pause();
     else if (screen() === "question") since = Date.now();
+  });
+
+  const speaker = document.querySelector("#sound");
+  const drawSpeaker = () => { speaker.innerHTML = icon(sound.on ? "loud" : "quiet"); speaker.setAttribute("aria-pressed",String(sound.on)); };
+  speaker.addEventListener("click", () => { sound.toggle(); drawSpeaker(); });
+  drawSpeaker();
+  let resizing;
+  new ResizeObserver(() => { cancelAnimationFrame(resizing); resizing = requestAnimationFrame(showWorld); }).observe(document.body);
+  window.addEventListener("resize", () => { cancelAnimationFrame(resizing); resizing = requestAnimationFrame(showWorld); });
+  // Portraits are swapped in once the 3D world has been built.
+  root.addEventListener("worldready", () => {
+    root.querySelectorAll(".stops .face").forEach((el,i) => { el.innerHTML = portrait(i,{wear:isFree(i) ? run?.wear?.[i] : null}); });
+    showWorld();
   });
 
   try { run = read(); }

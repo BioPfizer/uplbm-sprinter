@@ -3,30 +3,36 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#0a1030">
+  <meta name="theme-color" content="#eef7ff">
   <title>Solo Sprint · BM Sprinter</title>
   <link rel="stylesheet" href="../family.css?v=17">
   <link rel="stylesheet" href="../homework.css?v=17">
-  <link rel="stylesheet" href="solo.css?v=17">
+  <link rel="stylesheet" href="solo.css?v=18">
   <script src="../backup.js?v=17" defer></script>
   <script src="../student-access.js?v=6" defer></script>
   <script src="../homework.js?v=15" defer></script>
-  <script src="../christmas.js?v=17" defer></script>
   <script src="../word-bank/words.js?v=15" defer></script>
   <script src="../word-bank/pictures.js?v=15" defer></script>
   <script src="questions.js?v=1" defer></script>
-  <script src="solo.js?v=17" defer></script>
+  <script src="engine.js?v=18" defer></script>
+  <script src="friends.js?v=18" defer></script>
+  <script src="world.js?v=18" defer></script>
+  <script src="sound.js?v=18" defer></script>
+  <script src="solo.js?v=18" defer></script>
 </head>
 <body>
-  <header class="shell masthead">
-    <a class="back-link" href="../?v=17" aria-label="Practice plan"><span aria-hidden="true">←</span> <span class="long">Practice plan</span><span class="short">Plan</span></a>
+  <div class="world" aria-hidden="true"><canvas id="world"></canvas></div>
+  <header class="bar">
+    <a class="back-link" href="../?v=17" aria-label="Practice plan"><span aria-hidden="true">←</span><span class="long">Practice plan</span></a>
     <nav class="game-tabs" aria-label="Games" style="--n:2;--i:0">
       <a href="./?v=17" aria-current="page">Solo Sprint</a>
       <a href="../word-bank/?v=17">Word bank</a>
     </nav>
+    <div id="hud"></div>
+    <button class="round" type="button" id="sound" aria-pressed="true" aria-label="Sound"></button>
     <button class="cloud-link" type="button" data-cloud>Save &amp; restore</button>
   </header>
-  <main class="shell" id="solo" data-game="independent-check">
+  <main id="solo" data-game="independent-check">
     <p role="alert" id="warning" hidden></p>
     <p id="practice" hidden>Practice only · This won’t affect student results.</p>
     <div id="sprint"></div>
