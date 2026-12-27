@@ -286,15 +286,15 @@ body.aiming .window::after { content: ""; position: absolute; inset: 6px 14px 14
   .finish .dock:has(.meet) .coachlink { grid-column: 1/-1; }
   .finish .dock { gap: 2px 20px; padding-block: 12px 6px; }
   .finish .window { min-height: 38svh; }
-}
-@media (min-width: 52rem) and (max-width: 74rem) and (orientation: landscape) { .face { width: 68px; height: 68px; } .where span { display: none; } }
-@media (min-width: 52rem) and (max-height: 48rem) and (orientation: landscape) {
-  .finish .window { min-height: 29svh; }
   .grow li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding: 6px 12px; text-align: left; }
   .grow b { margin: 0; }
   .grow small { grid-row: 2; }
   .grow .flakes { grid-area: 1 / 2 / 3; margin: 0; }
   .grow .flakes i { width: 24px; height: 24px; }
+}
+@media (min-width: 52rem) and (max-width: 74rem) and (orientation: landscape) { .face { width: 68px; height: 68px; } .where span { display: none; } }
+@media (min-width: 52rem) and (max-height: 48rem) and (orientation: landscape) {
+  .finish .window { min-height: 29svh; }
   .body { gap: 14px; }
   #sprint .opt { min-height: 66px; }
   .friend-card .face { width: 108px; height: 108px; }
