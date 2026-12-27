@@ -177,7 +177,7 @@
     const nth = turn-1, reply = c.reply;
     const means = "“" + c.word + "” means " + c.meaning + ".", base = {id,word:c.word,points:1};
     if (part === "r") return {...base,type:"recall",kind:"recall",skill:"Remember",meaning:c.meaning,
-      options:[c.meaning,...c.near.map(w => memory.cards.get(w).meaning)],accept:[c.meaning],hint:c.clue};
+      options:[c.meaning,...(c.choices || c.near.map(w => memory.cards.get(w).meaning))],accept:[c.meaning],hint:c.clue};
     if (part === "a") {
       const row = reply?.rows[nth];
       return row && {...base,type:"choice",kind:"reply",skill:"Answer the question",ask:row.question,options:[row.answer,...row.others],accept:[row.answer],

@@ -355,7 +355,7 @@ Ask your friend when.|Bilakah|Bilakah kamu pergi ke sekolah?
 
 agar||so that|so,in order that,in order to
 以便 为了 好让 使得
-Wear a helmet “agar” you are safe. It does the same job as “supaya”.
+Wear a helmet “agar” you are safe. It joins what you do with what you want to happen.
 Ibu berpesan ____ saya pulang awal.|tetapi,daripada,kerana
 Kami/beratur/agar/tidak bising.=We line up so that it is not noisy.
 Why do you wash your hands?|Saya mencuci tangan agar|Saya mencuci tangan agar tangan saya bersih.
@@ -502,6 +502,14 @@ Bilakah kedai itu dibuka?|Kedai itu dibuka pada pukul sembilan pagi.|Kedai itu m
 
   for (const c of cards.values()) c.gaps = [{text:c.text, near:c.near}];
   for (const [word, say, pieces] of [...sheet,...earlier]) Object.assign(cards.get(word),{say, pieces:pieces.split(" ")});
+  // Wrong choices for "What does this word mean?": the same kind of word as the answer, so he cannot pick by guessing.
+  const wrongChoices = {
+    kerana:"so that,for,but", agar:"because,but,and then", lalu:"because,but,so that", tetapi:"because,so that,and then",
+    untuk:"from,with,but", daripada:"for,with,after",
+    menjaga:"choose,take,use", memilih:"keep,help,use", mengambil:"keep,choose,help", menggunakan:"take,keep,help", menyimpan:"take,use,choose",
+    sesuai:"expensive,ready,different", dengan:"from,for,after", selepas:"before,while,with", membantu:"choose,keep,take", perlu:"can,will,already"
+  };
+  for (const [word, list] of Object.entries(wrongChoices)) cards.get(word).choices = list.split(",");
   for (const line of moreGaps.trim().split("\n")) {
     const [word, rest] = line.split(": "), [text, others] = rest.split("|");
     cards.get(word).gaps.push({text, near:others.split(",")});
