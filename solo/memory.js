@@ -344,21 +344,53 @@ perlu||need to|need,needs,must,have to,should
 It is raining and you want to stay dry. An umbrella is something you “perlu”.
 Kita ____ minum air setiap hari supaya sihat.|sesuai,paling,daripada
 Kamu/perlu/membawa buku/setiap hari.=You need to bring your book every day.
-What do you need to bring to school?|Saya perlu membawa|Saya perlu membawa buku ke sekolah.`;
+What do you need to bring to school?|Saya perlu membawa|Saya perlu membawa buku ke sekolah.
 
-  // ---------- The 20 words that come back in almost every question and karangan ----------
+bilakah|bila|when|what time
+什么时候 几时 何时
+The answer is a date or a time. What is the question asking?
+____ kempen itu diadakan? Pada hari Sabtu.|mengapakah,manakah,bagaimanakah
+Bilakah/kamu/pergi/ke pantai?=When did you go to the beach?
+Ask your friend when.|Bilakah|Bilakah kamu pergi ke sekolah?
+
+agar||so that|so,in order that,in order to
+以便 为了 好让 使得
+Wear a helmet “agar” you are safe. It does the same job as “supaya”.
+Ibu berpesan ____ saya pulang awal.|tetapi,daripada,kerana
+Kami/beratur/agar/tidak bising.=We line up so that it is not noisy.
+Why do you wash your hands?|Saya mencuci tangan agar|Saya mencuci tangan agar tangan saya bersih.
+
+lalu||and then|then,so then,after that,next,past,ago
+接着 然后 于是 就 过后
+You open the door, “lalu” you walk in. It joins two actions, one right after the other.
+Ali membuka pintu ____ masuk ke dalam rumah.|kerana,daripada,agar
+Saya/mengambil bola/lalu/berlari ke padang.=I take the ball and then run to the field.
+What two things do you do when you get home?|Saya membuka kasut lalu|Saya membuka kasut lalu mencuci tangan.
+
+tetapi||but|however
+但是 可是 不过 但
+The car is small “tetapi” fast. The second part is a surprise.
+Saya lapar ____ makanan sudah habis.|kerana,agar,untuk
+Kereta itu/kecil/tetapi/laju.=The car is small but fast.
+What is small but good?|Rumah saya kecil tetapi|Rumah saya kecil tetapi bersih.`;
+
+  // ---------- The 20 dictation words ----------
   // Same order and same Chinese as Granny's sheet: words 1 to 10 on page 1, words 11 to 20 on page 2.
+  // Words 1 to 10 are all in the UPLBM practice paper. Change a page here only together with the sheet, and raise "list".
   // word | what Granny says | pieces to spell it with
-  const sheet = `mengapakah|为什么|me nga pa kah
+  const list = 2;
+  const rows = text => text.trim().split("\n").map(row => row.split("|"));
+  const sheet = rows(`
+mengapakah|为什么|me nga pa kah
 bagaimanakah|怎样|ba gai ma na kah
-manakah|哪一个|ma na kah
 apakah|什么|a pa kah
-bila|什么时候|b i l a
+bilakah|什么时候|bi la kah
 kerana|因为|ke ra na
-supaya|好让|su pa ya
+agar|好让|a g a r
+lalu|接着|l a l u
+tetapi|但是|te ta pi
 untuk|给 / 为了|u n t u k
-selepas|之后|se le pas
-kemudian|然后|ke mu di an
+daripada|从 / 比|da ri pa da
 menjaga|照顾|men ja ga
 memilih|选择|me mi lih
 mengambil|拿|me ngam bil
@@ -366,9 +398,15 @@ menggunakan|使用|meng gu na kan
 menyimpan|收起来|me nyim pan
 sesuai|适合|se su ai
 dengan|和 / 用|d e ng a n
-daripada|从 / 比|da ri pa da
+selepas|之后|se le pas
 membantu|帮忙|mem ban tu
-perlu|需要|p e r l u`.split("\n").map(row => row.split("|"));
+perlu|需要|p e r l u`);
+  // On the first sheet only. Saved sprints still use them.
+  const earlier = rows(`
+manakah|哪一个|ma na kah
+bila|什么时候|b i l a
+supaya|好让|su pa ya
+kemudian|然后|ke mu di an`);
   const core = sheet.map(row => row[0]);
   const groups = [core.slice(0,10),core.slice(10)];
 
@@ -403,7 +441,13 @@ daripada: Kerusi ini dibuat ____ kayu.|supaya,kemudian,untuk
 membantu: Jiran datang untuk ____ kami mengangkat kotak.|menyapu,menyimpan,memilih
 membantu: Ali ____ nenek membawa beg yang berat.|menyapu,menggunakan,menyimpan
 perlu: Kamu ____ tidur awal kerana esok ada ujian.|sesuai,daripada,selepas
-perlu: Sebelum makan, kita ____ mencuci tangan.|paling,daripada,sesuai`;
+perlu: Sebelum makan, kita ____ mencuci tangan.|paling,daripada,sesuai
+agar: Pakai topi keledar ____ kamu selamat.|tetapi,daripada,kerana
+agar: Kami berlatih setiap hari ____ menang.|tetapi,daripada,kerana
+lalu: Adik mengambil buku ____ membacanya.|kerana,daripada,agar
+lalu: Ayah menutup pintu ____ mengunci pintu itu.|kerana,daripada,agar
+tetapi: Adik jatuh ____ dia tidak menangis.|kerana,agar,untuk
+tetapi: Baju itu cantik ____ mahal.|kerana,agar,untuk`;
 
   // Question words come with the way to answer them.
   // word | what the question wants | word to answer with | words that count in his own answer
@@ -438,10 +482,16 @@ bila|the time|selepas|selepas,sebelum,pada,setiap,semasa,malam,pagi,petang,esok,
 Bila kamu membuat kerja rumah?|Saya membuat kerja rumah selepas|Saya membuat kerja rumah selepas makan.
 Bila kamu bermain bola?|Saya bermain bola selepas sekolah.|Saya bermain bola dengan kawan.|Saya bermain bola di padang.|Saya bermain bola kerana saya suka sukan.
 Bila kamu membantu ibu?|Saya membantu ibu selepas makan malam.|Saya membantu ibu di dapur.|Saya membantu ibu dengan kakak.|Saya membantu ibu kerana ibu penat.
-Bila bas itu tiba?|Bas itu tiba pada pukul tujuh pagi.|Bas itu berwarna kuning.|Bas itu tiba di sekolah.|Bas itu lambat kerana hujan.`;
+Bila bas itu tiba?|Bas itu tiba pada pukul tujuh pagi.|Bas itu berwarna kuning.|Bas itu tiba di sekolah.|Bas itu lambat kerana hujan.
+
+bilakah|the time|pada|selepas,sebelum,pada,setiap,semasa,malam,pagi,petang,esok,semalam
+Bilakah kamu bangun tidur?|Saya bangun tidur pada|Saya bangun tidur pada pukul enam pagi.
+Bilakah kempen itu diadakan?|Kempen itu diadakan pada hari Sabtu.|Kempen itu diadakan di dewan.|Kempen itu untuk murid sekolah.|Kempen itu bagus kerana sekolah jadi bersih.
+Bilakah kamu pergi ke pantai?|Saya pergi ke pantai pada cuti sekolah.|Saya pergi ke pantai dengan keluarga.|Saya pergi ke pantai menaiki kereta.|Saya suka pantai kerana saya suka berenang.
+Bilakah kedai itu dibuka?|Kedai itu dibuka pada pukul sembilan pagi.|Kedai itu menjual buku.|Kedai itu dekat dengan sekolah.|Kedai itu besar dan bersih.`;
 
   const picture = {mengambil:"ambil", menyimpan:"simpan"};
-  const emoji = {menyapu:"🧹", penyapu:"🧹", daun:"🍃", kering:"☀️👕", tingkap:"🪟", masa:"⏰", tiba:"🚌", perasaan:"😀😢", pertama:"🥇", selamat:"⛑️", bila:"📅", ayat:"✏️", mengikut:"👣"};
+  const emoji = {menyapu:"🧹", penyapu:"🧹", daun:"🍃", kering:"☀️👕", tingkap:"🪟", masa:"⏰", tiba:"🚌", perasaan:"😀😢", pertama:"🥇", selamat:"⛑️", bila:"📅", bilakah:"📅", ayat:"✏️", mengikut:"👣"};
   const cards = new Map(source.trim().split(/\n\s*\n/).map(block => {
     const [head, zh, clue, gap, build, idea] = block.split("\n").map(s => s.trim());
     const [word, root, meaning, more = ""] = head.split("|");
@@ -451,7 +501,7 @@ Bila bas itu tiba?|Bas itu tiba pada pukul tujuh pagi.|Bas itu berwarna kuning.|
   }));
 
   for (const c of cards.values()) c.gaps = [{text:c.text, near:c.near}];
-  for (const [word, say, pieces] of sheet) Object.assign(cards.get(word),{say, pieces:pieces.split(" ")});
+  for (const [word, say, pieces] of [...sheet,...earlier]) Object.assign(cards.get(word),{say, pieces:pieces.split(" ")});
   for (const line of moreGaps.trim().split("\n")) {
     const [word, rest] = line.split(": "), [text, others] = rest.split("|");
     cards.get(word).gaps.push({text, near:others.split(",")});
@@ -504,37 +554,80 @@ Bila bas itu tiba?|Bas itu tiba pada pukul tujuh pagi.|Bas itu berwarna kuning.|
 
   // Short karangan: five sentences, one at a time, each with one word from the dictation.
   // Topics follow the Year 6 textbook (Bahasa Melayu SJK Tahun 6, KSSR Semakan); the sentences are our own.
+  // Group 9 = an earlier version, kept only for saved sprints. Page 0 = the title is from the UPLBM practice paper.
   // id | group | title | English title | textbook page, then five steps: question | English | word | starter | one way to say it
   const taleSource = `
-hutan|0|Cuti saya di hutan lipur|My day at the forest park|6
+kantin|0|Kantin sekolah saya|My school canteen|0
+Bagaimanakah kantin sekolah kamu?|What is your school canteen like?|tetapi|Kantin sekolah saya kecil|Kantin sekolah saya kecil tetapi bersih.
+Bilakah kamu pergi ke kantin?|When do you go to the canteen?|untuk|Pada waktu rehat, saya|Pada waktu rehat, saya pergi ke kantin untuk makan.
+Apakah yang kamu buat di kantin?|What do you do at the canteen?|lalu|Saya membeli nasi lemak|Saya membeli nasi lemak lalu duduk dengan kawan.
+Mengapakah murid-murid beratur?|Why do the pupils line up?|agar|Murid-murid beratur|Murid-murid beratur agar mudah membeli makanan.
+Mengapakah kamu suka kantin itu?|Why do you like the canteen?|kerana|Saya suka kantin itu|Saya suka kantin itu kerana makanannya sedap.
+
+lipur|0|Lawatan ke hutan lipur|My family trip to the forest park|6
+Bilakah kamu pergi dan dengan siapa?|When did you go, and with who?|untuk|Pada cuti sekolah, saya dan keluarga|Pada cuti sekolah, saya dan keluarga pergi ke hutan lipur untuk berehat.
+Mengapakah kamu memimpin tangan nenek?|Why did you hold Grandma’s hand?|agar|Saya memimpin tangan nenek|Saya memimpin tangan nenek agar nenek tidak jatuh.
+Apakah yang kamu buat di sana?|What did you do there?|lalu|Kami berjalan di hutan|Kami berjalan di hutan lalu mandi di sungai.
+Bagaimanakah air sungai itu?|How was the river water?|tetapi|Air sungai itu sejuk|Air sungai itu sejuk tetapi bersih.
+Bagaimanakah perasaan kamu? Berikan sebab.|How did you feel? Give a reason.|kerana|Saya gembira|Saya gembira kerana dapat bermain air.
+
+pancing|0|Saya pergi memancing ikan|I go fishing|51
+Bilakah kamu pergi ke tasik dan dengan siapa?|When did you go to the lake, and with who?|untuk|Pada hari Ahad, saya dan ayah|Pada hari Ahad, saya dan ayah pergi ke tasik untuk memancing ikan.
+Mengapakah kamu memakai jaket keselamatan?|Why did you wear a life jacket?|agar|Saya memakai jaket keselamatan|Saya memakai jaket keselamatan agar selamat.
+Apakah yang kamu buat di tasik?|What did you do at the lake?|lalu|Kami menaiki bot|Kami menaiki bot lalu memancing ikan.
+Bagaimanakah cuaca pada hari itu?|How was the weather that day?|tetapi|Cuaca panas|Cuaca panas tetapi berangin.
+Bagaimanakah perasaan kamu? Berikan sebab.|How did you feel? Give a reason.|kerana|Saya gembira|Saya gembira kerana mendapat seekor ikan besar.
+
+cuti|0|Percutian saya di Perlis|My holiday in Perlis|67
+Bilakah kamu pergi ke Perlis dan dengan siapa?|When did you go to Perlis, and with who?|untuk|Pada cuti sekolah, saya dan keluarga|Pada cuti sekolah, saya dan keluarga pergi ke Perlis untuk bercuti.
+Mengapakah ayah menggunakan peta?|Why did Dad use a map?|agar|Ayah menggunakan peta|Ayah menggunakan peta agar kami tidak sesat.
+Apakah yang kamu buat di sana?|What did you do there?|lalu|Kami melawat Gua Kelam|Kami melawat Gua Kelam lalu pergi ke rumah mak cik.
+Apakah hadiah yang kamu dapat?|What present did you get?|daripada|Saya mendapat sebuah buku|Saya mendapat sebuah buku daripada mak cik.
+Bagaimanakah perasaan kamu? Berikan sebab.|How did you feel? Give a reason.|kerana|Saya gembira|Saya gembira kerana Perlis sangat cantik.
+
+pameran|1|Lawatan saya ke muzium|My visit to the museum|126
+Bilakah kamu pergi ke muzium dan dengan siapa?|When did you go to the museum, and with who?|dengan|Pada cuti sekolah, saya|Pada cuti sekolah, saya pergi ke muzium dengan kawan-kawan.
+Apakah yang perlu kamu buat di sana?|What did you need to do there?|perlu|Kami perlu|Kami perlu berbaris sebelum masuk.
+Apakah yang kamu gunakan?|What did you use?|menggunakan|Saya menggunakan buku nota|Saya menggunakan buku nota untuk mencatat maklumat.
+Pameran manakah yang kamu pilih?|Which display did you choose?|memilih|Saya memilih pameran|Saya memilih pameran senjata lama.
+Bilakah kamu pulang?|When did you go home?|selepas|Kami pulang|Kami pulang selepas makan tengah hari.
+
+wau|1|Kami membuat layang-layang|We make a kite|114
+Bilakah kamu membuat layang-layang dan dengan siapa?|When did you make the kite, and with who?|dengan|Pada hari Sabtu, saya|Pada hari Sabtu, saya membuat layang-layang dengan kawan-kawan.
+Bentuk manakah yang kamu pilih?|Which shape did you choose?|memilih|Saya memilih bentuk|Saya memilih bentuk burung.
+Apakah yang kamu ambil?|What did you take?|mengambil|Saya mengambil tali|Saya mengambil tali untuk mengikat buluh.
+Tempat manakah yang sesuai untuk bermain?|Which place is suitable for playing?|sesuai|Padang sekolah|Padang sekolah sesuai untuk bermain layang-layang.
+Bilakah kamu pulang?|When did you go home?|selepas|Kami pulang|Kami pulang selepas bermain.
+
+hutan|9|Cuti saya di hutan lipur|My day at the forest park|6
 Bilakah kamu bertolak dan dengan siapa?|When did you set off, and with who?|selepas|Selepas sarapan, saya|Selepas sarapan, saya bertolak dengan keluarga.
 Apakah yang ibu bawa?|What did Mum bring?|untuk|Ibu membawa makanan|Ibu membawa makanan untuk kami.
 Mengapakah kamu memimpin tangan nenek?|Why did you hold Grandma’s hand?|supaya|Saya memimpin tangan nenek|Saya memimpin tangan nenek supaya nenek tidak jatuh.
 Aktiviti manakah yang kamu pilih?|Which activities did you choose?|kemudian|Kami berjalan di hutan. Kemudian,|Kami berjalan di hutan. Kemudian, kami mandi di sungai.
 Bagaimanakah perasaan kamu? Berikan sebab.|How did you feel? Give a reason.|kerana|Saya gembira|Saya gembira kerana dapat bermain air.
 
-ikan|0|Saya pergi memancing ikan|I go fishing|51
+ikan|9|Saya pergi memancing ikan|I go fishing|51
 Bilakah kamu tiba di tasik dan dengan siapa?|When did you get to the lake, and with who?|selepas|Selepas sarapan, saya|Selepas sarapan, saya tiba di tasik dengan keluarga.
 Apakah yang ayah bawa?|What did Dad bring?|untuk|Ayah membawa joran|Ayah membawa joran untuk memancing ikan.
 Mengapakah kamu memakai jaket keselamatan?|Why did you wear a life jacket?|supaya|Saya memakai jaket keselamatan|Saya memakai jaket keselamatan supaya selamat.
 Apakah yang kamu buat di tasik?|What did you do at the lake?|kemudian|Kami menaiki bot. Kemudian,|Kami menaiki bot. Kemudian, kami memancing ikan.
 Bagaimanakah perasaan kamu? Berikan sebab.|How did you feel? Give a reason.|kerana|Saya gembira|Saya gembira kerana mendapat seekor ikan besar.
 
-perlis|0|Percutian saya di Perlis|My holiday in Perlis|67
+perlis|9|Percutian saya di Perlis|My holiday in Perlis|67
 Bilakah kamu tiba di Perlis dan dengan siapa?|When did you get to Perlis, and with who?|selepas|Selepas makan tengah hari, saya|Selepas makan tengah hari, saya tiba di Perlis dengan keluarga.
 Mengapakah ayah menggunakan peta?|Why did Dad use a map?|supaya|Ayah menggunakan peta|Ayah menggunakan peta supaya kami tidak sesat.
 Tempat manakah yang kamu lawati?|Which places did you visit?|kemudian|Kami melawat Gua Kelam. Kemudian,|Kami melawat Gua Kelam. Kemudian, kami melawat muzium.
 Apakah yang kamu beli?|What did you buy?|untuk|Kami membeli cenderamata|Kami membeli cenderamata untuk nenek.
 Bagaimanakah perasaan kamu? Berikan sebab.|How did you feel? Give a reason.|kerana|Saya gembira|Saya gembira kerana Perlis sangat cantik.
 
-bilik|0|Saya mengemas bilik|I tidy my room|31
+bilik|9|Saya mengemas bilik|I tidy my room|31
 Bilakah kamu mengemas bilik?|When did you tidy your room?|selepas|Selepas sekolah, saya|Selepas sekolah, saya mengemas bilik.
 Mengapakah kamu membuang sisa makanan?|Why did you throw away the leftover food?|supaya|Saya membuang sisa makanan|Saya membuang sisa makanan supaya lipas tidak datang.
 Apakah yang kamu gunakan?|What did you use?|untuk|Saya menggunakan penyapu|Saya menggunakan penyapu untuk menyapu lantai.
 Bagaimanakah kamu membersihkan bilik itu?|How did you clean the room?|kemudian|Saya mengelap meja. Kemudian,|Saya mengelap meja. Kemudian, saya menyusun buku.
 Bagaimanakah perasaan kamu? Berikan sebab.|How did you feel? Give a reason.|kerana|Saya gembira|Saya gembira kerana bilik saya bersih.
 
-muzium|1|Lawatan saya ke muzium|My visit to the museum|126
+muzium|9|Lawatan saya ke muzium|My visit to the museum|126
 Bilakah kamu pergi ke muzium dan dengan siapa?|When did you go to the museum, and with who?|dengan|Pada cuti sekolah, saya|Pada cuti sekolah, saya pergi ke muzium dengan kawan-kawan.
 Apakah yang perlu kamu buat di sana?|What did you need to do there?|perlu|Kami perlu|Kami perlu berbaris sebelum masuk.
 Apakah yang kamu gunakan?|What did you use?|menggunakan|Saya menggunakan buku nota|Saya menggunakan buku nota untuk mencatat maklumat.
@@ -555,7 +648,7 @@ Di manakah kamu menyimpan buku?|Where do you keep the books?|menyimpan|Saya meny
 Siapakah yang membantu kamu?|Who helps you?|membantu|Kawan-kawan membantu|Kawan-kawan membantu saya mengelap meja.
 Mengapakah kamu mengemas kelas?|Why do you tidy the classroom?|menjaga|Kami menjaga kebersihan kelas|Kami menjaga kebersihan kelas supaya kelas itu selesa.
 
-layang|1|Kami membuat layang-layang|We make a kite|114
+layang|9|Kami membuat layang-layang|We make a kite|114
 Bilakah kamu membuat layang-layang dan dengan siapa?|When did you make the kite, and with who?|dengan|Pada hari Sabtu, saya|Pada hari Sabtu, saya membuat layang-layang dengan kawan-kawan.
 Bentuk manakah yang kamu pilih?|Which shape did you choose?|memilih|Saya memilih bentuk|Saya memilih bentuk burung.
 Apakah yang kamu ambil?|What did you take?|mengambil|Saya mengambil tali|Saya mengambil tali untuk mengikat buluh.
@@ -639,5 +732,5 @@ Tempat manakah yang sesuai untuk bermain?|Which place is suitable for playing?|s
     return [...new Set([...own,...s.extra])].slice(0,Math.max(3,Math.min(4,own.length)));
   };
 
-  window.soloMemory = {cards, core, groups, stories, tales, knows, echo, mark, grown, group, spelling, tale, helpers, goal, day, later};
+  window.soloMemory = {cards, list, core, groups, stories, tales, knows, echo, mark, grown, group, spelling, tale, helpers, goal, day, later};
 })();

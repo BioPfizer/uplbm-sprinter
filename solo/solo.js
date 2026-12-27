@@ -142,6 +142,8 @@
       first:"", support:"independent", hint:false, tries:0, done:false};
   }
   const today = () => memory.day();
+  // Granny reads this dictation's words today, from the sheet she has now.
+  const fits = r => r.group === memory.group() && r.list === memory.list;
   // Which section he finished today, and which words his next karangan uses.
   const doneToday = which => run?.done?.[which] === today();
   function startRun(which) {
@@ -151,7 +153,7 @@
     // Each new dictation brings the friends back in other colours. The karangan frees the third friend.
     const round = which === 1 && old ? (old.round || 0)+1 : old?.round || 0;
     const ids = content.build(which,group,told,old?.memory);
-    run = {v:2, part:which, group, day:today(), round, wear:which === 2 && old?.wear || [null,null,null], id:crypto.randomUUID(), phase:"driving", start:Date.now(), index:0, active:0,
+    run = {v:2, part:which, group, list:memory.list, day:today(), round, wear:which === 2 && old?.wear || [null,null,null], id:crypto.randomUUID(), phase:"driving", start:Date.now(), index:0, active:0,
       memory:old?.memory || {}, done:old?.done || {}, told:which === 2 ? [...told,ids[0].split("-")[1]].slice(-20) : told,
       sizes:content.sizes[which], items:ids.map(newItem), gifts:which === 2 ? [true,true,false] : [false,false,false], parked:park(old,which)};
     enter();
@@ -166,13 +168,13 @@
   function openPart(which) {
     if (isOpen() && part() === which) {
       // Yesterday's ten words do not match the page Granny reads today.
-      if (which !== 1 || run.group === memory.group()) return enter();
+      if (which !== 1 || fits(run)) return enter();
       // Finished on an earlier day: send it, but it is not today's dictation.
       if (run.phase === "granny") { const done = {...run.done}; endSection(); run.done = done; }
       return startRun(1);
     }
     const kept = run?.parked?.[which];
-    if (kept && !(which === 1 && kept.group !== memory.group())) {
+    if (kept && !(which === 1 && !fits(kept))) {
       run = {...kept, memory:run.memory || {}, done:run.done || {}, told:run.told || [], round:run.round || 0, parked:park(run,which)};
       return enter();
     }
@@ -312,8 +314,8 @@
 
   // The first page: section 1, then Granny, then section 2.
   function start() {
-    const at = isOpen() ? part() : -1, stale = at === 1 && run.group !== memory.group();
-    const kept = run?.parked || {}, waiting = at === 2 || !!kept[2], sameWords = at === 1 && !stale || kept[1]?.group === memory.group();
+    const at = isOpen() ? part() : -1, stale = at === 1 && !fits(run);
+    const kept = run?.parked || {}, waiting = at === 2 || !!kept[2], sameWords = at === 1 && !stale || !!kept[1] && fits(kept[1]);
     const grannyNow = sameWords && (at === 1 ? run : kept[1]).phase === "granny";
     const all = doneToday(1) && doneToday(2);
     // With both done there is no red button: that is enough for one day.
@@ -503,7 +505,7 @@
   function ask(q,a) {
     if (q.kind === "recall") return ["What does this word mean?", `<h1 tabindex="-1" class="bigword" ${ms}>${esc(q.word)}</h1>`];
     if (q.kind === "spell") return ["Put the word together", `<h1 tabindex="-1" class="meaning">${esc(q.meaning)}</h1><p class="say">Granny says <b lang="zh-Hans">${q.say}</b></p>`];
-    if (q.kind === "step") return [`<span ${ms}>${esc(q.title)}</span>`, `${run.index ? `<p class="sofar" ${ms}>${esc(karangan(run.index))}</p>` : `<p class="idea">${esc(q.en)} · Textbook page ${q.page}</p>`}
+    if (q.kind === "step") return [`<span ${ms}>${esc(q.title)}</span>`, `${run.index ? `<p class="sofar" ${ms}>${esc(karangan(run.index))}</p>` : `<p class="idea">${esc(q.en)} · ${q.page ? "Textbook page " + q.page : "From your teacher’s paper"}</p>`}
       <h1 tabindex="-1" class="sentence" ${ms}>${esc(q.ask)}</h1><p class="helpers">Use this word: <b ${ms}>${q.word}</b></p>`];
     if (q.kind === "own" && q.asked) return ["Answer in one full sentence", `<h1 tabindex="-1" class="sentence" ${ms}>${esc(q.asked)}</h1>${q.use ? `<p class="helpers">Word to use: <b ${ms}>${q.use}</b></p>` : ""}`];
     if (q.kind === "reply") return ["Throw the answer that fits", `<h1 tabindex="-1" class="sentence" ${ms}>${esc(q.ask)}</h1>`];
