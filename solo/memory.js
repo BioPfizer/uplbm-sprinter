@@ -347,14 +347,30 @@ Kamu/perlu/membawa buku/setiap hari.=You need to bring your book every day.
 What do you need to bring to school?|Saya perlu membawa|Saya perlu membawa buku ke sekolah.`;
 
   // ---------- The 20 words that come back in almost every question and karangan ----------
-  // Each set opens on the day the coach teaches it. The words come back until the exam on 12 January 2027.
-  const sets = [
-    ["2026-12-28","mengapakah bagaimanakah manakah apakah bila"],
-    ["2026-12-30","kerana supaya untuk selepas kemudian"],
-    ["2027-01-02","menjaga memilih mengambil menggunakan menyimpan"],
-    ["2027-01-04","sesuai dengan daripada membantu perlu"]
-  ].map(([from,words]) => ({from,words:words.split(" ")}));
-  const core = sets.flatMap(s => s.words);
+  // Same order and same Chinese as Granny's sheet: words 1 to 10 on page 1, words 11 to 20 on page 2.
+  // word | what Granny says | pieces to spell it with
+  const sheet = `mengapakah|为什么|me nga pa kah
+bagaimanakah|怎样|ba gai ma na kah
+manakah|哪一个|ma na kah
+apakah|什么|a pa kah
+bila|什么时候|b i l a
+kerana|因为|ke ra na
+supaya|好让|su pa ya
+untuk|给 / 为了|u n t u k
+selepas|之后|se le pas
+kemudian|然后|ke mu di an
+menjaga|照顾|men ja ga
+memilih|选择|me mi lih
+mengambil|拿|me ngam bil
+menggunakan|使用|meng gu na kan
+menyimpan|收起来|me nyim pan
+sesuai|适合|se su ai
+dengan|和 / 用|d e ng a n
+daripada|从 / 比|da ri pa da
+membantu|帮忙|mem ban tu
+perlu|需要|p e r l u`.split("\n").map(row => row.split("|"));
+  const core = sheet.map(row => row[0]);
+  const groups = [core.slice(0,10),core.slice(10)];
 
   // Other sentences for the same word, so he knows the word and not only one sentence.
   const moreGaps = `
@@ -435,6 +451,7 @@ Bila bas itu tiba?|Bas itu tiba pada pukul tujuh pagi.|Bas itu berwarna kuning.|
   }));
 
   for (const c of cards.values()) c.gaps = [{text:c.text, near:c.near}];
+  for (const [word, say, pieces] of sheet) Object.assign(cards.get(word),{say, pieces:pieces.split(" ")});
   for (const line of moreGaps.trim().split("\n")) {
     const [word, rest] = line.split(": "), [text, others] = rest.split("|");
     cards.get(word).gaps.push({text, near:others.split(",")});
@@ -485,6 +502,71 @@ Bila bas itu tiba?|Bas itu tiba pada pukul tujuh pagi.|Bas itu berwarna kuning.|
       "menjaga membantu mengambil kerana supaya perlu untuk mengapakah bagaimanakah apakah","menjaga kerana ubat"]
   ].map(([id,title,en,guides,fit,extra]) => ({id,title,en,guides,fit:fit.split(" "),extra:extra.split(" ")}));
 
+  // Short karangan: five sentences, one at a time, each with one word from the dictation.
+  // Topics follow the Year 6 textbook (Bahasa Melayu SJK Tahun 6, KSSR Semakan); the sentences are our own.
+  // id | group | title | English title | textbook page, then five steps: question | English | word | starter | one way to say it
+  const taleSource = `
+hutan|0|Cuti saya di hutan lipur|My day at the forest park|6
+Bilakah kamu bertolak dan dengan siapa?|When did you set off, and with who?|selepas|Selepas sarapan, saya|Selepas sarapan, saya bertolak dengan keluarga.
+Apakah yang ibu bawa?|What did Mum bring?|untuk|Ibu membawa makanan|Ibu membawa makanan untuk kami.
+Mengapakah kamu memimpin tangan nenek?|Why did you hold Grandma’s hand?|supaya|Saya memimpin tangan nenek|Saya memimpin tangan nenek supaya nenek tidak jatuh.
+Aktiviti manakah yang kamu pilih?|Which activities did you choose?|kemudian|Kami berjalan di hutan. Kemudian,|Kami berjalan di hutan. Kemudian, kami mandi di sungai.
+Bagaimanakah perasaan kamu? Berikan sebab.|How did you feel? Give a reason.|kerana|Saya gembira|Saya gembira kerana dapat bermain air.
+
+ikan|0|Saya pergi memancing ikan|I go fishing|51
+Bilakah kamu tiba di tasik dan dengan siapa?|When did you get to the lake, and with who?|selepas|Selepas sarapan, saya|Selepas sarapan, saya tiba di tasik dengan keluarga.
+Apakah yang ayah bawa?|What did Dad bring?|untuk|Ayah membawa joran|Ayah membawa joran untuk memancing ikan.
+Mengapakah kamu memakai jaket keselamatan?|Why did you wear a life jacket?|supaya|Saya memakai jaket keselamatan|Saya memakai jaket keselamatan supaya selamat.
+Apakah yang kamu buat di tasik?|What did you do at the lake?|kemudian|Kami menaiki bot. Kemudian,|Kami menaiki bot. Kemudian, kami memancing ikan.
+Bagaimanakah perasaan kamu? Berikan sebab.|How did you feel? Give a reason.|kerana|Saya gembira|Saya gembira kerana mendapat seekor ikan besar.
+
+perlis|0|Percutian saya di Perlis|My holiday in Perlis|67
+Bilakah kamu tiba di Perlis dan dengan siapa?|When did you get to Perlis, and with who?|selepas|Selepas makan tengah hari, saya|Selepas makan tengah hari, saya tiba di Perlis dengan keluarga.
+Mengapakah ayah menggunakan peta?|Why did Dad use a map?|supaya|Ayah menggunakan peta|Ayah menggunakan peta supaya kami tidak sesat.
+Tempat manakah yang kamu lawati?|Which places did you visit?|kemudian|Kami melawat Gua Kelam. Kemudian,|Kami melawat Gua Kelam. Kemudian, kami melawat muzium.
+Apakah yang kamu beli?|What did you buy?|untuk|Kami membeli cenderamata|Kami membeli cenderamata untuk nenek.
+Bagaimanakah perasaan kamu? Berikan sebab.|How did you feel? Give a reason.|kerana|Saya gembira|Saya gembira kerana Perlis sangat cantik.
+
+bilik|0|Saya mengemas bilik|I tidy my room|31
+Bilakah kamu mengemas bilik?|When did you tidy your room?|selepas|Selepas sekolah, saya|Selepas sekolah, saya mengemas bilik.
+Mengapakah kamu membuang sisa makanan?|Why did you throw away the leftover food?|supaya|Saya membuang sisa makanan|Saya membuang sisa makanan supaya lipas tidak datang.
+Apakah yang kamu gunakan?|What did you use?|untuk|Saya menggunakan penyapu|Saya menggunakan penyapu untuk menyapu lantai.
+Bagaimanakah kamu membersihkan bilik itu?|How did you clean the room?|kemudian|Saya mengelap meja. Kemudian,|Saya mengelap meja. Kemudian, saya menyusun buku.
+Bagaimanakah perasaan kamu? Berikan sebab.|How did you feel? Give a reason.|kerana|Saya gembira|Saya gembira kerana bilik saya bersih.
+
+muzium|1|Lawatan saya ke muzium|My visit to the museum|126
+Bilakah kamu pergi ke muzium dan dengan siapa?|When did you go to the museum, and with who?|dengan|Pada cuti sekolah, saya|Pada cuti sekolah, saya pergi ke muzium dengan kawan-kawan.
+Apakah yang perlu kamu buat di sana?|What did you need to do there?|perlu|Kami perlu|Kami perlu berbaris sebelum masuk.
+Apakah yang kamu gunakan?|What did you use?|menggunakan|Saya menggunakan buku nota|Saya menggunakan buku nota untuk mencatat maklumat.
+Pameran manakah yang kamu pilih?|Which display did you choose?|memilih|Saya memilih pameran|Saya memilih pameran senjata lama.
+Apakah yang kamu dapat?|What did you get?|daripada|Saya mendapat banyak maklumat|Saya mendapat banyak maklumat daripada guru.
+
+adik|1|Saya menjaga adik baharu|I look after the new baby|2
+Apakah yang kamu buat di rumah?|What did you do at home?|membantu|Saya membantu|Saya membantu ibu di rumah.
+Siapakah yang kamu jaga?|Who did you look after?|menjaga|Saya menjaga|Saya menjaga adik baharu saya setiap hari.
+Apakah yang kamu ambil untuk ibu?|What did you get for Mum?|mengambil|Saya mengambil|Saya mengambil lampin untuk ibu.
+Permainan manakah yang sesuai untuk adik?|Which toy is suitable for the baby?|sesuai|Permainan yang berbunyi|Permainan yang berbunyi sesuai untuk adik.
+Bagaimanakah perasaan kamu?|How did you feel?|dengan|Saya gembira bermain|Saya gembira bermain dengan adik.
+
+kelas|1|Kami menjaga kebersihan kelas|We keep our classroom clean|28
+Apakah yang perlu kamu buat sebelum pulang?|What do you need to do before you go home?|perlu|Kami perlu|Kami perlu mengemas kelas sebelum pulang.
+Apakah yang kamu gunakan?|What do you use?|menggunakan|Saya menggunakan penyapu|Saya menggunakan penyapu untuk menyapu lantai.
+Di manakah kamu menyimpan buku?|Where do you keep the books?|menyimpan|Saya menyimpan buku|Saya menyimpan buku di dalam almari.
+Siapakah yang membantu kamu?|Who helps you?|membantu|Kawan-kawan membantu|Kawan-kawan membantu saya mengelap meja.
+Mengapakah kamu mengemas kelas?|Why do you tidy the classroom?|menjaga|Kami menjaga kebersihan kelas|Kami menjaga kebersihan kelas supaya kelas itu selesa.
+
+layang|1|Kami membuat layang-layang|We make a kite|114
+Bilakah kamu membuat layang-layang dan dengan siapa?|When did you make the kite, and with who?|dengan|Pada hari Sabtu, saya|Pada hari Sabtu, saya membuat layang-layang dengan kawan-kawan.
+Bentuk manakah yang kamu pilih?|Which shape did you choose?|memilih|Saya memilih bentuk|Saya memilih bentuk burung.
+Apakah yang kamu ambil?|What did you take?|mengambil|Saya mengambil tali|Saya mengambil tali untuk mengikat buluh.
+Layang-layang itu dibuat daripada apa?|What was the kite made from?|daripada|Layang-layang itu dibuat|Layang-layang itu dibuat daripada buluh dan kertas.
+Tempat manakah yang sesuai untuk bermain?|Which place is suitable for playing?|sesuai|Padang sekolah|Padang sekolah sesuai untuk bermain layang-layang.`;
+  const tales = taleSource.trim().split(/\n\s*\n/).map(block => {
+    const [head, ...rows] = block.split("\n").map(row => row.split("|"));
+    return {id:head[0], group:Number(head[1]), title:head[2], en:head[3], page:Number(head[4]),
+      steps:rows.map(([ask, english, word, starter, model]) => ({ask, english, word, starter, model}))};
+  });
+
   const flat = s => s.toLowerCase().replace(/[’‘]/g,"'").replace(/[^\p{L}\p{N}' ]+/gu," ").replace(/\s+/g," ").trim();
   const bare = s => flat(s).replace(/^(it )?(means?|is) /,"").replace(/^(to|a|an|the) /,"");
   // One wrong, missing, extra or swapped letter in a longer word is only a slip.
@@ -524,30 +606,32 @@ Bila bas itu tiba?|Bas itu tiba pada pukul tujuh pagi.|Bas itu berwarna kuning.|
 
   // ---------- Bringing words back ----------
   // memory: {word:{days:[dates remembered without a clue], due:"date", miss:n}}. Two different days make a word his; it still comes back until the exam.
-  const goal = 2, wait = [1,2,4], size = 5;
+  const goal = 2, wait = [1,2,4];
   const day = (time = Date.now()) => { const d = new Date(time); return [d.getFullYear(),d.getMonth()+1,d.getDate()].map(n => String(n).padStart(2,"0")).join("-"); };
   const later = (from, n) => { const [y,m,d] = from.split("-").map(Number); return day(new Date(y,m-1,d+n,12).getTime()); };
   function mark(memory, word, own, today = day()) {
     const old = memory[word] || {days:[]};
     const days = own && !old.days.includes(today) ? [...old.days,today].slice(-6) : old.days;
     // A missed word keeps the days already earned and simply comes back sooner.
-    memory[word] = {days, due:later(today, own ? wait[Math.min(days.length,wait.length)-1] : 1), miss:(old.miss || 0) + (own ? 0 : 1)};
+    memory[word] = {...old, days, due:later(today, own ? wait[Math.min(days.length,wait.length)-1] : 1), miss:(old.miss || 0) + (own ? 0 : 1)};
   }
   const grown = (memory, word) => Math.min(goal,memory?.[word]?.days.length || 0);
 
-  // Five words: a newly opened set first, then the due words he knows least, then whatever is due next.
-  function pick(memory = {}, today = day()) {
-    const open = sets.filter((s,i) => !i || s.from <= today).flatMap(s => s.words);
-    const met = core.filter(w => memory[w]).sort((a,b) => memory[a].due.localeCompare(memory[b].due) || memory[a].days.length-memory[b].days.length);
-    const due = met.filter(w => memory[w].due <= today).sort((a,b) => memory[a].days.length-memory[b].days.length);
-    const five = [...new Set([...open.filter(w => !memory[w]), ...due, ...met])];
-    // Someone who starts early still gets a full round.
-    return [...new Set([...five, ...core])].slice(0,size);
+  // Granny reads words 1 to 10 one day and 11 to 20 the next, from 28 December.
+  function group(today = day()) {
+    const at = s => { const [y,m,d] = s.split("-").map(Number); return Date.UTC(y,m-1,d)/864e5; };
+    return Math.max(0,at(today)-at("2026-12-28")) % 2;
   }
-  function story(words, avoid = [], random = Math.random) {
-    const score = s => s.fit.filter(w => words.includes(w)).length - avoid.filter(id => id === s.id).length*2 + random()*.5;
-    return stories.map(s => [score(s),s]).sort((a,b) => b[0]-a[0])[0][1].id;
-  }
+  // The words that need spelling practice most: missed with Granny, then practised least, then longest.
+  const spelling = (words, memory = {}) => [...words].sort((a,b) => {
+    const m = w => memory[w] || {};
+    return (m(b).again ? 1 : 0)-(m(a).again ? 1 : 0) || (m(a).spelt || 0)-(m(b).spelt || 0) || b.length-a.length;
+  });
+  // The karangan of this group he has written least, in the order above.
+  const tale = (which, told = []) => {
+    const times = t => told.filter(id => id === t.id).length;
+    return tales.filter(t => t.group === which).sort((a,b) => times(a)-times(b))[0];
+  };
   // A question word cannot go in his answer, so its answering word is offered instead.
   const helpers = (id, words) => {
     const s = stories.find(x => x.id === id);
@@ -555,5 +639,5 @@ Bila bas itu tiba?|Bas itu tiba pada pukul tujuh pagi.|Bas itu berwarna kuning.|
     return [...new Set([...own,...s.extra])].slice(0,Math.max(3,Math.min(4,own.length)));
   };
 
-  window.soloMemory = {cards, sets, core, size, stories, knows, echo, mark, grown, pick, story, helpers, goal, day, later};
+  window.soloMemory = {cards, core, groups, stories, tales, knows, echo, mark, grown, group, spelling, tale, helpers, goal, day, later};
 })();

@@ -162,6 +162,15 @@
   function memoryTask(id) {
     const memory = window.soloMemory, story = memory.stories.find(s => s.id === id);
     if (story) return {id,type:"write",kind:"story",skill:"Karangan",points:3,...story,hint:"Answer each box with a short sentence.",why:"Three short sentences make a story."};
+    // Short karangan: c-ikan-2 is the second sentence of "ikan".
+    const [,tale,step] = id.match(/^c-([a-z]+)-([1-5])$/) || [], t = tale && memory.tales.find(x => x.id === tale);
+    if (tale) return t && {id,points:1,type:"write",kind:"step",skill:"Karangan",title:t.title,en:t.en,page:t.page,...t.steps[step-1],hint:t.steps[step-1].english};
+    // s = spell the word from its pieces.
+    if (id.startsWith("s-")) {
+      const c = memory.cards.get(id.slice(2));
+      return c?.pieces && {id,word:c.word,points:1,type:"tiles",kind:"spell",skill:"Spelling",tiles:c.pieces,accept:[c.word],meaning:c.meaning,say:c.say,
+        hint:"It starts with “" + c.pieces.slice(0,c.pieces[0].length > 1 ? 1 : 2).join("") + "”."};
+    }
     // r = remember, g = gap, a = answer a question, b = build, o = own sentence. g2- is the second gap for a word.
     const [,part,turn = "1",word] = id.match(/^([rgabo])([23])?-(.+)$/) || [], c = part && memory.cards.get(word);
     if (!c) return;
@@ -205,23 +214,13 @@
     return a;
   }
 
-  // One sprint: four words, met three times. Recall the meaning, use them in gaps, then build and write with them.
-  // Five meanings, four uses, then a sentence to build, one of his own and a mini karangan.
-  const sizes = [5,4,3];
-  function build(past = {}, memory = {}, random = Math.random, today) {
-    const M = window.soloMemory, words = M.pick(memory,today), told = past.told || [];
-    const recall = shuffle(words,random);
-    // How often he has met a word decides which of its three sentences comes now.
-    const met = w => memory[w] ? memory[w].days.length + (memory[w].miss || 0) : 0;
-    const use = w => {
-      const asks = M.cards.get(w).reply && met(w), n = (met(w) - (asks ? 1 : 0)) % 3;
-      return (asks ? "a" : "g") + (n ? n+1 : "") + "-" + w;
-    };
-    const mixed = shuffle(words,random), build = mixed.pop();
-    // The word he has just recalled should not be the first one he uses.
-    if (mixed[0] === recall[4]) mixed.push(mixed.shift());
-    const own = mixed.find(w => !(past.own || []).includes(w)) || mixed[0];
-    return [...recall.map(w => "r-" + w), ...mixed.map(use), "b-" + build, "o-" + own, M.story(words,told,random)];
+  // Section 1, dictation: ten meanings in two stops, each with two words to spell. Section 2, karangan: five sentences.
+  const sizes = {1:[7,7,0],2:[0,0,5]};
+  function build(part, group, told, memory = {}, random = Math.random) {
+    const M = window.soloMemory;
+    if (part === 2) { const t = M.tale(group,told); return t.steps.map((_,i) => "c-" + t.id + "-" + (i+1)); }
+    const words = shuffle(M.groups[group],random);
+    return [words.slice(0,5),words.slice(5)].flatMap(five => [...five.map(w => "r-" + w),...M.spelling(five,memory).slice(0,2).map(w => "s-" + w)]);
   }
 
   window.soloContent = {get, build, shuffle, words, ids: [...table.keys()], sizes};

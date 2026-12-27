@@ -11,7 +11,9 @@
     const store = window.practiceStore;
     let run;
     try { run = JSON.parse(store.getItem(key) || "null"); } catch { run = null; }
+    const name = {1:"Dictation",2:"Short karangan"}[run?.part];
     const state = !run ? "Not started"
+      : name ? name + (run.phase === "submitted" ? " · Sent ✓" : run.phase === "granny" ? " · Granny’s turn" : ["driving","pit stop"].includes(run.phase) ? " · Started" : store.role === "student" ? " · Ready to send" : " · Finished")
       : run.phase === "submitted" ? "Sent ✓"
       : ["driving","pit stop","timed"].includes(run.phase) ? "Stop " + stopOf(run) + " of 3"
       : store.role === "student" ? "Ready to send" : "Practice finished";
@@ -23,7 +25,7 @@
   function decorate(run) {
     const tree = document.querySelector("#hero-tree");
     if (!tree) return;
-    const done = ["finished","queued","submitted"].includes(run?.phase);
+    const done = run?.part !== 1 && ["finished","queued","submitted"].includes(run?.phase);
     // Sprints saved by the earlier timed version have no gift list.
     const gifts = [0,1,2].map(stop => done || Boolean(run?.gifts?.[stop]));
     tree.innerHTML = window.christmas.tree({lights: gifts[0] ? 2 : 1, baubles: gifts[1], star: gifts[2], presents: done});

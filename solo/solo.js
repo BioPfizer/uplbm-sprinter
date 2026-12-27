@@ -16,9 +16,11 @@
   const esc = s => String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
   const levels = ["independent","assisted","guided"];
   const label = s => s[0].toUpperCase() + s.slice(1);
-  const newNames = ["Remember","Use it","Sentences"], oldNames = ["Words","Missing word","Sentences"];
-  // Sprints started before the memory words keep their own names.
-  const stopName = i => (run && isOpen() && !run.items[0].q.startsWith("r-") ? oldNames : newNames)[i];
+  // A run is one section: 1 dictation, 2 short karangan. Sprints from before the sections have no part.
+  const part = () => run?.part || 0;
+  const oldNames = ["Words","Missing word","Sentences"], memoryNames = ["Remember","Use it","Sentences"];
+  const stopName = i => (run.items[0].q.startsWith("r-") ? memoryNames : oldNames)[i];
+  const lastLap = () => part() === 1 ? 1 : 2;
   const praise = ["Direct hit!","You got it!","Great throw!","Lovely work!"];
   const friends = window.snowFriends.list;
   const sound = window.snowSound;
@@ -32,7 +34,7 @@
   const firstOf = lap => sizes().slice(0,lap).reduce((a,b) => a+b,0);
   const lapOf = i => i < firstOf(1) ? 0 : i < firstOf(2) ? 1 : 2;
   const lapItems = lap => run.items.slice(firstOf(lap),firstOf(lap+1));
-  const isOpen = () => run && (run.phase === "driving" || run.phase === "pit stop");
+  const isOpen = () => run && ["driving","pit stop","granny"].includes(run.phase);
 
   const paths = {
     arrow: '<path d="M4 16h23m-10-10 10 10-10 10"/>',
@@ -60,6 +62,8 @@
   const tapsNeeded = 3;
 
   let run, lastRaw, since = null, atStart = false, checking = false, lastPit = false;
+  // The end screen shows once, straight after a section. Next time he starts from the two sections.
+  let ended = false;
   let shown = "", busy = false, taps = 0, streak = 0, drag = null, dragged = false;
 
   function warn(message) { warning.hidden = false; warning.textContent = message; }
@@ -131,36 +135,73 @@
     let o;
     if (list) {
       o = content.shuffle(list.map((_,i) => i));
-      if (q.type === "tiles" && o.every((v,i) => v === i)) o.push(o.shift());
+      const inOrder = () => o.map(i => list[i]).join() === list.join();
+      if (q.type === "tiles") for (let n = 0; n < 9 && inOrder(); n++) o.push(o.shift());
     }
     return {q:id, o, pick:null, chosen:[], draft:"", boxes:q.kind === "story" ? ["","",""] : undefined,
       first:"", support:"independent", hint:false, tries:0, done:false};
   }
-  function nextPast() {
-    if (!run) return {recent:[], missed:[]};
-    const gotRight = run.items.filter(a => a.mark === 1).map(a => def(a).word).filter(Boolean);
-    const missed = [...new Set([...missedWords(), ...(run.past?.missed || []).filter(w => !gotRight.includes(w))])];
-    const ids = run.items.map(a => a.q), stories = ids.filter(id => memory.stories.some(s => s.id === id));
-    return {recent:ids.filter(id => !id.startsWith("old-")), missed:missed.slice(0,8), told:[...(run.past?.told || []),...stories].slice(-20),
-      own:[...(run.past?.own || []),...run.items.filter(a => def(a).kind === "own").map(a => def(a).word)].slice(-12)};
-  }
-  function startRun() {
+  const today = () => memory.day();
+  // Which section he finished today, and which words his next karangan uses.
+  const doneToday = which => run?.done?.[which] === today();
+  function startRun(which) {
     since = null;
-    const past = nextPast();
-    // Each new sprint brings the friends back in other colours.
-    const round = run && !isOpen() ? (run.round || 0)+1 : run?.round || 0;
-    run = {v:2, round, wear:[null,null,null], id:crypto.randomUUID(), phase:"driving", start:Date.now(), index:0, active:0, past, memory:run?.memory || {},
-      sizes:content.sizes, items:content.build(past,run?.memory).map(newItem), gifts:[false,false,false]};
-    atStart = checking = lastPit = false;
+    const old = run, told = old?.told || [];
+    const group = which === 2 ? old?.done?.words ?? memory.group() : memory.group();
+    // Each new dictation brings the friends back in other colours. The karangan frees the third friend.
+    const round = which === 1 && old ? (old.round || 0)+1 : old?.round || 0;
+    const ids = content.build(which,group,told,old?.memory);
+    run = {v:2, part:which, group, day:today(), round, wear:which === 2 && old?.wear || [null,null,null], id:crypto.randomUUID(), phase:"driving", start:Date.now(), index:0, active:0,
+      memory:old?.memory || {}, done:old?.done || {}, told:which === 2 ? [...told,ids[0].split("-")[1]].slice(-20) : told,
+      sizes:content.sizes[which], items:ids.map(newItem), gifts:which === 2 ? [true,true,false] : [false,false,false], parked:park(old,which)};
+    enter();
+  }
+  // Going to another section keeps the one he was in, so nothing he wrote is lost. Kept by section: 0 (older), 1, 2.
+  function park(old, which) {
+    const kept = {...old?.parked};
+    if (old && isOpen() && part() !== which) { const {parked, memory:words, done, told, ...rest} = old; kept[part()] = rest; }
+    delete kept[which];
+    return kept;
+  }
+  function openPart(which) {
+    if (isOpen() && part() === which) {
+      // Yesterday's ten words do not match the page Granny reads today.
+      if (which !== 1 || run.group === memory.group()) return enter();
+      // Finished on an earlier day: send it, but it is not today's dictation.
+      if (run.phase === "granny") { const done = {...run.done}; endSection(); run.done = done; }
+      return startRun(1);
+    }
+    const kept = run?.parked?.[which];
+    if (kept && !(which === 1 && kept.group !== memory.group())) {
+      run = {...kept, memory:run.memory || {}, done:run.done || {}, told:run.told || [], round:run.round || 0, parked:park(run,which)};
+      return enter();
+    }
+    startRun(which);
+  }
+  function enter() {
+    atStart = checking = lastPit = ended = false;
     taps = streak = 0;
     persist();
     render();
   }
+  function endSection() {
+    run.phase = "finished";
+    run.end = Date.now();
+    const done = run.done ||= {};
+    if (part()) done[part()] = today();
+    if (part() === 1) done.words = run.group;
+    if (part() === 2) delete done.words;
+    ended = true;
+    persist();
+    queue();
+  }
 
-  const missedWords = () => run.items.filter(a => a.done && a.mark !== 1 && ["word","recall"].includes(def(a).kind)).map(a => def(a).word);
+  const missedWords = () => [...new Set([...(run.granny?.missed || []),...run.items.filter(a => a.done && a.mark !== 1 && ["word","recall","spell"].includes(def(a).kind)).map(a => def(a).word)])];
   const runWords = () => run.items.filter(a => def(a).kind === "recall").map(a => def(a).word);
   function question(q,a) {
     if (q.kind === "recall") return "Remember · " + q.word;
+    if (q.kind === "spell") return "Spell · " + q.meaning;
+    if (q.kind === "step") return q.title + " · " + q.ask + " · “" + q.word + "”";
     if (q.kind === "own" && q.asked) return q.asked;
     if (q.kind === "reply") return q.ask + " · " + a.o.map(i => q.options[i]).join(" / ");
     if (q.kind === "own") return "Tulis satu ayat dengan perkataan “" + q.word + "”.";
@@ -172,7 +213,7 @@
     return q.kind === "old" ? [q.prompt,q.cue,list].filter(Boolean).join(" · ") : "Susun perkataan · " + list;
   }
   function answers() {
-    return run.items.map((a,i) => {
+    const rows = run.items.map((a,i) => {
       const q = def(a), revision = a.help ? a.revision?.trim() : "";
       const firstSupport = a.first ? a.support : "blank";
       const firstScore = a.first ? a.mark ?? null : null;
@@ -181,6 +222,13 @@
         score:revision ? a.revisionMark ?? null : firstScore, points:q.points || 1, correct:q.accept?.join(" / "),
         startedAt:run.start, endedAt:run.end, elapsedSeconds:Math.round(run.active/1000)};
     });
+    if (run.granny) {
+      const missed = run.granny.missed, right = 10-missed.length;
+      const text = right + " of 10 right on paper." + (missed.length ? " Missed: " + missed.join(", ") + "." : "");
+      rows.push({number:rows.length+1, skill:"Dictation", question:"Dictation with Granny · words " + (run.group ? "11 to 20" : "1 to 10"), first:text, firstSupport:"independent", firstScore:right,
+        answer:text, support:"independent", score:right, points:10, startedAt:run.start, endedAt:run.end, elapsedSeconds:Math.round(run.active/1000)});
+    }
+    return rows;
   }
   // Puts a finished sprint in the homework queue. force = replace it after the coach changed something.
   function queue(force) {
@@ -194,23 +242,32 @@
     } else warn("Could not queue answers. Keep this page open and try again.");
   }
 
+  // Anything finished but not sent yet, from either section.
+  function unsent() {
+    if (!student) return false;
+    try { return Object.keys(localStorage).some(k => k.startsWith("bm-sprinter.homework.queue.")); }
+    catch { return false; }
+  }
+
   function screen() {
     if (!run) return "start";
     if (checking) return "check";
     if (lastPit) return "pit";
-    if (isOpen()) return atStart ? "start" : run.phase === "pit stop" ? "pit" : "question";
-    return "finish";
+    if (isOpen()) return atStart ? "start" : run.phase === "pit stop" ? "pit" : run.phase === "granny" ? "granny" : "question";
+    return ended ? "finish" : "start";
   }
 
   // ---------- Telling the world what is true ----------
   const answered = lap => lapItems(lap).filter(a => a.done).length;
   // The ice has four places to crack; the last answer of a stop always makes the last one.
-  const cracksOf = lap => answered(lap) === sizes()[lap] ? 4 : Math.min(3,answered(lap));
+  const cracksOf = lap => !sizes()[lap] ? 0 : answered(lap) === sizes()[lap] ? 4 : Math.min(3,answered(lap));
   // A star is an answer he got right (or wrote) on his own at the first try.
   const starred = a => !!a.first && a.support === "independent" && (def(a).type === "write" || a.mark === 1);
   const starCount = () => run ? run.items.filter(starred).length : 0;
-  const isFree = lap => !!run && (!!run.gifts?.[lap] || !isOpen() && !(lastPit && lap === 2));
-  const nowLap = () => !run ? 0 : lastPit ? 2 : run.phase === "pit stop" ? run.lap : isOpen() ? lapOf(run.index) : 2;
+  // On a new day all three friends are back in the ice.
+  const newDay = () => !!run && !isOpen() && memory.day(run.end || 0) !== today();
+  const isFree = lap => !!run && !newDay() && (!!run.gifts?.[lap] || !isOpen() && lap <= lastLap() && !(lastPit && lap === lastLap()));
+  const nowLap = () => !run ? 0 : lastPit ? 2 : run.phase === "pit stop" ? run.lap : run.phase === "granny" ? 2 : isOpen() ? lapOf(run.index) : 2;
   function loadedSize() {
     if (screen() !== "question") return 0;
     const a = run.items[run.index], q = def(a);
@@ -225,10 +282,11 @@
     if (!world) return;
     const view = screen(), area = root.querySelector(".window")?.getBoundingClientRect();
     const freed = [0,1,2].map(isFree), lap = nowLap();
-    world.show({view:view === "question" || view === "pit" ? "one" : "all", lap, freed, party:view === "finish",
+    const near = ["question","pit","granny"].includes(view);
+    world.show({view:near ? "one" : "all", lap, freed, party:view === "finish" && lastLap() === 2,
       cracks:[0,1,2].map(i => run ? cracksOf(i) : 0), wear:run?.wear || [null,null,null], variant:(run?.round || 0) % 3,
       tree:freed.filter(Boolean).length, loaded:busy ? 0 : loadedSize()},
-      area && {left:area.left, top:area.top+(view === "question" || view === "pit" ? 0 : scrollY), width:area.width, height:area.height});
+      area && {left:area.left, top:area.top+(near ? 0 : scrollY), width:area.width, height:area.height});
   }
   const still = name => `art/${name}.webp?v=18`;
   // Pictures of friends and presents come from the 3D world once it is ready.
@@ -252,37 +310,73 @@
     setTimeout(() => el.remove(),1700);
   }
 
+  // The first page: section 1, then Granny, then section 2.
   function start() {
-    const open = isOpen();
-    const lap = open ? lapOf(run.index) : 0;
-    const resting = open && run.phase === "pit stop";
-    const name = !open ? "Start the rescue" : resting && !run.gifts[run.lap] ? "Break the ice" : "Continue stop " + (lap+1);
+    const at = isOpen() ? part() : -1, stale = at === 1 && run.group !== memory.group();
+    const kept = run?.parked || {}, waiting = at === 2 || !!kept[2], sameWords = at === 1 && !stale || kept[1]?.group === memory.group();
+    const grannyNow = sameWords && (at === 1 ? run : kept[1]).phase === "granny";
+    const all = doneToday(1) && doneToday(2);
+    // With both done there is no red button: that is enough for one day.
+    const next = at === 1 || at === 2 ? at : all ? 0 : doneToday(1) ? 2 : 1;
+    const older = at === 0 || !!kept[0];
+    const words = memory.group() ? "Words 11 to 20" : "Words 1 to 10";
+    const faces = list => `<span class="faces">${list.map(i => `<span class="face${isFree(i) ? "" : " frozen"}" data-face="${i}">${portrait(i,{wear:isFree(i) ? run?.wear?.[i] : null})}</span>`).join("")}</span>`;
+    const section = (n,name,lines,label,list) => `<li class="${n === next ? "now" : ""}" ${n === next ? 'aria-current="step"' : ""}>
+        <div class="section-head">${faces(list)}<div><small>Section ${n}</small><h2>${name}</h2>${doneToday(n) ? `<p class="ticked">${icon("check")} Done today</p>` : ""}</div></div>
+        <ul>${lines.map(line => `<li>${line}</li>`).join("")}</ul>
+        ${button("open",label + (n === next ? " " + icon("arrow") : ""),n === next ? "go launch" : "go alt",`data-part="${n}"`)}</li>`;
     return `<div class="start">
       <div class="title">
         <h1 tabindex="-1">Snow Rescue</h1>
-        <p>${open ? "Welcome back. Your friends are waiting." : "Three friends are frozen. Your answers break the ice."}</p>
+        <p>${at >= 0 ? "Welcome back. Your friends are waiting." : all ? "Both sections done. That’s all for today!" : doneToday(1) ? friends[2].name + " is still frozen. Your karangan breaks the ice." : isFree(2) ? "Your friends are ready for today’s words." : "Three friends are frozen. Your words break the ice."}</p>
       </div>
       <div class="window" data-scene></div>
       <div class="dock">
-        <ol class="stops" aria-label="Your three stops">${[0,1,2].map(stopName).map((label,i) => {
-          const free = isFree(i), done = open ? answered(i) : 0;
-          return `<li class="${free ? "free" : i === lap ? "now" : ""}" ${i === lap ? 'aria-current="step"' : ""}>
-            <span class="face${free ? "" : " frozen"}">${portrait(i,{wear:free ? run?.wear?.[i] : null})}</span>
-            <span class="stop-text"><b>Stop ${i+1}</b><span>${label}</span><small>${free ? friends[i].name + " is free!" : done ? done + " of " + sizes()[i] + " done" : (open ? sizes() : content.sizes)[i] + " questions"}</small></span></li>`;
-        }).join("")}</ol>
-        ${button(open ? "resume" : "start", name + " " + icon("arrow"), "go launch")}
-        <p class="calm">Rest whenever you like. Your game is saved.</p>
+        <ol class="sections" aria-label="Two sections">
+          ${section(1,"Dictation",[`<b>${words}.</b> Learn what they mean.`,"Then Granny reads and you write on paper."],grannyNow ? "Back to Granny’s part" : sameWords ? "Continue" : doneToday(1) ? "Practise again" : "Start dictation",[0,1])}
+          ${section(2,"Short karangan",["<b>5 sentences.</b> Use your dictation words.","Write now, or with your coach."],waiting ? "Continue" : doneToday(2) ? "Write another" : "Start karangan",[2])}
+        </ol>
+        ${unsent() ? `<div class="unsent"><p class="laststep">${icon("send")} Send it to your coach</p><div id="send-slot"></div></div>` : ""}
+        <p class="calm">Rest whenever you like. Your game is saved.${older ? " " + button("open","Finish my older rescue","linkbtn",'data-part="0"') : ""}${run && !isOpen() ? " " + button("coach","Coach: check the last section","linkbtn") : ""}</p>
       </div>
     </div>`;
   }
+
+  // Between the sections: the real dictation, on paper, with Granny. The words stay hidden until it is over.
+  function granny() {
+    const words = memory.groups[run.group], missed = run.granny?.missed;
+    const inside = !missed ? `<p class="eyebrow">Now on paper</p>
+          <h1 tabindex="-1">Go to Granny</h1>
+          <ol class="tasks">
+            <li><b aria-hidden="true">1</b><span>Take paper and a pencil.</span></li>
+            <li><b aria-hidden="true">2</b><span>Granny reads <strong>page ${run.group+1}</strong> in Chinese. You write the Malay word.</span></li>
+            <li><b aria-hidden="true">3</b><span>Granny ticks the right ones.</span></li>
+          </ol>`
+      : `<p class="eyebrow">Dictation with Granny</p>
+          <h1 tabindex="-1">Tap the words you missed</h1>
+          <div class="chips" role="group" aria-label="Words you missed">${words.map(w => `<button type="button" data-action="missed" data-word="${w}" aria-pressed="${missed.includes(w)}"><span ${ms}>${w}</span></button>`).join("")}</div>
+          <p class="big" data-right>${rightText(missed)}</p>`;
+    return `<div class="play">
+      <div class="window" data-scene></div>
+      <section class="sheet pit granny">
+        <div class="body">${inside}</div>
+        <div class="actions">
+          <div class="quiet">${missed ? button("backgranny","Back","quietbtn") : button("later","Later","quietbtn") + button("nogranny","No dictation today","quietbtn")}</div>
+          <div class="primary">${missed ? button("grannydone","Save " + icon("arrow")) : button("wrote","We finished " + icon("arrow"))}</div>
+        </div>
+      </section>
+    </div>`;
+  }
+  const rightText = missed => missed.length ? (10-missed.length) + " of 10 right" : "None missed? All 10 right!";
 
   // Stop name, one mark for each question, and stars so far.
   function drawHud() {
     const view = screen(), play = view === "question" || view === "pit";
     hud.hidden = !play;
     if (!play) return;
-    const lap = nowLap(), items = lapItems(lap), at = firstOf(lap), stars = starCount();
-    hud.innerHTML = `<p class="where"><b>Stop ${lap+1}</b><span>${run.items[0].q.startsWith("old-") ? "Saved sprint" : stopName(lap)}</span></p>
+    const lap = nowLap(), items = lapItems(lap), at = firstOf(lap), stars = starCount(), p = part();
+    const where = p === 1 ? ["Dictation","Stop " + (lap+1) + " of 2"] : p === 2 ? ["Karangan","5 sentences"] : ["Stop " + (lap+1),run.items[0].q.startsWith("old-") ? "Saved sprint" : stopName(lap)];
+    hud.innerHTML = `<p class="where"><b>${where[0]}</b><span>${where[1]}</span></p>
       <ol class="marks" aria-label="Question ${Math.min(items.length,run.index-at+1)} of ${items.length}">${items.map((a,i) => `<li class="${a.done ? starred(a) ? "star" : a.first ? "done" : "" : i+at === run.index && view === "question" ? "here" : ""}">${a.done ? a.first ? icon(starred(a) ? "star" : "check") : "–" : i+1}</li>`).join("")}</ol>
       <p class="stars" aria-label="${stars} ${stars === 1 ? "star" : "stars"}">${icon("star")}<b>${stars}</b></p>`;
   }
@@ -317,12 +411,12 @@
     const tile = (i,picked) => `<button type="button" class="tile" data-tile="${i}" ${a.done ? "disabled" : ""}
       aria-label="${picked ? "Remove" : "Add"}: ${esc(q.tiles[i])}"><span ${ms}>${esc(q.tiles[i])}</span></button>`;
     const bank = a.o.filter(i => !a.chosen.includes(i));
-    return `<div class="tray" aria-label="Your sentence" role="group">${a.chosen.map(i => tile(i,true)).join("") || "<p>Your sentence goes here</p>"}</div>
+    return `<div class="tray" aria-label="${q.kind === "spell" ? "Your word" : "Your sentence"}" role="group">${a.chosen.map(i => tile(i,true)).join("") || `<p>Your ${q.kind === "spell" ? "word" : "sentence"} goes here</p>`}</div>
       ${a.done ? "" : `<div class="bank" aria-label="Words" role="group">${bank.map(i => tile(i,false)).join("")}</div>
-      <p class="small">Tap a word in your sentence to take it back.</p>`}`;
+      <p class="small">Tap ${q.kind === "spell" ? "a piece of your word" : "a word in your sentence"} to take it back.</p>`}`;
   }
   const picked = (q,a) => q.type === "choice" || q.type === "recall" && a.tries ? a.pick === null ? "" : q.options[a.pick]
-    : q.type === "tiles" ? a.chosen.map(i => q.tiles[i]).join(" ") : a.draft.trim();
+    : q.type === "tiles" ? a.chosen.map(i => q.tiles[i]).join(q.kind === "spell" ? "" : " ") : a.draft.trim();
   function canCheck(q,a) {
     if (q.type === "recall") return a.tries ? a.pick !== null : !!a.paper || !!a.draft.trim();
     if (q.type === "tiles") return a.chosen.length === q.tiles.length && picked(q,a) !== a.last;
@@ -334,10 +428,10 @@
   }
   function feedback(q,a) {
     const why = q.why ? `<p>${esc(q.why)}</p>` : "";
-    const meaning = q.meaning && q.type === "tiles" ? `<p>It means: ${esc(q.meaning)}</p>` : "";
+    const meaning = q.kind === "spell" ? `<p><strong ${ms}>${q.word}</strong> · ${esc(q.meaning)} · <span lang="zh-Hans">${q.say}</span></p>` : q.meaning && q.type === "tiles" ? `<p>It means: ${esc(q.meaning)}</p>` : "";
     if (a.done) {
       if (auto(q,a.last) === 1) return note("good", a.tries > 1 ? "Yes! You fixed it." : praise[run.index % 4], why + meaning);
-      return note("show","Here is the answer", `<p><strong ${ms}>${esc(q.accept[0])}</strong></p>${why}${meaning}`);
+      return note("show","Here is the answer", `${q.kind === "spell" ? "" : `<p><strong ${ms}>${esc(q.accept[0])}</strong></p>`}${why}${meaning}`);
     }
     if (a.tries) {
       const clue = q.kind === "word" ? gone(q,a).length > 2 ? "One word left. Try it!" : "Two words left. Try once more."
@@ -361,6 +455,7 @@
       const art = window.wordBank.has(c.picture) ? `<span class="art">${window.wordPicture(c.picture)}</span>` : c.emoji ? `<span class="art emoji" aria-hidden="true">${c.emoji}</span>` : "";
       return `<div class="reveal">${art}<div>
           <p class="mean">${esc(q.meaning)}</p>
+          ${c.say ? `<p class="say">Granny says <b lang="zh-Hans">${c.say}</b></p>` : ""}
           ${c.root ? `<p class="family"><span ${ms}>${c.root} → ${c.word}</span></p>` : ""}
           ${c.reply ? `<p class="example" ${ms}>${esc(c.reply.rows[0].question)}<br><strong>${marked(c.reply.rows[0].answer,c.reply.use)}</strong></p>` : `<p class="example" ${ms}>${esc(c.model)}</p>`}</div></div>
         <div class="note ${known ? "good" : "show"}">${icon(known ? "check" : "bulb")}<div><b>${own ? "You remembered it!" : known ? "Yes, that is it." : "This is what it means."}</b>
@@ -373,7 +468,7 @@
   }
 
   function writing(q,a) {
-    const why = q.kind === "why" || q.kind === "own";
+    const why = ["why","own","step"].includes(q.kind);
     if (a.done) {
       return `<p class="small">Your answer</p><p class="yours" ${a.paper ? "" : ms}>${esc(a.revision && a.help ? a.revision : a.first)}</p>
         ${note("good","Saved. Nice work!", why ? `<p>One way to say it:</p><p><strong ${ms}>${esc(q.model)}</strong></p>` : "<p>You finished a whole answer.</p>")}`;
@@ -390,17 +485,26 @@
           ${a.hint ? `<small lang="en">${esc(english)}</small>` : ""}
           <textarea data-field="${i}" ${ms} ${field} rows="1" maxlength="290" placeholder="${esc(starter)}">${esc(a.boxes[i])}</textarea></label>`).join("")
       : `<textarea data-field="draft" ${ms} ${field} aria-label="Your answer in Malay" rows="${q.points > 1 ? 5 : 3}" maxlength="${q.points > 1 ? 900 : 350}" placeholder="Write here…">${esc(a.draft)}</textarea>`;
-    const help = q.kind === "own" ? note("hint","Start like this",`<p><strong ${ms}>${esc(q.starter)} …</strong></p><p>${esc(q.hint)}</p>`) : note("hint","In English",`<p>${esc(q.hint)}</p>`);
+    const help = ["own","step"].includes(q.kind) ? note("hint","Start like this",`<p><strong ${ms}>${esc(q.starter)} …</strong></p><p>${esc(q.hint)}</p>`) : note("hint","In English",`<p>${esc(q.hint)}</p>`);
     return `${why && a.hint ? help : ""}
       ${boxes}
       <label class="paper"><input type="checkbox" data-paper ${a.paper ? "checked" : ""}> Written on paper</label>
       <p class="nudge" data-nudge></p>`;
   }
 
+  // The sentences so far, joined into one karangan.
+  const karangan = (upTo = run.items.length) => run.items.slice(0,upTo).filter(a => a.first && !a.paper).map(a => {
+    const t = (a.help && a.revision?.trim() || a.first).trim();
+    return t.charAt(0).toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? "" : ".");
+  }).join(" ");
+
   // A gap at the start of a sentence shows its word with a capital letter.
   const inGap = (q,word) => /(^|[.?!] )____/.test(q.text) ? word.charAt(0).toUpperCase() + word.slice(1) : word;
   function ask(q,a) {
     if (q.kind === "recall") return ["What does this word mean?", `<h1 tabindex="-1" class="bigword" ${ms}>${esc(q.word)}</h1>`];
+    if (q.kind === "spell") return ["Put the word together", `<h1 tabindex="-1" class="meaning">${esc(q.meaning)}</h1><p class="say">Granny says <b lang="zh-Hans">${q.say}</b></p>`];
+    if (q.kind === "step") return [`<span ${ms}>${esc(q.title)}</span>`, `${run.index ? `<p class="sofar" ${ms}>${esc(karangan(run.index))}</p>` : `<p class="idea">${esc(q.en)} · Textbook page ${q.page}</p>`}
+      <h1 tabindex="-1" class="sentence" ${ms}>${esc(q.ask)}</h1><p class="helpers">Use this word: <b ${ms}>${q.word}</b></p>`];
     if (q.kind === "own" && q.asked) return ["Answer in one full sentence", `<h1 tabindex="-1" class="sentence" ${ms}>${esc(q.asked)}</h1>${q.use ? `<p class="helpers">Word to use: <b ${ms}>${q.use}</b></p>` : ""}`];
     if (q.kind === "reply") return ["Throw the answer that fits", `<h1 tabindex="-1" class="sentence" ${ms}>${esc(q.ask)}</h1>`];
     if (q.kind === "own") return ["Write one sentence with this word", `<h1 tabindex="-1" class="bigword small-word" ${ms}>${esc(q.word)}</h1><p class="idea">${esc(q.ask)}</p>`];
@@ -471,31 +575,37 @@
         <div class="body">${inside}</div>
         ${run.gifts[lap] ? `<div class="actions">
           <div class="quiet">${lastPit ? "" : button("rest","Rest now","quietbtn")}</div>
-          <div class="primary">${button(lastPit ? "finish" : "nextstop", (lastPit ? "See everyone " : "Next friend ") + icon("arrow"))}</div>
+          <div class="primary">${button(lastPit ? "finish" : "nextstop", (lastPit ? "See everyone " : lap === lastLap() ? "Go to Granny " : "Next friend ") + icon("arrow"))}</div>
         </div>` : ""}
       </section>
     </div>`;
   }
 
   function finish() {
-    const stars = starCount(), words = runWords(), kept = Object.keys(run.memory || {}).filter(w => memory.grown(run.memory,w) >= memory.goal).length;
-    const cards = words.length ? words.map(w => `<li><b ${ms}>${w}</b><small>${esc(memory.cards.get(w).meaning)}</small>${flakes(w)}</li>`).join("") : missedWords().slice(0,4).map(word => `<li>${window.wordPicture(word)}<b ${ms}>${word}</b><small>${esc(window.wordBank.get(word).meaning)}</small></li>`).join("");
+    const stars = starCount(), p = part(), missed = missedWords();
+    const kept = Object.keys(run.memory || {}).filter(w => memory.core.includes(w) && memory.grown(run.memory,w) >= memory.goal).length;
+    const card = w => memory.cards.has(w) ? `<li><b ${ms}>${w}</b><small>${esc(memory.cards.get(w).meaning)}</small></li>`
+      : `<li>${window.wordPicture(w)}<b ${ms}>${w}</b><small>${esc(window.wordBank.get(w).meaning)}</small></li>`;
     const state = !student ? '<p class="sent">Practice only. Nothing is sent.</p>'
       : run.phase === "submitted" ? `<p class="sent ok">${icon("check")} Sent to your coach</p>`
-      : run.phase === "queued" ? `<p class="laststep">${icon("send")} Last step: send it to your coach</p><div id="send-slot"></div>`
+      : run.phase === "queued" ? `<p class="laststep">${icon("send")} Send it to your coach</p><div id="send-slot"></div>`
       : button("retry","Save for sending");
-    return `<div class="finish${cards ? " with-words" : ""}">
-      <div class="title"><h1 tabindex="-1">Everyone is free!</h1><p>Tap a friend to make them jump.</p></div>
+    const text = p === 2 ? karangan() : "", count = wordCount(text);
+    const side = p === 2 ? `<div class="meet story"><h2 ${ms}>${esc(def(run.items[0]).title)}</h2>
+          ${text ? `<p class="yours" ${ms}>${esc(text)}</p><p class="calm">${count} words. Read it aloud to your coach.</p>` : '<p class="calm">Read your paper aloud to your coach.</p>'}</div>`
+      : missed.length ? `<div class="meet"><h2>Words to meet again</h2><ul class="${p ? "again" : ""}">${missed.slice(0,p ? 6 : 4).map(card).join("")}</ul></div>`
+      : p ? `<div class="meet"><h2>You knew all 10 words!</h2><p class="calm">${kept} of ${memory.core.length} words are yours. Know a word on two days to keep it.</p></div>` : "";
+    return `<div class="finish${side ? " with-words" : ""}">
+      <div class="title"><h1 tabindex="-1">${p === 1 ? "Dictation done!" : "Everyone is free!"}</h1><p>${p === 1 ? friends[2].name + " is still frozen. Your karangan sets " + friends[2].name + " free." : "Tap a friend to make them jump."}</p></div>
       <div class="window" data-scene></div>
       <div class="dock">
         <div class="result">
-          <p class="score">${icon("star")}<b>${stars}</b> of 12 stars</p>
-          <p class="calm">${stars ? "Each star is an answer you did on your own." : "You kept going to the end. Well done!"}</p>
+          <p class="score">${icon("star")}<b>${stars}</b> of ${run.items.length} stars</p>
+          ${run.granny ? `<p class="calm">With Granny: <b>${10-run.granny.missed.length} of 10</b> right</p>` : `<p class="calm">${stars ? "Each star is an answer you did on your own." : "You kept going to the end. Well done!"}</p>`}
           ${state}
-          ${run.phase === "submitted" || !student ? button("again","New rescue") : ""}
         </div>
-        ${cards ? `<div class="meet"><h2>${!words.length ? "Words to meet again" : kept ? kept + " of " + memory.core.length + " words are yours" : "Your words today"}</h2><ul class="${words.length ? "grow" : ""}">${cards}</ul></div>` : ""}
-        <p class="coachlink">${button("coach","Coach here? Check together","linkbtn")}</p>
+        ${side}
+        <div class="after">${p === 1 ? button("open","Section 2: Short karangan " + icon("arrow"),"go",'data-part="2"') : ""}${button("home",p === 1 ? "Do it with my coach later" : "Back to the start",p === 1 ? "quietbtn" : "go")}${button("coach","Coach: check together","linkbtn")}</div>
       </div>
     </div>`;
   }
@@ -548,6 +658,7 @@
       <p>Change support labels and mark the writing. Tap a row to open it.</p>
       ${run.phase === "submitted" ? '<p class="sent">Already sent. Changes now stay on this device.</p>' : ""}
       <p class="key"><span><b>Independent</b> on his own</span><span><b>Assisted</b> with hints</span><span><b>Guided</b> worked together</span></p>
+      ${run.granny ? `<p class="sent">With Granny: ${10-run.granny.missed.length} of 10 right.${run.granny.missed.length ? ` Missed: <span ${ms}>${run.granny.missed.join(", ")}</span>` : ""}</p>` : ""}
       ${run.items.map((a,i) => {
         const q = def(a);
         return `<details ${a.first && a.mark == null ? "open" : ""}>
@@ -558,13 +669,13 @@
     </div>`;
   }
 
-  const views = {start, question:card, pit, finish, check:coach};
+  const views = {start, question:card, pit, granny, finish, check:coach};
   // Focus the heading on a new screen; otherwise keep focus where the next action is.
   function render(focus) {
     const view = screen();
     tally();
     since = view === "question" && !document.hidden ? Date.now() : null;
-    if (view === "finish") queue();
+    if (run && !isOpen()) queue();
     main.dataset.view = view;
     main.dataset.sent = String(run?.phase === "submitted");
     document.body.dataset.view = view;
@@ -587,21 +698,26 @@
   const showResult = () => (root.querySelector(".note") || root.querySelector(".actions .primary"))?.scrollIntoView({block:"nearest",behavior:"smooth"});
 
   function advance() {
+    const end = run.items.length;
     let next = run.index + 1;
-    while (next < 12 && run.items[next].done) next++;
+    while (next < end && run.items[next].done) next++;
     const lap = lapOf(run.index);
-    if (next >= 12) {
-      // The last stop saves the result straight away; the cocoa break is only a celebration.
-      run.index = 11;
-      run.phase = "finished";
-      run.end = Date.now();
-      lastPit = true;
-      persist();
-      queue();
-    } else {
+    if (next < end) {
       run.index = next;
       if (lapOf(next) > lap) { run.phase = "pit stop"; run.lap = lap; }
       persist();
+    } else {
+      run.index = end-1;
+      if (part() === 1) {
+        // Granny's part comes after the second friend.
+        run.phase = "pit stop";
+        run.lap = 1;
+        persist();
+      } else {
+        // The last stop saves the result straight away; setting the friend free is only a celebration.
+        lastPit = true;
+        endSection();
+      }
     }
     render();
   }
@@ -655,6 +771,7 @@
     a.pick = null;
     a.done = right === 1 || a.tries > 1;
     if (a.done && q.kind === "recall") remember(q,a);
+    if (a.done && q.kind === "spell") (word => { word.spelt = (word.spelt || 0)+1; })((run.memory ||= {})[q.word] ||= {days:[], due:memory.day()});
     // A gap he missed brings the word back the next day.
     if (a.done && ["cloze","reply"].includes(q.kind) && a.mark !== 1 && run.memory?.[q.word]) run.memory[q.word].due = memory.later(memory.day(),1);
     persist();
@@ -682,7 +799,9 @@
       text = a.draft.trim();
       const reason = q.kind === "why" && /^kerana\b/i.test(text);
       const root = q.kind === "own" && memory.cards.get(q.word).root;
-      if (q.asked) {
+      if (q.kind === "step") {
+        if (!text.toLowerCase().split(/[^a-z]+/).includes(q.word)) return nudge("Use the word “" + q.word + "” in your sentence.", "[data-field]");
+      } else if (q.asked) {
         if (q.count.length && !q.count.some(w => text.toLowerCase().includes(w))) return nudge("Use “" + q.use + "” in your answer.", "[data-field]");
       } else if (q.kind === "own" && ![q.word,root].some(w => w && text.toLowerCase().includes(w))) return nudge("Put “" + q.word + "” in your sentence.", "[data-field]");
       if (wordCount(text) < (reason ? 2 : 3)) return nudge("Write a little more. Try at least 3 words.", "[data-field]");
@@ -753,14 +872,27 @@
     if (i >= 0 && world.poke(i)) sound.voice(i);
   }
 
-  function act(action) {
+  function act(action, data = {}) {
     if (busy) return;
-    if (action === "start" || action === "again") {
-      document.querySelector("#hw-hint")?.replaceChildren();
-      if (action === "again" && student) send.hidden = true;
-      return startRun();
+    if (action === "open") return openPart(Number(data.part));
+    if (action === "home") { ended = false; return render(); }
+    if (action === "wrote") { run.granny = {missed:[]}; persist(); return render(); }
+    if (action === "backgranny") { delete run.granny; persist(); return render(); }
+    if (action === "later") { atStart = true; persist(); return render(); }
+    if (action === "missed") {
+      const list = run.granny.missed, w = data.word;
+      run.granny.missed = list.includes(w) ? list.filter(x => x !== w) : [...list,w];
+      persist();
+      root.querySelector(`[data-word="${w}"]`).setAttribute("aria-pressed",String(!list.includes(w)));
+      root.querySelector("[data-right]").textContent = rightText(run.granny.missed);
+      return;
     }
-    if (action === "resume") { atStart = false; return render(); }
+    if (action === "grannydone" || action === "nogranny") {
+      // A word missed on paper is spelled again next time.
+      if (run.granny) for (const w of memory.groups[run.group]) ((run.memory ||= {})[w] ||= {days:[], due:memory.day()}).again = run.granny.missed.includes(w);
+      endSection();
+      return render();
+    }
     if (action === "coach") { checking = true; return render(); }
     if (action === "retry") { queue(true); return render(); }
     if (action === "done") {
@@ -782,7 +914,7 @@
     if (action === "nextstop" || action === "rest") {
       run.gifts[run.lap] = true;
       taps = 0;
-      run.phase = "driving";
+      run.phase = part() === 1 && run.lap === 1 ? "granny" : "driving";
       atStart = action === "rest";
       persist();
       return render();
@@ -790,6 +922,7 @@
     if (action === "finish") {
       run.gifts[2] = true;
       lastPit = false;
+      ended = true;
       persist();
       return render();
     }
@@ -903,7 +1036,7 @@
     if (b.dataset.wear) return dress(b.dataset.wear);
     if (b.dataset.action) {
       if (!["check","save","smash"].includes(b.dataset.action)) sound.play("tap");
-      return act(b.dataset.action);
+      return act(b.dataset.action,b.dataset);
     }
     if (busy) return;
     if (b.dataset.pick === undefined && b.dataset.tile === undefined) return;
@@ -998,7 +1131,7 @@
   window.addEventListener("resize", () => { cancelAnimationFrame(resizing); resizing = requestAnimationFrame(showWorld); });
   // Portraits are swapped in once the 3D world has been built.
   root.addEventListener("worldready", () => {
-    root.querySelectorAll(".stops .face").forEach((el,i) => { el.innerHTML = portrait(i,{wear:isFree(i) ? run?.wear?.[i] : null}); });
+    root.querySelectorAll("[data-face]").forEach(el => { const i = Number(el.dataset.face); el.innerHTML = portrait(i,{wear:isFree(i) ? run?.wear?.[i] : null}); });
     showWorld();
   });
 
