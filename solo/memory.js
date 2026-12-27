@@ -1,6 +1,6 @@
 "use strict";
 
-// Words to remember, in teaching order. One card per block:
+// Words to remember. One card per block (the sets below give the teaching order):
 // word | small word inside | meaning shown | other right answers
 // Chinese answers that also count
 // clue
@@ -302,7 +302,127 @@ akhir||the end|end,last,final,ending,finally
 The very last page of a book. December in a year.
 Disember ialah bulan ____ dalam setahun.|ringkas,kering,terlibat
 Kami/membaca/bahagian akhir/cerita itu.=We read the end of the story.
-What do you do at the weekend?|Pada akhir minggu, saya|Pada akhir minggu, saya melawat nenek.`;
+What do you do at the weekend?|Pada akhir minggu, saya|Pada akhir minggu, saya melawat nenek.
+
+apakah|apa|what|what is,what thing
+什么 什麽
+“Apakah ini?” You point at a thing and ask. The answer is “a pen”.
+____ alat yang kamu gunakan? Saya menggunakan penyapu.|mengapakah,bila,bagaimanakah
+Apakah/nama/kucing/kamu?=What is your cat’s name?
+Ask your friend about a thing.|Apakah|Apakah makanan kegemaran kamu?
+
+kerana||because|because of,since
+因为 由于
+“Mengapakah kamu menangis?” This word starts the reason in your answer.
+Saya tidak pergi ke sekolah ____ saya demam.|supaya,untuk,dengan
+Adik menangis/kerana/basikalnya/rosak.=The little one cries because the bicycle is broken.
+What do you like, and why?|Saya suka|Saya suka bola sepak kerana sukan itu menyeronokkan.
+
+supaya||so that|so,in order that,in order to
+以便 为了 好让 使得
+Study hard “supaya” you pass. It joins what you do with what you want to happen.
+Pakai topi keledar ____ kamu selamat.|dengan,daripada,sesuai
+Saya belajar/dengan rajin/supaya/lulus ujian.=I study hard so that I pass the test.
+Why do you brush your teeth?|Saya menggosok gigi supaya|Saya menggosok gigi supaya gigi saya bersih.
+
+dengan||with|using,by,together with
+和 跟 用 与 同
+You go “dengan” Mum: you two together. You cut “dengan” scissors: they are your tool.
+Saya memotong kertas ____ gunting.|daripada,kemudian,kerana
+Saya/bermain bola/dengan/kawan saya.=I play ball with my friend.
+Who do you go to school with?|Saya pergi ke sekolah dengan|Saya pergi ke sekolah dengan kakak saya.
+
+membantu|bantu|help|helps,helping,assist,aid
+帮 帮助 帮忙 协助
+Mum is busy, so you wash the dishes for her. What are you doing for Mum?
+Saya ____ ibu membasuh pinggan.|menyapu,menyimpan,mengambil
+Murid-murid/membantu/guru/mengemas kelas.=The pupils help the teacher tidy the classroom.
+Who do you help, and how?|Saya membantu|Saya membantu ibu membasuh pinggan.
+
+perlu||need to|need,needs,must,have to,should
+需要 必须 要 得
+It is raining and you want to stay dry. An umbrella is something you “perlu”.
+Kita ____ minum air setiap hari supaya sihat.|sesuai,paling,daripada
+Kamu/perlu/membawa buku/setiap hari.=You need to bring your book every day.
+What do you need to bring to school?|Saya perlu membawa|Saya perlu membawa buku ke sekolah.`;
+
+  // ---------- The 20 words that come back in almost every question and karangan ----------
+  // Each set opens on the day the coach teaches it. The words come back until the exam on 12 January 2027.
+  const sets = [
+    ["2026-12-28","mengapakah bagaimanakah manakah apakah bila"],
+    ["2026-12-30","kerana supaya untuk selepas kemudian"],
+    ["2027-01-02","menjaga memilih mengambil menggunakan menyimpan"],
+    ["2027-01-04","sesuai dengan daripada membantu perlu"]
+  ].map(([from,words]) => ({from,words:words.split(" ")}));
+  const core = sets.flatMap(s => s.words);
+
+  // Other sentences for the same word, so he knows the word and not only one sentence.
+  const moreGaps = `
+kerana: Kakak memakai baju tebal ____ cuaca sejuk.|supaya,untuk,dengan
+kerana: Saya gembira ____ mendapat hadiah.|supaya,daripada,paling
+supaya: Basuh tangan dengan sabun ____ tangan kamu bersih.|daripada,sesuai,paling
+supaya: Kami berlatih setiap hari ____ menang.|dengan,daripada,paling
+untuk: Kain ini digunakan ____ mengelap meja.|kerana,daripada,paling
+untuk: Kad ini ____ guru saya.|kemudian,kerana,paling
+selepas: Kami pulang ____ kelas tamat.|untuk,dengan,daripada
+selepas: ____ bermain bola, Ali mandi.|supaya,paling,daripada
+kemudian: Adik makan nasi. ____, dia minum air.|misalnya,paling,daripada
+kemudian: Basuh pinggan, ____ simpan di rak.|kerana,paling,daripada
+menjaga: Kita mesti ____ kebersihan taman.|menyimpan,memilih,mengambil
+menjaga: Doktor menasihati kita supaya ____ kesihatan.|mengambil,menyimpan,menggunakan
+memilih: Kakak ____ satu baju daripada sepuluh helai baju.|menjaga,membantu,menyapu
+memilih: Murid-murid ____ Ali sebagai ketua kelas.|menggunakan,menyimpan,menyapu
+mengambil: Abang pergi ke kaunter untuk ____ buku itu.|menyapu,membantu,menyental
+mengambil: Ali membuka peti sejuk dan ____ sebotol air.|menyapu,membantu,menyental
+menggunakan: Kami ____ penyapu untuk menyapu lantai.|membantu,menjaga,menyental
+menggunakan: Ayah ____ telefon untuk menghubungi nenek.|menyapu,membantu,menyental
+menyimpan: Ibu ____ sayur di dalam peti sejuk.|menyapu,membantu,menyental
+menyimpan: Ali ____ wang di dalam tabung.|menyapu,membantu,menyental
+sesuai: Kasut sukan ____ untuk berlari.|paling,tiba,kemudian
+sesuai: Filem ini tidak ____ untuk kanak-kanak.|tiba,kering,daripada
+dengan: Saya pergi ke taman ____ keluarga saya.|supaya,kemudian,paling
+dengan: Adik mewarna gambar itu ____ pensel warna.|daripada,kerana,supaya
+daripada: Kereta lebih laju ____ basikal.|untuk,supaya,kemudian
+daripada: Kerusi ini dibuat ____ kayu.|supaya,kemudian,untuk
+membantu: Jiran datang untuk ____ kami mengangkat kotak.|menyapu,menyimpan,memilih
+membantu: Ali ____ nenek membawa beg yang berat.|menyapu,menggunakan,menyimpan
+perlu: Kamu ____ tidur awal kerana esok ada ujian.|sesuai,daripada,selepas
+perlu: Sebelum makan, kita ____ mencuci tangan.|paling,daripada,sesuai`;
+
+  // Question words come with the way to answer them.
+  // word | what the question wants | word to answer with | words that count in his own answer
+  // question to answer himself | starter | one way to say it
+  // then three questions: question | the answer that fits | three answers to a different question
+  const replySource = `
+mengapakah|a reason|kerana|kerana,sebab
+Mengapakah kamu perlu belajar?|Saya perlu belajar kerana|Saya perlu belajar kerana saya hendak lulus ujian.
+Mengapakah kamu memilih kasut ini?|Saya memilih kasut ini kerana kasut ini sesuai.|Saya memilih kasut ini selepas sekolah.|Saya memilih kasut ini dengan ibu.|Saya memilih kasut hitam.
+Mengapakah Ali menggunakan payung?|Ali menggunakan payung kerana hari hujan.|Ali menggunakan payung selepas sekolah.|Ali menggunakan payung biru.|Ali berjalan dengan kakaknya.
+Mengapakah ibu membuka tingkap?|Ibu membuka tingkap kerana bilik itu panas.|Ibu membuka tingkap pada waktu pagi.|Ibu membuka tingkap dengan perlahan.|Ibu membuka tingkap dapur.
+
+bagaimanakah|the way|dengan|dengan,guna,menaiki
+Bagaimanakah kamu mencuci tangan?|Saya mencuci tangan dengan|Saya mencuci tangan dengan sabun.
+Bagaimanakah kamu membersihkan meja?|Saya membersihkan meja dengan kain.|Saya membersihkan meja selepas makan.|Saya membersihkan meja kerana meja itu kotor.|Meja itu berwarna putih.
+Bagaimanakah kamu memotong kertas?|Saya memotong kertas dengan gunting.|Saya memotong kertas selepas makan.|Saya memotong kertas biru.|Saya memotong kertas kerana saya hendak membuat kad.
+Bagaimanakah Ali membersihkan basikalnya?|Ali membersihkan basikalnya dengan kain.|Ali membeli basikal itu semalam.|Ali suka basikal itu kerana warnanya merah.|Basikal itu hadiah daripada bapa.
+
+manakah|the one you pick||
+Warna manakah yang kamu suka?|Saya suka warna|Saya suka warna biru.
+Baju manakah yang kamu pilih?|Saya memilih baju biru.|Saya memilih baju dengan ibu.|Saya memilih baju selepas makan.|Saya memilih baju kerana baju saya basah.
+Buku manakah yang kamu ambil?|Saya mengambil buku cerita itu.|Saya mengambil buku selepas rehat.|Saya mengambil buku dengan cermat.|Saya mengambil buku kerana saya hendak membaca.
+Antara epal dengan pisang, manakah yang kamu suka?|Saya suka pisang.|Saya makan pisang pada waktu pagi.|Saya makan epal dengan adik.|Saya makan kerana saya lapar.
+
+apakah|the thing||
+Apakah yang kamu makan pagi tadi?|Saya makan|Saya makan roti.
+Apakah yang kamu gunakan untuk menyapu lantai?|Saya menggunakan penyapu.|Saya menyapu lantai selepas makan.|Saya menyapu lantai dengan kakak.|Saya menyapu lantai kerana lantai kotor.
+Apakah yang ibu simpan di dalam almari?|Ibu menyimpan baju di dalam almari.|Ibu membuka almari pada waktu pagi.|Ibu mengelap almari dengan kain.|Ibu membeli almari kerana almari lama rosak.
+Apakah yang perlu kamu bawa ke sekolah?|Saya perlu membawa buku dan pensel.|Saya pergi ke sekolah dengan kakak.|Saya pergi ke sekolah pada pukul tujuh.|Saya suka sekolah kerana ada ramai kawan.
+
+bila|the time|selepas|selepas,sebelum,pada,setiap,semasa,malam,pagi,petang,esok,semalam
+Bila kamu membuat kerja rumah?|Saya membuat kerja rumah selepas|Saya membuat kerja rumah selepas makan.
+Bila kamu bermain bola?|Saya bermain bola selepas sekolah.|Saya bermain bola dengan kawan.|Saya bermain bola di padang.|Saya bermain bola kerana saya suka sukan.
+Bila kamu membantu ibu?|Saya membantu ibu selepas makan malam.|Saya membantu ibu di dapur.|Saya membantu ibu dengan kakak.|Saya membantu ibu kerana ibu penat.
+Bila bas itu tiba?|Bas itu tiba pada pukul tujuh pagi.|Bas itu berwarna kuning.|Bas itu tiba di sekolah.|Bas itu lambat kerana hujan.`;
 
   const picture = {mengambil:"ambil", menyimpan:"simpan"};
   const emoji = {menyapu:"🧹", penyapu:"🧹", daun:"🍃", kering:"☀️👕", tingkap:"🪟", masa:"⏰", tiba:"🚌", perasaan:"😀😢", pertama:"🥇", selamat:"⛑️", bila:"📅", ayat:"✏️", mengikut:"👣"};
@@ -314,33 +434,55 @@ What do you do at the weekend?|Pada akhir minggu, saya|Pada akhir minggu, saya m
       right:[meaning, ...more.split(",").filter(Boolean)], zh:zh.split(" "), picture:picture[word] || word, emoji:emoji[word] || ""}];
   }));
 
+  for (const c of cards.values()) c.gaps = [{text:c.text, near:c.near}];
+  for (const line of moreGaps.trim().split("\n")) {
+    const [word, rest] = line.split(": "), [text, others] = rest.split("|");
+    cards.get(word).gaps.push({text, near:others.split(",")});
+  }
+  for (const block of replySource.trim().split(/\n\s*\n/)) {
+    const [head, own, ...rows] = block.split("\n").map(s => s.trim().split("|"));
+    const [word, wants, use, count] = head;
+    cards.get(word).reply = {wants, use, count:count.split(",").filter(Boolean), ask:own[0], starter:own[1], model:own[2],
+      rows:rows.map(([question, answer, ...others]) => ({question, answer, others}))};
+  }
+
   // Mini karangan. "fit" lists the words that sit naturally in this story.
   const stories = [
     ["k1","Kamu membersihkan taman bersama keluarga.","You clean the park with your family.",[
       ["Bilakah kamu pergi dan dengan siapa?","When did you go, and with who?"],
       ["Apakah yang kamu lakukan di sana?","What did you do there?"],
       ["Bagaimanakah keadaan taman selepas itu?","How was the park after that?"]],
-      "menyapu penyapu daun kering menjaga mengambil selepas kemudian keadaan pada masa hasilnya menggunakan terlibat laluan tujuan akhir misalnya","menyapu selepas bersih"],
+      "menjaga mengambil menggunakan membantu selepas kemudian dengan supaya bila apakah bagaimanakah","menyapu selepas bersih"],
     ["k2","Kamu membantu ibu di dapur.","You help Mum in the kitchen.",[
       ["Apakah yang ibu minta kamu lakukan?","What did Mum ask you to do?"],
       ["Apakah alat yang kamu gunakan?","What tool did you use?"],
       ["Bagaimanakah perasaan ibu?","How did Mum feel?"]],
-      "kain menggunakan menyimpan mengambil lakukan untuk kemudian menyental perasaan tingkap sudah hasilnya","kain untuk gembira"],
+      "membantu menggunakan menyimpan mengambil untuk kemudian dengan apakah bagaimanakah","kain untuk gembira"],
     ["k3","Kamu pergi ke kedai untuk membeli kasut.","You go to a shop to buy shoes.",[
       ["Bilakah kamu pergi dan dengan siapa?","When did you go, and with who?"],
       ["Kasut manakah yang kamu pilih?","Which shoes did you choose?"],
       ["Mengapakah kasut itu sesuai?","Why are the shoes suitable?","Kasut itu sesuai kerana …"]],
-      "memilih sesuai untuk paling tiba melihat daripada bila manakah mengapakah baru","memilih sesuai kerana"],
+      "memilih sesuai kerana dengan daripada bila manakah mengapakah","memilih sesuai kerana"],
     ["k4","Hari pertama kamu di sekolah.","Your first day at school.",[
       ["Pukul berapakah kamu tiba di sekolah?","What time did you arrive at school?"],
       ["Apakah yang kamu lihat?","What did you see?"],
       ["Bagaimanakah perasaan kamu?","How did you feel?"]],
-      "tiba melihat perasaan pertama pada masa baru mengikut ayat sudah bagaimanakah kemudian ringkas","tiba melihat gembira"],
+      "selepas kemudian dengan kerana apakah bagaimanakah","tiba melihat gembira"],
     ["k5","Kamu berjalan kaki ke sekolah.","You walk to school.",[
       ["Laluan manakah yang kamu pilih?","Which path did you choose?"],
       ["Apakah yang kamu lihat di situ?","What did you see there?"],
       ["Apakah yang kamu lakukan supaya selamat?","What did you do to stay safe?"]],
-      "laluan selamat memilih melihat mengikut manakah bagaimanakah misalnya keadaan sesuai daun","laluan melihat selamat"]
+      "memilih supaya perlu dengan kerana manakah apakah","laluan melihat selamat"],
+    ["k6","Kamu membeli hadiah untuk kawan kamu.","You buy a present for your friend.",[
+      ["Apakah hadiah yang kamu pilih?","What present did you choose?"],
+      ["Mengapakah hadiah itu sesuai?","Why is the present suitable?","Hadiah itu sesuai kerana …"],
+      ["Bilakah kamu memberikan hadiah itu?","When did you give the present?"]],
+      "memilih sesuai untuk kerana selepas daripada mengapakah apakah bila","memilih kerana gembira"],
+    ["k7","Adik kamu demam di rumah.","Your little brother or sister has a fever at home.",[
+      ["Mengapakah adik tidak pergi ke sekolah?","Why did the little one not go to school?","Adik tidak pergi ke sekolah kerana …"],
+      ["Bagaimanakah kamu menjaga adik?","How did you look after the little one?"],
+      ["Apakah yang perlu adik lakukan supaya sihat?","What does the little one need to do to get well?"]],
+      "menjaga membantu mengambil kerana supaya perlu untuk mengapakah bagaimanakah apakah","menjaga kerana ubat"]
   ].map(([id,title,en,guides,fit,extra]) => ({id,title,en,guides,fit:fit.split(" "),extra:extra.split(" ")}));
 
   const flat = s => s.toLowerCase().replace(/[’‘]/g,"'").replace(/[^\p{L}\p{N}' ]+/gu," ").replace(/\s+/g," ").trim();
@@ -381,8 +523,8 @@ What do you do at the weekend?|Pada akhir minggu, saya|Pada akhir minggu, saya m
   };
 
   // ---------- Bringing words back ----------
-  // memory: {word:{days:[dates remembered without a clue], due:"date", miss:n}}. Three days makes a word his.
-  const goal = 3, wait = [1,3,7,14];
+  // memory: {word:{days:[dates remembered without a clue], due:"date", miss:n}}. Two different days make a word his; it still comes back until the exam.
+  const goal = 2, wait = [1,2,4], size = 5;
   const day = (time = Date.now()) => { const d = new Date(time); return [d.getFullYear(),d.getMonth()+1,d.getDate()].map(n => String(n).padStart(2,"0")).join("-"); };
   const later = (from, n) => { const [y,m,d] = from.split("-").map(Number); return day(new Date(y,m-1,d+n,12).getTime()); };
   function mark(memory, word, own, today = day()) {
@@ -393,22 +535,25 @@ What do you do at the weekend?|Pada akhir minggu, saya|Pada akhir minggu, saya m
   }
   const grown = (memory, word) => Math.min(goal,memory?.[word]?.days.length || 0);
 
-  // Four words: up to three that are due back, then new ones in teaching order, then whatever is due next.
+  // Five words: a newly opened set first, then the due words he knows least, then whatever is due next.
   function pick(memory = {}, today = day()) {
-    const met = [...cards.keys()].filter(w => memory[w]).sort((a,b) => memory[a].due.localeCompare(memory[b].due) || grown(memory,a)-grown(memory,b));
-    const due = met.filter(w => memory[w].due <= today), fresh = [...cards.keys()].filter(w => !memory[w]);
-    const four = due.slice(0,3);
-    for (const w of [...fresh.slice(0,4-four.length), ...due, ...met]) if (four.length < 4 && !four.includes(w)) four.push(w);
-    return four;
+    const open = sets.filter((s,i) => !i || s.from <= today).flatMap(s => s.words);
+    const met = core.filter(w => memory[w]).sort((a,b) => memory[a].due.localeCompare(memory[b].due) || memory[a].days.length-memory[b].days.length);
+    const due = met.filter(w => memory[w].due <= today).sort((a,b) => memory[a].days.length-memory[b].days.length);
+    const five = [...new Set([...open.filter(w => !memory[w]), ...due, ...met])];
+    // Someone who starts early still gets a full round.
+    return [...new Set([...five, ...core])].slice(0,size);
   }
   function story(words, avoid = [], random = Math.random) {
-    const score = s => s.fit.filter(w => words.includes(w)).length - (avoid.includes(s.id) ? 1.5 : 0) + random()*.5;
+    const score = s => s.fit.filter(w => words.includes(w)).length - avoid.filter(id => id === s.id).length*2 + random()*.5;
     return stories.map(s => [score(s),s]).sort((a,b) => b[0]-a[0])[0][1].id;
   }
+  // A question word cannot go in his answer, so its answering word is offered instead.
   const helpers = (id, words) => {
-    const s = stories.find(x => x.id === id), own = words.filter(w => s.fit.includes(w));
-    return [...new Set([...own,...s.extra])].slice(0,Math.max(3,own.length));
+    const s = stories.find(x => x.id === id);
+    const own = words.filter(w => s.fit.includes(w)).map(w => cards.get(w).reply ? cards.get(w).reply.use : w).filter(Boolean);
+    return [...new Set([...own,...s.extra])].slice(0,Math.max(3,Math.min(4,own.length)));
   };
 
-  window.soloMemory = {cards, stories, knows, echo, mark, grown, pick, story, helpers, goal, day, later};
+  window.soloMemory = {cards, sets, core, size, stories, knows, echo, mark, grown, pick, story, helpers, goal, day, later};
 })();

@@ -27,7 +27,11 @@
   const auto = (q,s) => q.kind === "recall" ? (s.trim() ? Number(s === q.meaning || memory.knows(q.word,s)) : null) : s.trim() && q.accept ? Number(q.accept.some(v => normalize(v) === normalize(s))) : null;
   const wordCount = s => s.trim().split(/\s+/).filter(w => /\p{L}/u.test(w)).length;
   const def = a => content.get(a.q);
-  const lapOf = i => Math.floor(i/4);
+  // How many questions each stop has. Sprints saved before the five-word rounds have four in each.
+  const sizes = () => run?.sizes || [4,4,4];
+  const firstOf = lap => sizes().slice(0,lap).reduce((a,b) => a+b,0);
+  const lapOf = i => i < firstOf(1) ? 0 : i < firstOf(2) ? 1 : 2;
+  const lapItems = lap => run.items.slice(firstOf(lap),firstOf(lap+1));
   const isOpen = () => run && (run.phase === "driving" || run.phase === "pit stop");
 
   const paths = {
@@ -136,7 +140,9 @@
     if (!run) return {recent:[], missed:[]};
     const gotRight = run.items.filter(a => a.mark === 1).map(a => def(a).word).filter(Boolean);
     const missed = [...new Set([...missedWords(), ...(run.past?.missed || []).filter(w => !gotRight.includes(w))])];
-    return {recent:run.items.map(a => a.q).filter(id => !id.startsWith("old-")), missed:missed.slice(0,8)};
+    const ids = run.items.map(a => a.q), stories = ids.filter(id => memory.stories.some(s => s.id === id));
+    return {recent:ids.filter(id => !id.startsWith("old-")), missed:missed.slice(0,8), told:[...(run.past?.told || []),...stories].slice(-20),
+      own:[...(run.past?.own || []),...run.items.filter(a => def(a).kind === "own").map(a => def(a).word)].slice(-12)};
   }
   function startRun() {
     since = null;
@@ -144,7 +150,7 @@
     // Each new sprint brings the friends back in other colours.
     const round = run && !isOpen() ? (run.round || 0)+1 : run?.round || 0;
     run = {v:2, round, wear:[null,null,null], id:crypto.randomUUID(), phase:"driving", start:Date.now(), index:0, active:0, past, memory:run?.memory || {},
-      items:content.build(past,run?.memory).map(newItem), gifts:[false,false,false]};
+      sizes:content.sizes, items:content.build(past,run?.memory).map(newItem), gifts:[false,false,false]};
     atStart = checking = lastPit = false;
     taps = streak = 0;
     persist();
@@ -155,6 +161,8 @@
   const runWords = () => run.items.filter(a => def(a).kind === "recall").map(a => def(a).word);
   function question(q,a) {
     if (q.kind === "recall") return "Remember · " + q.word;
+    if (q.kind === "own" && q.asked) return q.asked;
+    if (q.kind === "reply") return q.ask + " · " + a.o.map(i => q.options[i]).join(" / ");
     if (q.kind === "own") return "Tulis satu ayat dengan perkataan “" + q.word + "”.";
     if (q.kind === "word") return "Picture word · " + q.meaning;
     if (q.kind === "cloze") return "Missing word · " + q.text + " · " + a.o.map(i => q.options[i]).join(" / ");
@@ -195,7 +203,9 @@
   }
 
   // ---------- Telling the world what is true ----------
-  const answered = lap => run.items.slice(lap*4,lap*4+4).filter(a => a.done).length;
+  const answered = lap => lapItems(lap).filter(a => a.done).length;
+  // The ice has four places to crack; the last answer of a stop always makes the last one.
+  const cracksOf = lap => answered(lap) === sizes()[lap] ? 4 : Math.min(3,answered(lap));
   // A star is an answer he got right (or wrote) on his own at the first try.
   const starred = a => !!a.first && a.support === "independent" && (def(a).type === "write" || a.mark === 1);
   const starCount = () => run ? run.items.filter(starred).length : 0;
@@ -216,7 +226,7 @@
     const view = screen(), area = root.querySelector(".window")?.getBoundingClientRect();
     const freed = [0,1,2].map(isFree), lap = nowLap();
     world.show({view:view === "question" || view === "pit" ? "one" : "all", lap, freed, party:view === "finish",
-      cracks:[0,1,2].map(i => run ? answered(i) : 0), wear:run?.wear || [null,null,null], variant:(run?.round || 0) % 3,
+      cracks:[0,1,2].map(i => run ? cracksOf(i) : 0), wear:run?.wear || [null,null,null], variant:(run?.round || 0) % 3,
       tree:freed.filter(Boolean).length, loaded:busy ? 0 : loadedSize()},
       area && {left:area.left, top:area.top+(view === "question" || view === "pit" ? 0 : scrollY), width:area.width, height:area.height});
   }
@@ -258,7 +268,7 @@
           const free = isFree(i), done = open ? answered(i) : 0;
           return `<li class="${free ? "free" : i === lap ? "now" : ""}" ${i === lap ? 'aria-current="step"' : ""}>
             <span class="face${free ? "" : " frozen"}">${portrait(i,{wear:free ? run?.wear?.[i] : null})}</span>
-            <span class="stop-text"><b>Stop ${i+1}</b><span>${label}</span><small>${free ? friends[i].name + " is free!" : done ? done + " of 4 done" : "4 questions"}</small></span></li>`;
+            <span class="stop-text"><b>Stop ${i+1}</b><span>${label}</span><small>${free ? friends[i].name + " is free!" : done ? done + " of " + sizes()[i] + " done" : (open ? sizes() : content.sizes)[i] + " questions"}</small></span></li>`;
         }).join("")}</ol>
         ${button(open ? "resume" : "start", name + " " + icon("arrow"), "go launch")}
         <p class="calm">Rest whenever you like. Your game is saved.</p>
@@ -271,9 +281,9 @@
     const view = screen(), play = view === "question" || view === "pit";
     hud.hidden = !play;
     if (!play) return;
-    const lap = nowLap(), items = run.items.slice(lap*4,lap*4+4), stars = starCount();
+    const lap = nowLap(), items = lapItems(lap), at = firstOf(lap), stars = starCount();
     hud.innerHTML = `<p class="where"><b>Stop ${lap+1}</b><span>${run.items[0].q.startsWith("old-") ? "Saved sprint" : stopName(lap)}</span></p>
-      <ol class="marks" aria-label="Question ${Math.min(4,run.index-lap*4+1)} of 4">${items.map((a,i) => `<li class="${a.done ? starred(a) ? "star" : a.first ? "done" : "" : i+lap*4 === run.index && view === "question" ? "here" : ""}">${a.done ? a.first ? icon(starred(a) ? "star" : "check") : "–" : i+1}</li>`).join("")}</ol>
+      <ol class="marks" aria-label="Question ${Math.min(items.length,run.index-at+1)} of ${items.length}">${items.map((a,i) => `<li class="${a.done ? starred(a) ? "star" : a.first ? "done" : "" : i+at === run.index && view === "question" ? "here" : ""}">${a.done ? a.first ? icon(starred(a) ? "star" : "check") : "–" : i+1}</li>`).join("")}</ol>
       <p class="stars" aria-label="${stars} ${stars === 1 ? "star" : "stars"}">${icon("star")}<b>${stars}</b></p>`;
   }
 
@@ -340,9 +350,11 @@
   // Snowflakes: one for each different day he remembered the word without a clue.
   function flakes(word) {
     const n = memory.grown(run.memory,word);
-    return `<span class="flakes" role="img" aria-label="Remembered on ${n} of ${memory.goal} days">${[1,2,3].map(i => `<i class="${i <= n ? "on" : ""}">${icon("flake")}</i>`).join("")}</span>`;
+    return `<span class="flakes" role="img" aria-label="Remembered on ${n} of ${memory.goal} days">${Array.from({length:memory.goal},(_,i) => i+1).map(i => `<i class="${i <= n ? "on" : ""}">${icon("flake")}</i>`).join("")}</span>`;
   }
   // First the word alone. He types what it means; choices only come after a real try.
+  // The answering word stands out in the example answer.
+  const marked = (text,use) => use ? esc(text).replace(use,`<mark>${use}</mark>`) : esc(text);
   function recall(q,a) {
     if (a.done) {
       const c = memory.cards.get(q.word), known = auto(q,a.last) === 1, own = known && a.tries === 1 && !a.paper && !a.hint;
@@ -350,9 +362,9 @@
       return `<div class="reveal">${art}<div>
           <p class="mean">${esc(q.meaning)}</p>
           ${c.root ? `<p class="family"><span ${ms}>${c.root} → ${c.word}</span></p>` : ""}
-          <p class="example" ${ms}>${esc(c.model)}</p></div></div>
+          ${c.reply ? `<p class="example" ${ms}>${esc(c.reply.rows[0].question)}<br><strong>${marked(c.reply.rows[0].answer,c.reply.use)}</strong></p>` : `<p class="example" ${ms}>${esc(c.model)}</p>`}</div></div>
         <div class="note ${known ? "good" : "show"}">${icon(known ? "check" : "bulb")}<div><b>${own ? "You remembered it!" : known ? "Yes, that is it." : "This is what it means."}</b>
-          <p>${own ? "Three different days make it yours." : "Say the word and its meaning once. It will come back another day."}</p></div>${flakes(q.word)}</div>`;
+          <p>${own ? memory.grown(run.memory,q.word) >= memory.goal ? "Two different days. This word is yours!" : "Remember it on one more day and it is yours." : "Say the word and its meaning once. It will come back another day."}</p></div>${flakes(q.word)}</div>`;
     }
     if (a.tries) return note(a.paper ? "hint" : "retry",a.paper ? "Which one did you write?" : "Not sure about that one.",a.paper ? "" : `<p>${esc(q.hint)}</p>`) + choices(q,a);
     return `<input data-field="draft" ${field} aria-label="What does it mean?" maxlength="60" placeholder="Type what it means…" value="${esc(a.draft)}">
@@ -389,6 +401,8 @@
   const inGap = (q,word) => /(^|[.?!] )____/.test(q.text) ? word.charAt(0).toUpperCase() + word.slice(1) : word;
   function ask(q,a) {
     if (q.kind === "recall") return ["What does this word mean?", `<h1 tabindex="-1" class="bigword" ${ms}>${esc(q.word)}</h1>`];
+    if (q.kind === "own" && q.asked) return ["Answer in one full sentence", `<h1 tabindex="-1" class="sentence" ${ms}>${esc(q.asked)}</h1>${q.use ? `<p class="helpers">Word to use: <b ${ms}>${q.use}</b></p>` : ""}`];
+    if (q.kind === "reply") return ["Throw the answer that fits", `<h1 tabindex="-1" class="sentence" ${ms}>${esc(q.ask)}</h1>`];
     if (q.kind === "own") return ["Write one sentence with this word", `<h1 tabindex="-1" class="bigword small-word" ${ms}>${esc(q.word)}</h1><p class="idea">${esc(q.ask)}</p>`];
     if (q.kind === "word") return ["Throw the right Malay word", `<div class="picture">${window.wordPicture(q.word)}</div>
       <h1 tabindex="-1" class="meaning">${esc(q.meaning)}</h1>`];
@@ -420,7 +434,7 @@
       : a.improve ? button("keep","Keep mine","go alt") + button("better","Save better answer")
       : button("save", throwIt);
     const tip = q.kind === "recall" ? !a.done && !a.tries && run.index === 0 ? '<p class="tip">Think first. English or Chinese is fine, and spelling does not matter.</p>' : ""
-      : !a.done && !a.tries && q.type === "choice" && run.index % 4 === 0 ? '<p class="tip">Drag a word onto the ice, or tap it and press Throw.</p>'
+      : !a.done && !a.tries && q.type === "choice" && run.index === firstOf(lapOf(run.index)) ? `<p class="tip">Drag ${q.kind === "reply" ? "an answer" : "a word"} onto the ice, or tap it and press Throw.</p>`
       : !a.done && !a.improve && q.type === "write" ? '<p class="tip">Your snowball grows as you write.</p>' : "";
     return `<div class="play">
       <div class="window" data-scene></div>
@@ -436,7 +450,7 @@
 
   function pit() {
     const lap = nowLap(), friend = friends[lap];
-    const own = run.items.slice(lap*4,lap*4+4).filter(starred).length;
+    const own = lapItems(lap).filter(starred).length;
     const left = tapsNeeded-taps;
     const inside = run.gifts[lap] ? `
           <p class="eyebrow">New friend</p>
@@ -447,7 +461,7 @@
           <p class="earned">${own ? `${icon("star").repeat(own)}<span>You did ${own} on your own!</span>` : "<span>You kept going. Nice work!</span>"}</p>
           <h2>Give ${friend.name} a present</h2>
           <div class="presents">${wearList.map(w => `<button type="button" data-action="wear" data-wear="${w.id}" aria-pressed="${run.wear?.[lap] === w.id}"><img alt="" width="96" height="96" src="${photo("wear",w.id)}"><span>${w.name}</span></button>`).join("")}</div>`
-      : `<p class="eyebrow">All 4 answers thrown</p>
+      : `<p class="eyebrow">All ${sizes()[lap]} answers thrown</p>
           <h1 tabindex="-1">The ice is cracking!</h1>
           <p class="big">Tap the ice to set your friend free.</p>
           ${button("smash", icon("ball") + (left === 1 ? "One more tap!" : `Tap ${left} times`), "go smash")}`;
@@ -480,7 +494,7 @@
           ${state}
           ${run.phase === "submitted" || !student ? button("again","New rescue") : ""}
         </div>
-        ${cards ? `<div class="meet"><h2>${!words.length ? "Words to meet again" : kept ? kept + (kept === 1 ? " word is yours to keep" : " words are yours to keep") : "Your words today"}</h2><ul class="${words.length ? "grow" : ""}">${cards}</ul></div>` : ""}
+        ${cards ? `<div class="meet"><h2>${!words.length ? "Words to meet again" : kept ? kept + " of " + memory.core.length + " words are yours" : "Your words today"}</h2><ul class="${words.length ? "grow" : ""}">${cards}</ul></div>` : ""}
         <p class="coachlink">${button("coach","Coach here? Check together","linkbtn")}</p>
       </div>
     </div>`;
@@ -594,7 +608,7 @@
 
   // The answer is already saved when the snowball flies; the screen changes when it lands.
   async function launch(a, from, after) {
-    const mine = run, lap = lapOf(run.index), index = a.done ? answered(lap)-1 : answered(lap), solved = !!a.done;
+    const mine = run, lap = lapOf(run.index), solved = !!a.done, index = solved && cracksOf(lap) === 4 ? 3 : Math.min(2,answered(lap)-(solved ? 1 : 0));
     if (world) {
       busy = true;
       document.body.classList.add("throwing");
@@ -642,7 +656,7 @@
     a.done = right === 1 || a.tries > 1;
     if (a.done && q.kind === "recall") remember(q,a);
     // A gap he missed brings the word back the next day.
-    if (a.done && q.kind === "cloze" && a.mark !== 1 && run.memory?.[q.word]) run.memory[q.word].due = memory.later(memory.day(),1);
+    if (a.done && ["cloze","reply"].includes(q.kind) && a.mark !== 1 && run.memory?.[q.word]) run.memory[q.word].due = memory.later(memory.day(),1);
     persist();
     if (onPaper && !a.done) { render(".opt:enabled"); return speak(); }
     launch(a,from,() => {
@@ -668,7 +682,9 @@
       text = a.draft.trim();
       const reason = q.kind === "why" && /^kerana\b/i.test(text);
       const root = q.kind === "own" && memory.cards.get(q.word).root;
-      if (q.kind === "own" && ![q.word,root].some(w => w && text.toLowerCase().includes(w))) return nudge("Put “" + q.word + "” in your sentence.", "[data-field]");
+      if (q.asked) {
+        if (q.count.length && !q.count.some(w => text.toLowerCase().includes(w))) return nudge("Use “" + q.use + "” in your answer.", "[data-field]");
+      } else if (q.kind === "own" && ![q.word,root].some(w => w && text.toLowerCase().includes(w))) return nudge("Put “" + q.word + "” in your sentence.", "[data-field]");
       if (wordCount(text) < (reason ? 2 : 3)) return nudge("Write a little more. Try at least 3 words.", "[data-field]");
     }
     a.first = text;

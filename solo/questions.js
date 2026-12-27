@@ -162,15 +162,24 @@
   function memoryTask(id) {
     const memory = window.soloMemory, story = memory.stories.find(s => s.id === id);
     if (story) return {id,type:"write",kind:"story",skill:"Karangan",points:3,...story,hint:"Answer each box with a short sentence.",why:"Three short sentences make a story."};
-    const c = /^[rgbo]-/.test(id) && memory.cards.get(id.slice(2));
+    // r = remember, g = gap, a = answer a question, b = build, o = own sentence. g2- is the second gap for a word.
+    const [,part,turn = "1",word] = id.match(/^([rgabo])([23])?-(.+)$/) || [], c = part && memory.cards.get(word);
     if (!c) return;
+    const nth = turn-1, reply = c.reply;
     const means = "“" + c.word + "” means " + c.meaning + ".", base = {id,word:c.word,points:1};
-    if (id[0] === "r") return {...base,type:"recall",kind:"recall",skill:"Remember",meaning:c.meaning,
+    if (part === "r") return {...base,type:"recall",kind:"recall",skill:"Remember",meaning:c.meaning,
       options:[c.meaning,...c.near.map(w => memory.cards.get(w).meaning)],accept:[c.meaning],hint:c.clue};
-    if (id[0] === "g") return {...base,type:"choice",kind:"cloze",skill:"Missing word",text:c.text,options:[c.word,...c.near],accept:[c.word],
+    if (part === "a") {
+      const row = reply?.rows[nth];
+      return row && {...base,type:"choice",kind:"reply",skill:"Answer the question",ask:row.question,options:[row.answer,...row.others],accept:[row.answer],
+        hint:means + " Look for " + reply.wants + ".",why:"“" + c.word + "” asks for " + reply.wants + "." + (reply.use && row.answer.includes(reply.use) ? " Answer with “" + reply.use + "”." : "")};
+    }
+    const gap = c.gaps[nth];
+    if (part === "g") return gap && {...base,type:"choice",kind:"cloze",skill:"Missing word",text:gap.text,options:[c.word,...gap.near],accept:[c.word],
       hint:"Remember the clue. " + c.clue,why:means};
-    if (id[0] === "b") return {...base,type:"tiles",skill:"Word order",tiles:c.tiles,accept:[c.tiles.join(" ")],meaning:c.english,
+    if (part === "b") return {...base,type:"tiles",skill:"Word order",tiles:c.tiles,accept:[c.tiles.join(" ")],meaning:c.english,
       hint:"It means: " + c.english,why:means};
+    if (reply) return {...base,type:"write",kind:"own",skill:"Jawab soalan",asked:reply.ask,use:reply.use,count:reply.count,starter:reply.starter,model:reply.model,hint:means};
     return {...base,type:"write",kind:"own",skill:"Bina ayat",ask:c.ask,starter:c.starter,model:c.model,hint:means};
   }
 
@@ -197,15 +206,23 @@
   }
 
   // One sprint: four words, met three times. Recall the meaning, use them in gaps, then build and write with them.
-  function build(past = {}, memory = {}, random = Math.random) {
-    const M = window.soloMemory, words = M.pick(memory);
-    const recall = shuffle(words,random), gaps = shuffle(words,random);
-    // The word he has just recalled should not be the first gap.
-    if (gaps[0] === recall[3]) gaps.push(gaps.shift());
-    const story = M.story(words,past.recent || [],random), fit = M.stories.find(s => s.id === story).fit;
-    const order = shuffle(words,random).sort((a,b) => fit.includes(a) - fit.includes(b));
-    return [...recall.map(w => "r-" + w), ...gaps.map(w => "g-" + w), "b-" + order[0], "b-" + order[1], "o-" + order[2], story];
+  // Five meanings, four uses, then a sentence to build, one of his own and a mini karangan.
+  const sizes = [5,4,3];
+  function build(past = {}, memory = {}, random = Math.random, today) {
+    const M = window.soloMemory, words = M.pick(memory,today), told = past.told || [];
+    const recall = shuffle(words,random);
+    // How often he has met a word decides which of its three sentences comes now.
+    const met = w => memory[w] ? memory[w].days.length + (memory[w].miss || 0) : 0;
+    const use = w => {
+      const asks = M.cards.get(w).reply && met(w), n = (met(w) - (asks ? 1 : 0)) % 3;
+      return (asks ? "a" : "g") + (n ? n+1 : "") + "-" + w;
+    };
+    const mixed = shuffle(words,random), build = mixed.pop();
+    // The word he has just recalled should not be the first one he uses.
+    if (mixed[0] === recall[4]) mixed.push(mixed.shift());
+    const own = mixed.find(w => !(past.own || []).includes(w)) || mixed[0];
+    return [...recall.map(w => "r-" + w), ...mixed.map(use), "b-" + build, "o-" + own, M.story(words,told,random)];
   }
 
-  window.soloContent = {get, build, shuffle, words, ids: [...table.keys()]};
+  window.soloContent = {get, build, shuffle, words, ids: [...table.keys()], sizes};
 })();

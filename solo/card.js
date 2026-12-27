@@ -5,13 +5,15 @@
   const card = document.querySelector("#solo-card");
   if (!card) return;
   const key = "bm-sprinter.solo.v1";
+  // Each saved sprint knows how many questions its stops have; older ones have four in each.
+  const stopOf = run => { const [a,b] = run.sizes || [4,4], i = run.index || 0; return i < a ? 1 : i < a+b ? 2 : 3; };
   function update() {
     const store = window.practiceStore;
     let run;
     try { run = JSON.parse(store.getItem(key) || "null"); } catch { run = null; }
     const state = !run ? "Not started"
       : run.phase === "submitted" ? "Sent ✓"
-      : ["driving","pit stop","timed"].includes(run.phase) ? "Stop " + (Math.floor((run.index || 0) / 4) + 1) + " of 3"
+      : ["driving","pit stop","timed"].includes(run.phase) ? "Stop " + stopOf(run) + " of 3"
       : store.role === "student" ? "Ready to send" : "Practice finished";
     card.querySelector("b").textContent = window.christmas.festive() ? "Christmas homework · Solo Sprint" : "Solo Sprint";
     card.querySelector("small").textContent = state;

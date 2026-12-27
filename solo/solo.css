@@ -98,6 +98,7 @@ body[data-view=question] #practice, body[data-view=pit] #practice { display: non
 #sprint .title h1 { color: #fff; font-size: clamp(2.7rem, 8.4vw, 5rem); line-height: 1; letter-spacing: -.02em; paint-order: stroke fill; -webkit-text-stroke: 12px #1b4f9c; text-shadow: 0 7px 0 #143c79, 0 16px 26px #143c7959; }
 .title p { display: inline-block; margin-top: 16px; padding: 7px 18px; border-radius: 99px; background: #ffffffe0; color: var(--ink); font-weight: 650; font-size: 1.08rem; }
 :is(.start, .finish) .window { flex: 1; min-height: 38svh; margin-inline: calc(-1*var(--side)) -16px; }
+.finish .window { min-height: 35svh; }
 .dock { display: grid; gap: 14px; width: min(100%, 62rem); margin-inline: auto; padding: 16px; border: 1px solid #fff; border-radius: 32px; background: #fffffff2; box-shadow: var(--card-shadow); text-align: center; }
 .stops { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; }
 .stops li { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 8px; border-radius: 22px; background: #edf6ff; text-align: left; }
@@ -134,6 +135,10 @@ body[data-view=question] #practice, body[data-view=pit] #practice { display: non
 .helpers b { display: inline-block; margin: 2px; padding: 3px 12px; border-radius: 99px; background: #e3f1ff; color: #0f4b92; }
 .opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; }
 #sprint .opt { position: relative; display: flex; align-items: center; justify-content: center; min-height: 76px; padding: .6rem 1.7rem; border-radius: 22px; background: #fff; color: var(--ink); font-size: clamp(1.12rem, 2.6vw, 1.4rem); text-align: center; box-shadow: inset 0 0 0 2px #bcd6f0, 0 6px 0 #bcd6f0; }
+/* Whole answers read best one under the other. */
+.q-reply .opts { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+#sprint .q-reply .opt { min-height: 62px; justify-content: flex-start; padding: .5rem 2.2rem .5rem 1.2rem; font-size: 1.12rem; text-align: left; }
+#sprint mark { padding: 0 .25em; border-radius: 8px; background: #ffe9a8; color: inherit; }
 .opts.live .opt:enabled { touch-action: none; cursor: grab; }
 #sprint .opt:active:enabled { transform: translateY(4px); box-shadow: inset 0 0 0 2px #bcd6f0, 0 2px 0 #bcd6f0; }
 #sprint .opt[aria-pressed=true] { background: #e1f0ff; box-shadow: inset 0 0 0 3px #1f78d6, 0 6px 0 #1f78d6; color: #0b3f80; }
@@ -193,9 +198,12 @@ body.aiming .window::after { content: ""; position: absolute; inset: 6px 14px 14
 .flakes .on { background: #1f78d6; box-shadow: none; color: #fff; }
 .flakes .symbol { width: 1.25rem; height: 1.25rem; }
 .meet .grow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.grow li { padding: 10px 8px; }
-.grow .flakes { margin: 6px auto 0; }
-.grow .flakes i { width: 28px; height: 28px; }
+.grow li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding: 6px 12px; text-align: left; }
+.grow li:last-child:nth-child(odd) { grid-column: 1/-1; }
+.grow b { margin: 0; }
+.grow small { grid-row: 2; }
+.grow .flakes { grid-area: 1 / 2 / 3; margin: 0; }
+.grow .flakes i { width: 24px; height: 24px; }
 .note.good { background: #dcf8ea; color: #07663f; }
 .note.retry { background: #fff3da; color: #7a4600; }
 .note:is(.show, .hint) { background: #e3f1ff; color: #0f56a8; }
@@ -285,16 +293,11 @@ body.aiming .window::after { content: ""; position: absolute; inset: 6px 14px 14
   .finish .dock:has(.meet) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); align-items: center; }
   .finish .dock:has(.meet) .coachlink { grid-column: 1/-1; }
   .finish .dock { gap: 2px 20px; padding-block: 12px 6px; }
-  .finish .window { min-height: 38svh; }
-  .grow li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding: 6px 12px; text-align: left; }
-  .grow b { margin: 0; }
-  .grow small { grid-row: 2; }
-  .grow .flakes { grid-area: 1 / 2 / 3; margin: 0; }
-  .grow .flakes i { width: 24px; height: 24px; }
+  .finish .window { min-height: 33svh; }
 }
 @media (min-width: 52rem) and (max-width: 74rem) and (orientation: landscape) { .face { width: 68px; height: 68px; } .where span { display: none; } }
 @media (min-width: 52rem) and (max-height: 48rem) and (orientation: landscape) {
-  .finish .window { min-height: 29svh; }
+  .finish .window { min-height: 21svh; }
   .body { gap: 14px; }
   #sprint .opt { min-height: 66px; }
   .friend-card .face { width: 108px; height: 108px; }
