@@ -158,7 +158,25 @@
     ...legacy.map((task,i) => ["old-" + (i+1), {...task,kind:"old"}])
   ]);
 
+  // Memory words: r- recall the meaning, g- fill the gap, b- build the sentence, o- write your own.
+  function memoryTask(id) {
+    const memory = window.soloMemory, story = memory.stories.find(s => s.id === id);
+    if (story) return {id,type:"write",kind:"story",skill:"Karangan",points:3,...story,hint:"Answer each box with a short sentence.",why:"Three short sentences make a story."};
+    const c = /^[rgbo]-/.test(id) && memory.cards.get(id.slice(2));
+    if (!c) return;
+    const means = "“" + c.word + "” means " + c.meaning + ".", base = {id,word:c.word,points:1};
+    if (id[0] === "r") return {...base,type:"recall",kind:"recall",skill:"Remember",meaning:c.meaning,
+      options:[c.meaning,...c.near.map(w => memory.cards.get(w).meaning)],accept:[c.meaning],hint:c.clue};
+    if (id[0] === "g") return {...base,type:"choice",kind:"cloze",skill:"Missing word",text:c.text,options:[c.word,...c.near],accept:[c.word],
+      hint:"Remember the clue. " + c.clue,why:means};
+    if (id[0] === "b") return {...base,type:"tiles",skill:"Word order",tiles:c.tiles,accept:[c.tiles.join(" ")],meaning:c.english,
+      hint:"It means: " + c.english,why:means};
+    return {...base,type:"write",kind:"own",skill:"Bina ayat",ask:c.ask,starter:c.starter,model:c.model,hint:means};
+  }
+
   function get(id) {
+    const task = memoryTask(id);
+    if (task) return task;
     if (id.startsWith("w-")) {
       const word = id.slice(2), item = window.wordBank.get(word);
       if (!words[word] || !item) return;
@@ -178,28 +196,15 @@
     return a;
   }
 
-  // Lower tier first, random inside a tier. Anything from the last sprint waits, unless it was missed.
-  function choose(pool, amount, tier, avoid, random) {
-    const mixed = shuffle(pool,random).sort((a,b) => tier(a) - tier(b));
-    const fresh = mixed.filter(x => !avoid(x));
-    return (fresh.length >= amount ? fresh : [...fresh, ...mixed.filter(avoid)]).slice(0,amount);
-  }
-
-  // past: {recent:[ids from the last sprint], missed:[picture words]}. stats: Word bank history, read only.
-  function build(past = {}, stats = {}, random = Math.random) {
-    const recent = new Set(past.recent || []), missed = new Set(past.missed || []);
-    const weak = w => {
-      const s = stats[w];
-      return !!s && s.tries > 0 && (!s.streak || s.hits / s.tries < .7);
-    };
-    const picked = choose(Object.keys(words), 4, w => missed.has(w) ? 0 : weak(w) ? 1 : 2,
-      w => recent.has("w-" + w) && !missed.has(w), random);
-    const missing = ["a","b","c","d"].map(group =>
-      choose(cloze.map(row => row[0]).filter(id => id[0] === group), 1, () => 0, id => recent.has(id), random)[0]);
-    const order = choose(tiles.map(row => row[0]).filter(id => !missing.includes(table.get(id).clash)), 2,
-      () => 0, id => recent.has(id), random);
-    const writing = [why,story].map(list => choose(list.map(row => row[0]), 1, () => 0, id => recent.has(id), random)[0]);
-    return [...shuffle(picked,random).map(w => "w-" + w), ...missing, ...order, ...writing];
+  // One sprint: four words, met three times. Recall the meaning, use them in gaps, then build and write with them.
+  function build(past = {}, memory = {}, random = Math.random) {
+    const M = window.soloMemory, words = M.pick(memory);
+    const recall = shuffle(words,random), gaps = shuffle(words,random);
+    // The word he has just recalled should not be the first gap.
+    if (gaps[0] === recall[3]) gaps.push(gaps.shift());
+    const story = M.story(words,past.recent || [],random), fit = M.stories.find(s => s.id === story).fit;
+    const order = shuffle(words,random).sort((a,b) => fit.includes(a) - fit.includes(b));
+    return [...recall.map(w => "r-" + w), ...gaps.map(w => "g-" + w), "b-" + order[0], "b-" + order[1], "o-" + order[2], story];
   }
 
   window.soloContent = {get, build, shuffle, words, ids: [...table.keys()]};

@@ -3,6 +3,7 @@
 (() => {
   const store = window.practiceStore;
   const content = window.soloContent;
+  const memory = window.soloMemory;
   const student = store.role === "student";
   const key = "bm-sprinter.solo.v1";
   const main = document.querySelector("#solo");
@@ -15,13 +16,15 @@
   const esc = s => String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
   const levels = ["independent","assisted","guided"];
   const label = s => s[0].toUpperCase() + s.slice(1);
-  const stopNames = ["Words","Missing word","Sentences"];
+  const newNames = ["Remember","Use it","Sentences"], oldNames = ["Words","Missing word","Sentences"];
+  // Sprints started before the memory words keep their own names.
+  const stopName = i => (run && isOpen() && !run.items[0].q.startsWith("r-") ? oldNames : newNames)[i];
   const praise = ["Direct hit!","You got it!","Great throw!","Lovely work!"];
   const friends = window.snowFriends.list;
   const sound = window.snowSound;
   const hud = document.querySelector("#hud");
   const normalize = s => s.trim().toLowerCase().replace(/[.!?]+$/,"").replace(/\s+/g," ");
-  const auto = (q,s) => s.trim() && q.accept ? Number(q.accept.some(v => normalize(v) === normalize(s))) : null;
+  const auto = (q,s) => q.kind === "recall" ? (s.trim() ? Number(s === q.meaning || memory.knows(q.word,s)) : null) : s.trim() && q.accept ? Number(q.accept.some(v => normalize(v) === normalize(s))) : null;
   const wordCount = s => s.trim().split(/\s+/).filter(w => /\p{L}/u.test(w)).length;
   const def = a => content.get(a.q);
   const lapOf = i => Math.floor(i/4);
@@ -30,6 +33,7 @@
   const paths = {
     arrow: '<path d="M4 16h23m-10-10 10 10-10 10"/>',
     check: '<path d="m6 17 7 7L27 9"/>',
+    flake: '<path d="M16 3v26M4.700 9.500l22.600 13M27.300 9.500 4.700 22.500M12 5l4 4 4-4M12 27l4-4 4 4"/>',
     cross: '<path d="m8 8 16 16M24 8 8 24"/>',
     again: '<path d="M7 12a10 10 0 1 1-1 8M7 4v8h8"/>',
     bulb: '<path d="M11 22c0-4-4-5-4-11a9 9 0 0 1 18 0c0 6-4 7-4 11zm1 5h8m-6 4h4"/>',
@@ -134,25 +138,24 @@
     const missed = [...new Set([...missedWords(), ...(run.past?.missed || []).filter(w => !gotRight.includes(w))])];
     return {recent:run.items.map(a => a.q).filter(id => !id.startsWith("old-")), missed:missed.slice(0,8)};
   }
-  function wordStats() {
-    try { return JSON.parse(store.getItem("bm-sprinter.reef.v1") || "null")?.stats || {}; }
-    catch { return {}; }
-  }
   function startRun() {
     since = null;
     const past = nextPast();
     // Each new sprint brings the friends back in other colours.
     const round = run && !isOpen() ? (run.round || 0)+1 : run?.round || 0;
-    run = {v:2, round, wear:[null,null,null], id:crypto.randomUUID(), phase:"driving", start:Date.now(), index:0, active:0, past,
-      items:content.build(past,wordStats()).map(newItem), gifts:[false,false,false]};
+    run = {v:2, round, wear:[null,null,null], id:crypto.randomUUID(), phase:"driving", start:Date.now(), index:0, active:0, past, memory:run?.memory || {},
+      items:content.build(past,run?.memory).map(newItem), gifts:[false,false,false]};
     atStart = checking = lastPit = false;
     taps = streak = 0;
     persist();
     render();
   }
 
-  const missedWords = () => run.items.filter(a => a.done && a.mark !== 1 && def(a).kind === "word").map(a => def(a).word);
+  const missedWords = () => run.items.filter(a => a.done && a.mark !== 1 && ["word","recall"].includes(def(a).kind)).map(a => def(a).word);
+  const runWords = () => run.items.filter(a => def(a).kind === "recall").map(a => def(a).word);
   function question(q,a) {
+    if (q.kind === "recall") return "Remember · " + q.word;
+    if (q.kind === "own") return "Tulis satu ayat dengan perkataan “" + q.word + "”.";
     if (q.kind === "word") return "Picture word · " + q.meaning;
     if (q.kind === "cloze") return "Missing word · " + q.text + " · " + a.o.map(i => q.options[i]).join(" / ");
     if (q.kind === "why") return q.facts + " " + q.ask;
@@ -202,7 +205,8 @@
     if (screen() !== "question") return 0;
     const a = run.items[run.index], q = def(a);
     if (a.done || a.improve) return 0;
-    if (q.type === "choice") return a.pick === null ? 0 : .55;
+    if (q.type === "recall" && !a.tries) return a.paper ? .55 : Math.min(1,a.draft.trim().length/8)*.55;
+    if (q.type === "choice" || q.type === "recall") return a.pick === null ? 0 : .55;
     if (q.type === "tiles") return a.tries && picked(q,a) === a.last ? 0 : a.chosen.length/q.tiles.length*.8;
     const text = q.kind === "story" ? a.boxes.join(" ") : a.draft;
     return a.paper ? 1 : Math.min(1,wordCount(text)/(q.points > 1 ? 14 : 7));
@@ -250,7 +254,7 @@
       </div>
       <div class="window" data-scene></div>
       <div class="dock">
-        <ol class="stops" aria-label="Your three stops">${stopNames.map((label,i) => {
+        <ol class="stops" aria-label="Your three stops">${[0,1,2].map(stopName).map((label,i) => {
           const free = isFree(i), done = open ? answered(i) : 0;
           return `<li class="${free ? "free" : i === lap ? "now" : ""}" ${i === lap ? 'aria-current="step"' : ""}>
             <span class="face${free ? "" : " frozen"}">${portrait(i,{wear:free ? run?.wear?.[i] : null})}</span>
@@ -268,7 +272,7 @@
     hud.hidden = !play;
     if (!play) return;
     const lap = nowLap(), items = run.items.slice(lap*4,lap*4+4), stars = starCount();
-    hud.innerHTML = `<p class="where"><b>Stop ${lap+1}</b><span>${run.items[0].q.startsWith("old-") ? "Saved sprint" : stopNames[lap]}</span></p>
+    hud.innerHTML = `<p class="where"><b>Stop ${lap+1}</b><span>${run.items[0].q.startsWith("old-") ? "Saved sprint" : stopName(lap)}</span></p>
       <ol class="marks" aria-label="Question ${Math.min(4,run.index-lap*4+1)} of 4">${items.map((a,i) => `<li class="${a.done ? starred(a) ? "star" : a.first ? "done" : "" : i+lap*4 === run.index && view === "question" ? "here" : ""}">${a.done ? a.first ? icon(starred(a) ? "star" : "check") : "–" : i+1}</li>`).join("")}</ol>
       <p class="stars" aria-label="${stars} ${stars === 1 ? "star" : "stars"}">${icon("star")}<b>${stars}</b></p>`;
   }
@@ -296,7 +300,7 @@
       const state = right ? "right" : wrong ? "wrong" : off.includes(i) ? "gone" : "";
       const note = right ? "Correct answer" : wrong ? "Not this one" : off.includes(i) ? "Removed" : "";
       return `<button type="button" class="opt ${state}" data-pick="${i}" aria-pressed="${a.done ? word === a.last : a.pick === i}"
-        ${a.done || off.includes(i) ? "disabled" : ""}><span ${ms}>${esc(word)}</span>${right ? icon("check") : wrong ? icon("cross") : ""}${note ? `<span class="sr-only">${note}</span>` : ""}</button>`;
+        ${a.done || off.includes(i) ? "disabled" : ""}><span ${q.kind === "recall" ? "" : ms}>${esc(word)}</span>${right ? icon("check") : wrong ? icon("cross") : ""}${note ? `<span class="sr-only">${note}</span>` : ""}</button>`;
     }).join("")}</div>`;
   }
   function tiles(q,a) {
@@ -307,9 +311,10 @@
       ${a.done ? "" : `<div class="bank" aria-label="Words" role="group">${bank.map(i => tile(i,false)).join("")}</div>
       <p class="small">Tap a word in your sentence to take it back.</p>`}`;
   }
-  const picked = (q,a) => q.type === "choice" ? a.pick === null ? "" : q.options[a.pick]
+  const picked = (q,a) => q.type === "choice" || q.type === "recall" && a.tries ? a.pick === null ? "" : q.options[a.pick]
     : q.type === "tiles" ? a.chosen.map(i => q.tiles[i]).join(" ") : a.draft.trim();
   function canCheck(q,a) {
+    if (q.type === "recall") return a.tries ? a.pick !== null : !!a.paper || !!a.draft.trim();
     if (q.type === "tiles") return a.chosen.length === q.tiles.length && picked(q,a) !== a.last;
     return !!picked(q,a) && (!a.tries || normalize(picked(q,a)) !== normalize(a.last));
   }
@@ -332,8 +337,31 @@
     return a.hint ? note("hint","Hint",`<p>${esc(q.hint)}</p>`) : "";
   }
 
+  // Snowflakes: one for each different day he remembered the word without a clue.
+  function flakes(word) {
+    const n = memory.grown(run.memory,word);
+    return `<span class="flakes" role="img" aria-label="Remembered on ${n} of ${memory.goal} days">${[1,2,3].map(i => `<i class="${i <= n ? "on" : ""}">${icon("flake")}</i>`).join("")}</span>`;
+  }
+  // First the word alone. He types what it means; choices only come after a real try.
+  function recall(q,a) {
+    if (a.done) {
+      const c = memory.cards.get(q.word), known = auto(q,a.last) === 1, own = known && a.tries === 1 && !a.paper && !a.hint;
+      const art = window.wordBank.has(c.picture) ? `<span class="art">${window.wordPicture(c.picture)}</span>` : c.emoji ? `<span class="art emoji" aria-hidden="true">${c.emoji}</span>` : "";
+      return `<div class="reveal">${art}<div>
+          <p class="mean">${esc(q.meaning)}</p>
+          ${c.root ? `<p class="family"><span ${ms}>${c.root} → ${c.word}</span></p>` : ""}
+          <p class="example" ${ms}>${esc(c.model)}</p></div></div>
+        <div class="note ${known ? "good" : "show"}">${icon(known ? "check" : "bulb")}<div><b>${own ? "You remembered it!" : known ? "Yes, that is it." : "This is what it means."}</b>
+          <p>${own ? "Three different days make it yours." : "Say the word and its meaning once. It will come back another day."}</p></div>${flakes(q.word)}</div>`;
+    }
+    if (a.tries) return note(a.paper ? "hint" : "retry",a.paper ? "Which one did you write?" : "Not sure about that one.",a.paper ? "" : `<p>${esc(q.hint)}</p>`) + choices(q,a);
+    return `<input data-field="draft" ${field} aria-label="What does it mean?" maxlength="60" placeholder="Type what it means…" value="${esc(a.draft)}">
+      <label class="paper"><input type="checkbox" data-paper ${a.paper ? "checked" : ""}> I wrote the meaning on paper</label>
+      <p class="nudge" data-nudge></p>${a.hint ? note("hint","Clue",`<p>${esc(q.hint)}</p>`) : ""}`;
+  }
+
   function writing(q,a) {
-    const why = q.kind === "why";
+    const why = q.kind === "why" || q.kind === "own";
     if (a.done) {
       return `<p class="small">Your answer</p><p class="yours" ${a.paper ? "" : ms}>${esc(a.revision && a.help ? a.revision : a.first)}</p>
         ${note("good","Saved. Nice work!", why ? `<p>One way to say it:</p><p><strong ${ms}>${esc(q.model)}</strong></p>` : "<p>You finished a whole answer.</p>")}`;
@@ -350,24 +378,29 @@
           ${a.hint ? `<small lang="en">${esc(english)}</small>` : ""}
           <textarea data-field="${i}" ${ms} ${field} rows="1" maxlength="290" placeholder="${esc(starter)}">${esc(a.boxes[i])}</textarea></label>`).join("")
       : `<textarea data-field="draft" ${ms} ${field} aria-label="Your answer in Malay" rows="${q.points > 1 ? 5 : 3}" maxlength="${q.points > 1 ? 900 : 350}" placeholder="Write here…">${esc(a.draft)}</textarea>`;
-    return `${q.kind === "why" && a.hint ? note("hint","In English",`<p>${esc(q.hint)}</p>`) : ""}
+    const help = q.kind === "own" ? note("hint","Start like this",`<p><strong ${ms}>${esc(q.starter)} …</strong></p><p>${esc(q.hint)}</p>`) : note("hint","In English",`<p>${esc(q.hint)}</p>`);
+    return `${why && a.hint ? help : ""}
       ${boxes}
       <label class="paper"><input type="checkbox" data-paper ${a.paper ? "checked" : ""}> Written on paper</label>
       <p class="nudge" data-nudge></p>`;
   }
 
+  // A gap at the start of a sentence shows its word with a capital letter.
+  const inGap = (q,word) => /(^|[.?!] )____/.test(q.text) ? word.charAt(0).toUpperCase() + word.slice(1) : word;
   function ask(q,a) {
+    if (q.kind === "recall") return ["What does this word mean?", `<h1 tabindex="-1" class="bigword" ${ms}>${esc(q.word)}</h1>`];
+    if (q.kind === "own") return ["Write one sentence with this word", `<h1 tabindex="-1" class="bigword small-word" ${ms}>${esc(q.word)}</h1><p class="idea">${esc(q.ask)}</p>`];
     if (q.kind === "word") return ["Throw the right Malay word", `<div class="picture">${window.wordPicture(q.word)}</div>
       <h1 tabindex="-1" class="meaning">${esc(q.meaning)}</h1>`];
     if (q.kind === "cloze") {
       const [before,after] = q.text.split("____");
-      const fill = a.done ? q.accept[0] : picked(q,a);
+      const fill = inGap(q,a.done ? q.accept[0] : picked(q,a));
       return ["Throw the missing word", `<h1 tabindex="-1" class="sentence" ${ms}>${esc(before)}<span class="blank" data-blank>${fill ? esc(fill) : '<span class="sr-only">blank</span>'}</span>${esc(after)}</h1>`];
     }
     if (q.kind === "why") return ["Answer in Malay", `<p class="facts" ${ms}>${esc(q.facts)}</p><h1 tabindex="-1" class="sentence" ${ms}>${esc(q.ask)}</h1>`];
     if (q.kind === "story") return ["Tell a little story", `<h1 tabindex="-1" class="sentence" ${ms}>${esc(q.title)}</h1>
       ${a.hint ? `<p lang="en">${esc(q.en)}</p>` : ""}
-      <p class="helpers">Words to use: ${q.helpers.map(w => `<b ${ms}>${w}</b>`).join(" ")}</p>`];
+      <p class="helpers">Words to use: ${(q.helpers || memory.helpers(q.id,runWords())).map(w => `<b ${ms}>${w}</b>`).join(" ")}</p>`];
     if (q.kind === "old") return [q.type === "tiles" ? "Tap the words in order" : "Answer in Malay",
       `<h1 tabindex="-1" class="sentence" ${ms}>${esc(q.prompt)}</h1>${q.cue ? `<p class="meaning">${esc(q.cue)}</p>` : ""}`];
     return ["Tap the words in order, then throw", '<h1 tabindex="-1" class="sentence">Build the sentence</h1>'];
@@ -375,7 +408,7 @@
   function card() {
     const a = run.items[run.index], q = def(a);
     const [instruction,prompt] = ask(q,a);
-    const answer = q.type === "choice" ? choices(q,a) + feedback(q,a)
+    const answer = q.type === "recall" ? recall(q,a) : q.type === "choice" ? choices(q,a) + feedback(q,a)
       : q.type === "tiles" ? tiles(q,a) + feedback(q,a)
       : q.type === "type" ? `<input data-field="draft" ${ms} ${field} aria-label="Your answer" maxlength="70" placeholder="Type the Malay word…" value="${esc(a.done ? a.last : a.draft)}" ${a.done ? "disabled" : ""}>${feedback(q,a)}`
       : writing(q,a);
@@ -386,14 +419,15 @@
       : q.type !== "write" ? button("check", throwIt, "go", canCheck(q,a) ? "" : "disabled")
       : a.improve ? button("keep","Keep mine","go alt") + button("better","Save better answer")
       : button("save", throwIt);
-    const tip = !a.done && !a.tries && q.type === "choice" && run.index % 4 === 0 ? '<p class="tip">Drag a word onto the ice, or tap it and press Throw.</p>'
+    const tip = q.kind === "recall" ? !a.done && !a.tries && run.index === 0 ? '<p class="tip">Think first. English or Chinese is fine, and spelling does not matter.</p>' : ""
+      : !a.done && !a.tries && q.type === "choice" && run.index % 4 === 0 ? '<p class="tip">Drag a word onto the ice, or tap it and press Throw.</p>'
       : !a.done && !a.improve && q.type === "write" ? '<p class="tip">Your snowball grows as you write.</p>' : "";
     return `<div class="play">
       <div class="window" data-scene></div>
       <section class="sheet q-${q.kind || q.type}">
         <div class="body"><div class="prompt"><p class="eyebrow">${instruction}</p>${prompt}</div><div class="answer">${answer}${tip}</div></div>
         <div class="actions">
-          <div class="quiet">${a.done || a.improve ? "" : (q.hint ? button("hint", icon("bulb") + (a.hint ? "Hint shown" : "Hint"), "quietbtn", a.hint || a.tries && q.type !== "write" ? "disabled" : "") : "") + button("skip","Skip","quietbtn")}</div>
+          <div class="quiet">${a.done || a.improve ? "" : (q.hint ? button("hint", icon("bulb") + (q.kind === "recall" ? a.hint ? "Clue shown" : "Clue" : a.hint ? "Hint shown" : "Hint"), "quietbtn", a.hint || a.tries && q.type !== "write" ? "disabled" : "") : "") + button("skip","Skip","quietbtn")}</div>
           <div class="primary">${primary}</div>
         </div>
       </section>
@@ -430,8 +464,8 @@
   }
 
   function finish() {
-    const stars = starCount();
-    const cards = missedWords().slice(0,4).map(word => `<li>${window.wordPicture(word)}<b ${ms}>${word}</b><small>${esc(window.wordBank.get(word).meaning)}</small></li>`).join("");
+    const stars = starCount(), words = runWords(), kept = Object.keys(run.memory || {}).filter(w => memory.grown(run.memory,w) >= memory.goal).length;
+    const cards = words.length ? words.map(w => `<li><b ${ms}>${w}</b><small>${esc(memory.cards.get(w).meaning)}</small>${flakes(w)}</li>`).join("") : missedWords().slice(0,4).map(word => `<li>${window.wordPicture(word)}<b ${ms}>${word}</b><small>${esc(window.wordBank.get(word).meaning)}</small></li>`).join("");
     const state = !student ? '<p class="sent">Practice only. Nothing is sent.</p>'
       : run.phase === "submitted" ? `<p class="sent ok">${icon("check")} Sent to your coach</p>`
       : run.phase === "queued" ? `<p class="laststep">${icon("send")} Last step: send it to your coach</p><div id="send-slot"></div>`
@@ -446,7 +480,7 @@
           ${state}
           ${run.phase === "submitted" || !student ? button("again","New rescue") : ""}
         </div>
-        ${cards ? `<div class="meet"><h2>Words to meet again</h2><ul>${cards}</ul></div>` : ""}
+        ${cards ? `<div class="meet"><h2>${!words.length ? "Words to meet again" : kept ? kept + (kept === 1 ? " word is yours to keep" : " words are yours to keep") : "Your words today"}</h2><ul class="${words.length ? "grow" : ""}">${cards}</ul></div>` : ""}
         <p class="coachlink">${button("coach","Coach here? Check together","linkbtn")}</p>
       </div>
     </div>`;
@@ -462,7 +496,7 @@
   }
   function prompt(q,a) {
     if (q.kind === "word") return `Picture word: <strong lang="en">${esc(q.meaning)}</strong>`;
-    return `<span ${ms}>${esc(q.kind === "old" ? [q.prompt,q.cue].filter(Boolean).join(" · ") : question(q,a).replace(/^(Missing word|Susun perkataan) · /,""))}</span>`;
+    return `<span ${ms}>${esc(q.kind === "old" ? [q.prompt,q.cue].filter(Boolean).join(" · ") : question(q,a).replace(/^(Missing word|Susun perkataan|Remember) · /,""))}</span>`;
   }
   function row(i) {
     const a = run.items[i], q = def(a);
@@ -470,7 +504,7 @@
     return `<article data-item="${i}">
       <p class="asked">${prompt(q,a)}</p>
       <p class="eyebrow">First answer</p>
-      <p class="yours" ${a.paper ? "" : ms}>${esc(a.first) || "—"}</p>
+      <p class="yours" ${a.paper || q.kind === "recall" ? "" : ms}>${esc(a.first) || "—"}</p>
       ${a.first ? `<div class="pair">${select(i,"support","First try",help,a.support)}${marks(i,"mark",a.mark)}</div>` : "<p>Left blank</p>"}
       ${q.accept ? `<p>Expected · <span ${ms}>${esc(q.accept.join(" / "))}</span></p>`
         : `${q.model ? `<p>One way · <span ${ms}>${esc(q.model)}</span></p>` : ""}<p>${q.points > 1 ? "1 point per sentence that makes sense, up to " + q.points + "." : "1 point for a complete sentence that makes sense."}</p>`}
@@ -579,10 +613,21 @@
     pop(own ? icon("star") + (streak > 1 ? streak + " in a row!" : "On your own!") : solved ? "Crack!" : "Not yet", own ? "gold" : solved ? "ice" : "soft", lap);
   }
 
+  // Remembering means typing the meaning himself, with no clue and no choices.
+  function remember(q,a) {
+    const own = !!a.first && a.mark === 1 && !a.paper && a.support === "independent";
+    memory.mark(run.memory ||= {},q.word,own);
+  }
   function check(q,a,from) {
     if (busy || !canCheck(q,a)) return;
-    const value = picked(q,a), right = auto(q,value);
-    if (!a.tries) {
+    if (q.kind === "recall" && !a.tries && !a.paper && memory.echo(q.word,a.draft))
+      return nudge("That is the Malay word. What does it mean?", "[data-field]");
+    const onPaper = q.kind === "recall" && a.paper;
+    const value = onPaper && !a.tries ? "On paper" : picked(q,a), right = onPaper && !a.tries ? null : auto(q,value);
+    if (onPaper && a.tries) {
+      a.first = "On paper, then chose: " + value;
+      a.mark = right;
+    } else if (!a.tries) {
       a.first = value;
       a.mark = right;
       a.support = a.hint ? "assisted" : "independent";
@@ -595,9 +640,13 @@
     a.last = value;
     a.pick = null;
     a.done = right === 1 || a.tries > 1;
+    if (a.done && q.kind === "recall") remember(q,a);
+    // A gap he missed brings the word back the next day.
+    if (a.done && q.kind === "cloze" && a.mark !== 1 && run.memory?.[q.word]) run.memory[q.word].due = memory.later(memory.day(),1);
     persist();
+    if (onPaper && !a.done) { render(".opt:enabled"); return speak(); }
     launch(a,from,() => {
-      render(a.done ? "[data-action=next]" : q.type === "choice" ? ".opt:enabled" : q.type === "tiles" ? ".tile" : "[data-field]");
+      render(a.done ? "[data-action=next]" : ["choice","recall"].includes(q.type) ? ".opt:enabled" : q.type === "tiles" ? ".tile" : "[data-field]");
       speak();
       showResult();
     });
@@ -618,6 +667,8 @@
     } else {
       text = a.draft.trim();
       const reason = q.kind === "why" && /^kerana\b/i.test(text);
+      const root = q.kind === "own" && memory.cards.get(q.word).root;
+      if (q.kind === "own" && ![q.word,root].some(w => w && text.toLowerCase().includes(w))) return nudge("Put “" + q.word + "” in your sentence.", "[data-field]");
       if (wordCount(text) < (reason ? 2 : 3)) return nudge("Write a little more. Try at least 3 words.", "[data-field]");
     }
     a.first = text;
@@ -733,6 +784,7 @@
     if (action === "skip") {
       a.done = a.first ? true : "skip";
       a.improve = false;
+      if (q.kind === "recall") remember(q,a);
       return advance();
     }
     if (action === "hint") {
@@ -772,7 +824,7 @@
     persist();
     root.querySelectorAll(".opt").forEach(el => el.setAttribute("aria-pressed", String(el === b)));
     const blank = root.querySelector("[data-blank]");
-    if (blank) blank.textContent = q.options[a.pick];
+    if (blank) blank.textContent = inGap(q,q.options[a.pick]);
     root.querySelector("[data-action=check]").disabled = !canCheck(q,a);
     showWorld();
   }
@@ -884,8 +936,10 @@
   root.addEventListener("change", e => {
     const el = e.target;
     if (el.matches("[data-paper]")) {
-      run.items[run.index].paper = el.checked;
+      const a = run.items[run.index], button = root.querySelector("[data-action=check]");
+      a.paper = el.checked;
       persist();
+      if (button) button.disabled = !canCheck(def(a),a);
       world?.show({loaded:loadedSize()});
     } else if (checking && el.matches("select")) {
       const k = el.dataset.key, i = Number(el.dataset.id), a = run.items[i];
