@@ -52,6 +52,14 @@
 .w1-words button:active { transform: scale(.96); }
 .w1-words button[aria-pressed="true"] { border-color: var(--mint); background: #155442; color: #dcfff0; }
 
+.w1-word-bank > .w1-meaning { color: var(--mint); font-size: 1.1rem; }
+.w1-meaning:empty { display: none; }
+.w1-word-bank:has(.w1-meaning:not(:empty)) > #w1-word-label { display: none; }
+.trip-picture { display: block; inline-size: 100%; block-size: auto; border-radius: var(--r-m); font-family: var(--font-round); }
+.w1-work .bm-prompt { white-space: pre-line; }
+.w1-english summary { min-block-size: 44px; padding-block: 10px; color: var(--ice); font-size: .95rem; }
+.w1-english p { margin-block-end: var(--s2); }
+
 .w1-item-toolbar:has(nav[hidden] + button[hidden]) { display: none; }
 .w1-item-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s2); margin-block-end: var(--s2); }
 .w1-items { display: flex; flex-wrap: wrap; gap: var(--s2); }
@@ -128,6 +136,12 @@
   .w1-stage-grid:not(.w1-with-reference) { grid-template-rows: 1fr; align-content: stretch; }
   .w1-work .choice { min-block-size: 80px; font-size: 1.2rem; }
   .w1-work .bm-prompt { font-size: 1.5rem; }
+  .w1-reference:has(.trip-picture) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: var(--s3) var(--s4); }
+  .w1-reference:has(.trip-picture) .w1-passage { font-size: 1.08rem; line-height: 1.5; }
+  .w1-reference:has(.trip-picture) .w1-word-bank { grid-column: 1 / -1; }
+  .w1-stage-grid:has(.trip-picture) .choice { min-block-size: 64px; }
+  .w1-stage-grid:has(.trip-picture) .w1-manual textarea { min-block-size: 64px; }
+  .w1-english + .w1-manual textarea[data-essay] { min-block-size: 13rem; }
 }
 
 /* iPad landscape: everything for one question fits on screen. */
@@ -142,6 +156,10 @@
   .w1-header h1 { margin: 0; font-size: 1.6rem; }
   .w1-header .w1-goal { flex-basis: 100%; }
   .w1-stage { padding-block: var(--s3); }
+  .w1-english + .w1-manual textarea[data-essay] { min-block-size: 12rem; }
+  .w1-reference:has(.trip-picture) { gap: var(--s2); padding: var(--s3); }
+  .w1-reference:has(.trip-picture) .w1-passage { font-size: 1.12rem; line-height: 1.5; }
+  .w1-reference:has(.trip-picture) .w1-words button { padding-inline: 11px; }
   .w1-work .bm-prompt { font-size: 1.6rem; }
   .w1-stage-grid.w1-with-reference { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); align-content: stretch; }
   .w1-with-reference .w1-reference { align-self: start; }
@@ -168,6 +186,7 @@
   .w1-header h1 { font-size: 1.45rem; }
   .week-one-player .w1-steps button { min-block-size: 44px; }
   .w1-stage { padding-block: var(--s2); }
+  .w1-reference:has(.trip-picture) .w1-passage { font-size: 1.05rem; line-height: 1.4; }
   .w1-work .bm-prompt { font-size: 1.4rem; }
   .w1-with-reference .w1-work [data-w1-activity] { display: flex; flex-wrap: wrap; align-content: flex-start; column-gap: var(--s3); }
   .w1-with-reference .w1-work [data-w1-activity] > * { flex: 0 0 100%; min-inline-size: 0; }

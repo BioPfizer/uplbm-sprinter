@@ -47,12 +47,21 @@
     </details>`;
   }
 
-  function notes(progress) {
+  // Week 1 keeps its plan in stage 2 with four notes. Later sessions name the stage that holds the plan.
+  function notes(progress, stage, session) {
+    const from = Number.isInteger(stage) ? stage : 2;
+    const count = Number.isInteger(stage) ? session.stages[stage].items.length : 4;
     return `<aside class="w1-reference"><strong>Your plan</strong>
-      <ol ${ms}>${[0,1,2,3].map(i => {
-        const a = progress.answers["2-" + i];
+      <ol ${ms}>${Array.from({ length: count }, (_, i) => {
+        const a = progress.answers[from + "-" + i];
         return `<li>${safe(a?.draft?.trim() || "Rujuk catatan di atas kertas.")}</li>`;
       }).join("")}</ol></aside>`;
+  }
+
+  // Every sentence starts with a capital letter.
+  function neat(text) {
+    const starts = String(text ?? "").split(/[.!?\n]+/).map(part => part.match(/\p{L}/u)?.[0]).filter(Boolean);
+    return starts.length > 0 && starts.every(letter => letter === letter.toUpperCase());
   }
 
   function meter(item, answer) {
@@ -61,15 +70,20 @@
     const words = text.match(/[a-z]+(?:-[a-z]+)*/g) || [];
     if (item.note) return words.length ? "✓ Idea ready" : "Short notes are enough";
     const sentences = (text.match(/[a-z][^.!?]*[.!?]+/g) || []).length;
-    const goals = [[sentences >= item.sentences && (!item.essay || sentences <= 6),
-      sentences + "/" + (item.essay ? "5–6" : item.sentences) + (item.sentences > 1 ? " sentences" : " sentence")]];
+    const target = item.essay?.words;
+    const goals = [[sentences >= item.sentences && (!item.essay || target || sentences <= 6),
+      sentences + "/" + (item.essay && !target ? "5–6" : item.sentences) + (item.sentences > 1 ? " sentences" : " sentence")]];
+    if (item.neat) goals.push([neat(answer.draft), "Capital letters"]);
     for (const link of item.links || []) goals.push([words.includes(link), link]);
-    if (item.essay) {
+    if (target) {
+      const used = item.essay.joins.filter(join => words.includes(join)).length;
+      goals.push([used >= item.essay.need, used + "/" + item.essay.need + " joining words"], [words.length >= target, words.length + "/" + target + " words"]);
+    } else if (item.essay) {
       const verbs = window.VERBS.slice(0, 12).filter(([, verb]) => words.includes(verb)).length;
       goals.push([verbs >= 3, verbs + "/3 verbs"], [words.includes("kerana") || words.includes("supaya"), "kerana / supaya"]);
     }
     return goals.map(([met, label]) => `<span class="${met ? "met" : ""}">${met ? "✓ " : ""}${label}</span>`).join("") +
-      (item.essay ? `<span>${words.length} words</span>` : "");
+      (item.essay && !target ? `<span>${words.length} words</span>` : "");
   }
 
   function previous(index, old) {

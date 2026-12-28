@@ -6,6 +6,7 @@ const homeScreen = lookup("home-screen");
 const sessionScreen = lookup("session-screen");
 const weekPicker = lookup("week-picker");
 const weekOne = Array.isArray(window.WEEK_ONE) && window.renderWeekOne ? window.WEEK_ONE : [];
+const weekTwo = Array.isArray(window.WEEK_TWO) && window.renderWeekOne ? window.WEEK_TWO : [];
 const reportButton = lookup("week-report-open");
 const raceLabels = ["Kata kerja", "Bina ayat", "Kata hubung", "Karangan"];
 let legacyMode = false;
@@ -68,7 +69,7 @@ const weekOneIcons = [
 ];
 
 function routeIcon(week, index) {
-  const path = (newPlanSession(week, index) ? weekOneIcons[index] : routeIcons[week]?.[index]) || "M6 12h12m-5-5 5 5-5 5";
+  const path = newPlanSession(week, index)?.icon || (week === 0 && newPlanSession(week, index) ? weekOneIcons[index] : routeIcons[week]?.[index]) || "M6 12h12m-5-5 5 5-5 5";
   return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
 }
 
@@ -106,12 +107,12 @@ if (baselineWork?.weekOne?.answers && Object.values(baselineWork.weekOne.answers
 }
 
 // Each curriculum owns its own answers and completion flag.
-weekOne.forEach((_, index) => {
-  const record = state.records[`1-${index + 1}`];
+[weekOne, weekTwo].forEach((plan, week) => plan.forEach((_, index) => {
+  const record = state.records[`${week + 1}-${index + 1}`];
   if (!record?.work) return;
   record.work.legacyComplete ??= record.complete && !record.work.weekOne?.complete && !record.work.verbCup;
   record.complete = !!record.work.verbCup?.complete;
-});
+}));
 
 function entryFor(id) {
   const saved = state.records[id] || {};
@@ -134,11 +135,11 @@ function save() {
 }
 
 function newPlanSession(weekIndex, index) {
-  return weekIndex === 0 ? weekOne[index] : null;
+  return [weekOne, weekTwo][weekIndex]?.[index] ?? null;
 }
 
-function newPlanProgress(index) {
-  return state.records[`1-${index + 1}`]?.work?.verbCup;
+function newPlanProgress(index, weekIndex = 0) {
+  return state.records[`${weekIndex + 1}-${index + 1}`]?.work?.verbCup;
 }
 
 function practiceMinutes(session) {
@@ -148,7 +149,7 @@ function practiceMinutes(session) {
 function openWeekReport() {
   window.showWeekOneReport?.({
     sessions: weekOne,
-    readProgress: newPlanProgress,
+    readProgress: (index) => newPlanProgress(index),
     labels: raceLabels,
     openSession(id, markStage) {
       openSession(id);
@@ -168,7 +169,10 @@ function hasWork(progress) {
 function renderPlan() {
   const allIds = Array.from(sessions.keys());
   const remaining = allIds.filter((id) => !entryFor(id).complete);
-  const started = id => id.startsWith("1-") ? state.records[id]?.work?.verbCup : state.records[id];
+  const started = id => {
+    const { weekIndex, index } = sessions.get(id);
+    return newPlanSession(weekIndex, index) ? newPlanProgress(index, weekIndex) : state.records[id];
+  };
   const nextId = remaining.includes(state.recent) && started(state.recent) ? state.recent : remaining.find(started) || remaining[0];
   const completed = allIds.length - remaining.length;
   lookup("completion").hidden = sessions.size === 0;
@@ -182,7 +186,7 @@ function renderPlan() {
   }
   const nextSession = sessions.get(nextId);
   const nextNewSession = nextSession && newPlanSession(nextSession.weekIndex, nextSession.index);
-  const nextStarted = nextNewSession ? hasWork(newPlanProgress(nextSession.index)) : state.records[nextId];
+  const nextStarted = nextNewSession ? hasWork(newPlanProgress(nextSession.index, nextSession.weekIndex)) : state.records[nextId];
   lookup("hero-action").innerHTML = nextSession ? `
     <p class="hero-next-label eyebrow"><span>Week ${nextSession.weekIndex + 1} · Session ${nextSession.index + 1}</span> <span class="hero-time">${practiceMinutes(nextNewSession)}</span></p>
     <h1 class="hero-next-title" id="hero-next-title">${escapeText(nextNewSession?.title ?? nextSession.session.title)}</h1>
@@ -216,8 +220,8 @@ function renderPlan() {
     const entry = entryFor(id);
     const newSession = newPlanSession(state.week, index);
     const title = newSession?.title ?? session.title;
-    const progress = newSession ? newPlanProgress(index) : state.records[id];
-    const subtitle = newSession ? raceLabels[index] + " · " + window.raceCount(newSession, progress).label : "";
+    const progress = newSession ? newPlanProgress(index, state.week) : state.records[id];
+    const subtitle = newSession ? (newSession.kind ?? raceLabels[index]) + " · " + window.raceCount(newSession, progress).label : "";
     const inProgress = newSession ? hasWork(progress) : !!progress;
     const action = progress?.complete ? "Review" : inProgress ? "Resume" : "Start";
     const status = progress?.complete ? "Complete" : inProgress ? "In progress" : "";
@@ -370,6 +374,8 @@ function renderSession() {
       || record.stage || record.independence || work.legacyComplete);
     const progress = work.verbCup ||= {};
     window.renderWeekOne(index, progress, {
+      session: newPlanSession(weekIndex, index),
+      week: weekIndex + 1,
       previous: work.weekOne,
       save() {
         record.complete = !!progress.complete;

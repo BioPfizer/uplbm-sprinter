@@ -131,10 +131,10 @@
       const work = record.work || {};
       const lesson = window.FAMILY_WEEKS[w-1]?.sessions?.[s-1];
       if (!lesson) continue;
-      const current = w === 1 && window.WEEK_ONE[s-1];
+      const current = w === 1 ? window.WEEK_ONE[s-1] : w === 2 && window.WEEK_TWO?.[s-1];
       const plans = current ? [
-        [window.PREVIOUS_WEEK_ONE[s-1], work.weekOne],
-        [current, work.verbCup, "verb-cup"]
+        [w === 1 && window.PREVIOUS_WEEK_ONE[s-1], work.weekOne],
+        [current, work.verbCup, w === 1 ? "verb-cup" : "week-two"]
       ] : [];
       for (const [session, progress, plan] of plans) {
         if (!session || !progress?.complete) continue;

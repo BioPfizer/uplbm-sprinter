@@ -150,7 +150,7 @@
   };
   const delivery = {
     title: "Directions, quantities and links",
-    theme: "Delivery mission",
+    theme: "On the road",
     goal: "Describe a route, count parcels and link ideas so a listener can follow the delivery.",
     sessions: [
       {

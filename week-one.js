@@ -21,13 +21,15 @@
   }
 
   function renderReference(stage, reviewWords) {
-    const illustration = stage.deck ? cup.garage() : "";
+    const illustration = stage.picture ?? (stage.deck ? cup.garage() : "");
     if (!illustration && !stage.passage && !stage.words?.length) return "";
     return `<aside class="w1-reference" aria-label="Reading and clues">
+      ${stage.picture ?? ""}
       ${stage.passage ? `<p class="w1-passage notranslate" ${malay}>${escapeText(stage.passage)}</p>` : ""}
-      ${illustration}
+      ${stage.picture ? "" : illustration}
       ${stage.words?.length ? `<div class="w1-word-bank">
-        <p id="w1-word-label">★ Tap words to practise again</p>
+        <p id="w1-word-label">★ ${stage.meanings ? "Guess first. Then tap a word to check it" : "Tap words to practise again"}</p>
+        ${stage.meanings ? '<p class="w1-meaning" data-w1-meaning role="status"></p>' : ""}
         <ul class="w1-words" aria-labelledby="w1-word-label">${stage.words.map((word, number) => `<li>
           <button type="button" class="notranslate" ${malay} data-w1-word="${number}" aria-pressed="${reviewWords.includes(word)}">${escapeText(word)}</button>
         </li>`).join("")}</ul>
@@ -92,7 +94,7 @@
   }
 
   window.renderWeekOne = (index, progress, hooks) => {
-    const session = window.WEEK_ONE?.[index];
+    const session = hooks.session ?? window.WEEK_ONE?.[index];
     const screen = document.getElementById("session-screen");
     if (!session || !screen) return;
 
@@ -108,7 +110,7 @@
     screen.innerHTML = `<div class="week-one-player">
       <header class="session-header w1-header">
         <div>
-          <p class="eyebrow">Week 1 · Session ${index + 1}</p>
+          <p class="eyebrow">Week ${hooks.week ?? 1} · Session ${index + 1}</p>
           <h1 id="session-title" tabindex="-1">${escapeText(session.title)}</h1>
           <p class="w1-goal">${escapeText(session.goal)}</p>
           ${progress.complete ? '<p class="finished-note">Session complete</p>' : ""}
@@ -189,6 +191,7 @@
           <p class="cup-reward">${attempted(item, position) ? "✓ " : ""}+10 XP</p>
         </div>
         <h3 class="bm-prompt notranslate" ${malay} id="w1-prompt" tabindex="-1">${escapeText(item.prompt)}</h3>
+        ${item.en ? `<details class="w1-english"><summary>In English</summary><p>${escapeText(item.en)}</p></details>` : ""}
         ${item.root ? `<strong class="cup-root" ${malay}>${item.root} → ?</strong>` : ""}
         ${item.tiles ? '<div data-tiles></div>' : item.choices ? renderChoices(item, answer) : renderManual(item, answer, ready, coachOpen)}
         ${Number.isInteger(item.checkpoint) ? `<label class="w1-field w1-checkpoint">Support <small>Optional</small>
@@ -236,7 +239,7 @@
 
     function renderStage() {
       const stage = step();
-      const reference = stage.plan ? cup.notes(progress) : renderReference(stage, progress.reviewWords);
+      const reference = stage.plan ? cup.notes(progress, stage.plan, session) : renderReference(stage, progress.reviewWords);
       const teaching = stage.items.length === 0;
       field("[data-w1-stage-body]").innerHTML = `<section class="stage w1-stage${teaching ? " w1-stage-teach" : ""}" aria-labelledby="stage-title">
         <div class="w1-stage-header">
@@ -358,6 +361,8 @@
         if (selected) progress.reviewWords.push(word);
         else progress.reviewWords = progress.reviewWords.filter((saved) => saved !== word);
         button.setAttribute("aria-pressed", String(selected));
+        const meaning = step().meanings?.[word];
+        if (meaning) field("[data-w1-meaning]").innerHTML = selected ? `<b class="notranslate" ${malay}>${escapeText(word)}</b> = ${escapeText(meaning)}` : "";
         hooks.save();
       }
       else if (button.hasAttribute("data-w1-mark-answers")) {

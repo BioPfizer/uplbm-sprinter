@@ -16,15 +16,15 @@
   const guidance = {
     reading: ["2-2", "Read one delivery note. Underline the people and places."],
     vocabulary: ["2-3", "Match the three classifiers to real objects, then recall them without the card."],
-    grammar: ["2-1", "Act out who is included before choosing kami or kita."],
+    grammar: ["2-1", "Do the Learn step together. Ask who is coming before choosing kami or kita."],
     comprehension: ["2-2", "Point to the exact words that name the sender and recipient."],
     order: ["2-2", "Put the start and destination in order, then write the full route."],
     writing: ["2-4", "Write two short ideas, then join them with kerana, supaya or tetapi."],
-    confidence: ["2-1", "Rehearse one delivery together, then let the learner lead the next one."],
+    confidence: ["2-1", "Let him tell the trip story aloud first, then write it."],
     concentration: ["2-2", "Cover the second note and work through the first one question at a time."]
   };
   const practiceLabels = {
-    "2-1": "Kami or kita?",
+    "2-1": "Road trip to the beach",
     "2-2": "Who sent it? Who gets it?",
     "2-3": "Count the parcels",
     "2-4": "Connect your ideas"
